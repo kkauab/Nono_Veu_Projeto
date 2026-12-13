@@ -6,7 +6,8 @@ const VERSION := 1
 const CHECKPOINTS := ["hub", "s1", "market_rest", "caravan_rest", "cistern_rest", "isle_rest"]
 ## "sea_route": a rota de barco até a ilha já aparece no mapa.
 const OPTIONAL_FLAGS := ["aqueduct", "memory_market", "memory_dock", "seal_bells", "seal_water", "seal_stars", "bells_clue", "water_clue", "stars_clue", "memory_pilgrim", "memory_copper", "opening_seen", "echo", "sea_route"]
-const WEAPONS := ["e01_khopesh_discipulo", "l01_adagas_reverso"]
+const WeaponCatalog=preload("res://scripts/data/weapon_catalog.gd")
+const WEAPONS := WeaponCatalog.IDS
 ## Contadores da economia de combate (scripts/economy/economy.gd): XP e óbolos.
 const COUNTERS := ["xp", "coins"]
 ## Compras e cargas das lojas (scripts/economy/shop_catalog.gd).
@@ -36,6 +37,7 @@ func load_progress() -> bool:
 		if not _valid(parsed):
 			continue
 		data = parsed
+		WeaponCatalog.normalize_owned(data)
 		# Existing journeys predate the opening. Their progress resumes directly.
 		if not data["flags"].has("opening_seen"):
 			data["flags"]["opening_seen"] = true

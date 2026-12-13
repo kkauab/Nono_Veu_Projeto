@@ -95,6 +95,7 @@ func _ready() -> void:
 	for category in ["espada", "leve"]:
 		var path := "res://assets/ui/weapon_daggers.svg" if category == "leve" else "res://assets/ui/weapon_khopesh.svg"
 		if ResourceLoader.exists(path): _weapon_icons[category] = load(path) as Texture2D
+	_weapon_icons["pesada"]=load("res://assets/ui/gatekeeper_key_spear.png") as Texture2D
 	_read_preferences()
 	_geometry()
 
@@ -602,7 +603,7 @@ func _draw_gameplay() -> void:
 		var seal_cooldown := float(seal_value) if seal_value != null else 0.0
 		_text("C  Pronto" if seal_cooldown <= 0 else "C  %.1f s" % seal_cooldown, Vector2(197, 500), 11, GOLD)
 	else:
-		_text("ADAGAS" if weapon.category == "leve" else "ESPADA", Vector2(89, 500), 10, GOLD, true)
+		_text("PESADA" if weapon.category=="pesada" else ("ADAGAS" if weapon.category == "leve" else "ESPADA"), Vector2(89, 500), 10, GOLD, true)
 		_text("Q  Pronto" if ready else "Q  %.1f s" % hero.power_cooldown_remaining, Vector2(215, 500), 11, IVORY if ready else MUTED)
 	if game.nearest != null and is_instance_valid(game.nearest) and not game.respawning and overlay == "": _draw_interaction()
 	if is_instance_valid(game.boss) and game.boss.health > 0 and overlay == "":

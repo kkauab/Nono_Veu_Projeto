@@ -5,7 +5,7 @@ extends SceneTree
 const Inimigo := preload("res://scripts/art/personagens_3d2d/inimigo_porto_3d2d.gd")
 const DT := 1.0 / 60.0
 const KINDS := ["guard", "runner", "lancer", "keeper"]
-const WINDUP := {"guard": 0.76, "runner": 0.60, "lancer": 0.98, "keeper": 1.08}
+const Tempo := preload("res://scripts/actors/enemy_tempo.gd")
 var checks := 0
 var failures: Array[String] = []
 
@@ -56,9 +56,12 @@ func _manifest(kind: String) -> void:
 				ok(row[0] + row[2] <= size.x and row[1] + row[3] <= size.y, "%s/%s região" % [kind, name])
 				ok(row[4] < 0 and row[4] + row[2] > 0 and row[5] < -10 and row[5] + row[3] <= 84, "%s/%s pivô nos pés" % [kind, name])
 	var ev: Dictionary = data["clipes"]["attack"]["eventos"]
-	ok(absf(float(ev["contato"]) - WINDUP[kind]) <= 1.0 / 24.0 + 0.001, "%s contato no fim da preparação do jogo (%.3f)" % [kind, float(ev["contato"])])
+	var tempo: Dictionary = Tempo.of(kind)
+	ok(absf(float(ev["contato"]) - float(tempo["windup"])) <= 1.0 / 24.0 + 0.001, "%s contato no fim da preparação do jogo (%.3f)" % [kind, float(ev["contato"])])
 	ok(float(ev["antecipacao"]) < float(ev["contato"]) and float(ev["contato"]) < float(ev["recuperacao"]), kind + " ordem dos eventos")
-	ok(absf(float(data["clipes"]["attack"]["duracao"]) - (WINDUP[kind] + 0.22 + 0.78)) <= 1.0 / 24.0 + 0.001, kind + " duração do golpe = jogo")
+	ok(absf(float(data["clipes"]["attack"]["duracao"]) - (float(tempo["windup"]) + float(tempo["strike"]) + float(tempo["recover"]))) <= 1.0 / 24.0 + 0.001, kind + " duração do golpe = jogo")
+	ok(absf(float(data["clipes"]["stagger"]["duracao"]) - Tempo.STAGGER) <= 1.0 / 24.0 + 0.001, kind + " atordoamento = jogo")
+	ok(float(tempo["windup"]) <= 0.55 and float(tempo["recover"]) <= 0.50, kind + " ritmo ágil (preparação ≤ 0,55 s, recuperação ≤ 0,50 s)")
 
 
 func _behaviour(kind: String) -> void:
@@ -87,6 +90,7 @@ func _behaviour(kind: String) -> void:
 	ok(walked, kind + " persegue andando")
 	ok(e.clip == "attack", kind + " começa o golpe ao chegar no alcance")
 	ok(e.direction == 0, kind + " encara o alvo")
+	var start_x := e.position.x
 	var contact: float = e.sheet.event_time("attack", "contato")
 	for i in roundi((contact - DT) / DT) - 1:
 		e._process(DT)
@@ -94,8 +98,13 @@ func _behaviour(kind: String) -> void:
 	for i in 6:
 		e._process(DT)
 	ok(hits.size() == 1 and hits[0][0] == Inimigo.STATS[kind]["damage"], kind + " dano do jogo no contato")
+	if kind == "runner":
+		ok(e.position.x > start_x + 6.0, "runner investe antes do contato (%.1f px)" % (e.position.x - start_x))
 	while e.clip == "attack":
 		e._process(DT)
+	var combo := 1 + int(Tempo.of(kind).get("combo", 0))
+	ok(hits.size() == combo, "%s acerta %d vez(es) no ataque (%d)" % [kind, combo, hits.size()])
+	var hits_before := hits.size()
 	# esquiva
 	e._cooldown = 0.0
 	e.attack_now()
@@ -103,10 +112,10 @@ func _behaviour(kind: String) -> void:
 	dummy.t = 0.1
 	for i in roundi((contact + 0.1) / DT):
 		e._process(DT)
-	ok(dodges.size() == 1 and hits.size() == 1, kind + " esquiva evita o dano")
-	dummy.clip = "repouso"
 	while e.clip == "attack":
 		e._process(DT)
+	ok(dodges.size() >= 1 and hits.size() == hits_before, kind + " esquiva evita o dano")
+	dummy.clip = "repouso"
 	# dano leve, pesado atordoa, morte
 	e.take_hit(5, dummy.position, 0.0)
 	ok(e.clip == "hurt" and e.health == e.max_health - 5, kind + " dano leve -> hurt")

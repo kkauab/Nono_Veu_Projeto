@@ -7,6 +7,8 @@ const DT := 1.0 / 60.0
 const PEOPLE := ["estivador", "carregador", "peixeira", "mercador", "marinheiro", "remador", "escriba", "peregrina",
 	"velho", "aguadeira", "padeira", "caravaneiro", "sacerdote", "alquimista", "sentinela", "mercadora",
 	"hori", "sabu", "merit", "nakht", "adiam", "tarek", "ankhet"]
+const EXTRAS := ["carregador", "estivador", "aguadeira", "alquimista", "marinheiro", "caravaneiro", "remador", "peregrina",
+	"escriba", "sacerdote", "velho"]
 var checks := 0
 var failures: Array[String] = []
 
@@ -25,6 +27,14 @@ func ok(condition: bool, label: String) -> void:
 func _run() -> void:
 	for who in PEOPLE:
 		_manifest(who)
+	# Poses extras (render_porto.py --extras): carregar, curvar-se; pescar e alaúde só em quem tem.
+	for who in EXTRAS:
+		var names: Array = ["carry_idle", "carry_walk", "bend"]
+		if who == "remador":
+			names.append("fish")
+		if who == "velho":
+			names.append("play")
+		_manifest(who + "_extra", names)
 	await _behaviour("peixeira")
 	await _behaviour("sentinela")
 	await _behaviour("ankhet")
@@ -32,7 +42,7 @@ func _run() -> void:
 	quit(0 if failures.is_empty() else 1)
 
 
-func _manifest(who: String) -> void:
+func _manifest(who: String, clips: Array = ["idle", "walk", "talk"]) -> void:
 	var path := "res://assets/sprites/moradores_3d2d_v1/%s" % who
 	ok(FileAccess.file_exists(path + ".json"), who + " manifesto existe")
 	if not FileAccess.file_exists(path + ".json"):
@@ -45,7 +55,7 @@ func _manifest(who: String) -> void:
 	var size := atlas.get_size()
 	ok(data["fps"] == 24, who + " 24 qps")
 	ok(int(data["verificacao_manto"].get("erros", 0)) == 0, who + " roupa/capa 0 erros")
-	for name in ["idle", "walk", "talk"]:
+	for name in clips:
 		ok(data["clipes"].has(name), "%s clipe %s" % [who, name])
 		if not data["clipes"].has(name):
 			continue
@@ -60,8 +70,10 @@ func _manifest(who: String) -> void:
 			ok((clip["direcoes"][d] as Array).size() == (clip["ticks"] as Array).size(), "%s/%s/%s quadros" % [who, name, d])
 			for row: Array in clip["direcoes"][d]:
 				ok(row[0] + row[2] <= size.x and row[1] + row[3] <= size.y, "%s/%s região" % [who, name])
-				ok(row[4] < 0 and row[4] + row[2] > 0 and row[5] < -25 and row[5] + row[3] <= 14, "%s/%s pivô nos pés %s" % [who, name, str(row)])
-				ok(-row[5] >= 28 and -row[5] <= 75, "%s/%s altura %d px" % [who, name, -row[5]])
+				# Curvado (pegar carga, rezar) o corpo fica mais baixo: de 18 px para cima em vez de 28.
+				var low := 18 if name == "bend" else 28
+				ok(row[4] < 0 and row[4] + row[2] > 0 and row[5] < -(low - 3) and row[5] + row[3] <= 14, "%s/%s pivô nos pés %s" % [who, name, str(row)])
+				ok(-row[5] >= low and -row[5] <= 75, "%s/%s altura %d px" % [who, name, -row[5]])
 
 
 func _behaviour(who: String) -> void:

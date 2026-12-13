@@ -26,8 +26,9 @@ for mod in (R, P, C):
 ROOT = R.ROOT
 OUT_DIR = ROOT / "assets/sprites/senu_3d2d_v1"
 QA_DIR = ROOT / "qa/senu_3d2d_v1"
-SCRATCH = ROOT / "tmp/senu_3d2d_v1_render.png"
-NUMERIC = ("narrow", "yaw", "drop", "fwd", "side", "hip_twist", "pitch", "twist", "roll", "stretch", "head_level", "glow", "grip")
+import os  # noqa: E402
+SCRATCH = ROOT / f"tmp/senu_3d2d_v1_render_{os.getpid()}.png"   # um por processo: dá para renderizar conjuntos em paralelo
+NUMERIC = ("narrow", "yaw", "drop", "fwd", "side", "hip_twist", "pitch", "twist", "roll", "stretch", "head_level", "glow", "grip", "lie")
 ATLAS_NAME = "senu_3d2d_v1"
 LANCA = False
 
@@ -69,6 +70,8 @@ def pose_clip(scene, rig, clip, u, swing=(0.0, 0.0, 0.0), cape=None):
     else:
         base = R.blend(R.sample_clip(scene, rig, *a["src"]), R.sample_clip(scene, rig, *b["src"]), e)
     R.apply_pose(rig, base)
+    # "lie": deita o corpo inteiro para a frente (graus em torno do eixo lateral), para o nado e o mergulho.
+    rig.rotation_euler.x = math.radians(off.get("lie", 0.0))
     P.update()
     P.apply_offsets(rig, off)
     if R.FIGURINO == "nilo":
@@ -543,8 +546,49 @@ def equip_lanca(rig):
     return spear
 
 
+CONJUNTO = None
+
+
+def setup_conjunto(name):
+    """Clipes extras da campanha (clips_extra.py): troca CLIPS/ORDER e o nome do atlas antes de montar a cena."""
+    global CONJUNTO, ATLAS_NAME, QA_DIR
+    import clips_extra as CE
+    import figurino_capa as FA
+    CONJUNTO = name
+    FA.PRED.update(CE.PRED)
+    if name != "lanca_comum":
+        R.TILE, R.PIVOT = (176, 176), (88, 112)   # cabe o corpo deitado (morte, mergulho) em qualquer direção
+    if name == "lanca_comum":
+        setup_lanca()
+        sys.path.insert(0, str(ROOT / "tools/blender/personagens_3d2d"))
+        import clips_lanca
+        C.CLIPS = CE.comuns(clips_lanca.GL, walk_src="spear_walk", extra={"grip": 0.30, "glow": 0.45})
+        C.ORDER = list(CE.COMUM_ORDER)
+    else:
+        clips, order = CE.SETS[name]
+        C.CLIPS, C.ORDER = clips, list(order)
+    if name == "adagas":
+        R.KEEP_WEAPONS = ("Weapon_Daggers_",)
+        FA.ARM_PREFIXES = FA.ARM_PREFIXES + ("Weapon_Daggers",)
+    ATLAS_NAME = "senu_3d2d_v1_" + name
+    QA_DIR = ROOT / "qa/senu_3d2d_v1" / name
+    QA_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def equip_conjunto(rig):
+    import bpy
+    if CONJUNTO in ("adagas", "mar"):
+        for obj in list(bpy.data.objects):
+            if obj.name.startswith("Weapon_Khopesh"):
+                bpy.data.objects.remove(obj, do_unlink=True)
+    if CONJUNTO == "lanca_comum":
+        equip_lanca(rig)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if "--conjunto" in argv:
+        setup_conjunto(argv[argv.index("--conjunto") + 1])
     SCRATCH.parent.mkdir(parents=True, exist_ok=True)
     if "--capa" in argv:
         cape_preview()
@@ -567,6 +611,8 @@ def main():
         scene, rig = R.reset_scene(argv[argv.index("--figurino") + 1] if "--figurino" in argv else "capa")
         if "--lanca" in argv:
             equip_lanca(rig)
+        if CONJUNTO:
+            equip_conjunto(rig)
         top, bottom = [], []
         for spec in argv[argv.index("--debug") + 1].split(","):
             name, u, d = spec.split(":")
@@ -599,6 +645,8 @@ def main():
         EP.build_senu_trails(sys.modules[__name__], scene, rig)
         return
     scene, rig = R.reset_scene(fig)
+    if CONJUNTO:
+        equip_conjunto(rig)
     if "--preview" in argv:
         names = argv[argv.index("--preview") + 1].split(",")
         dirs = [int(v) for v in argv[argv.index("--dirs") + 1].split(",")] if "--dirs" in argv else [0, 1, 2]

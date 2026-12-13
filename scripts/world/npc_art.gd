@@ -8,9 +8,9 @@ static var _data: Dictionary = {}
 const Art3D2D = preload("res://scripts/world/townsfolk_3d2d_art.gd")
 const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
 
-static func draw(canvas: CanvasItem, name: String, clock: float) -> bool:
-	# Arte 3D+2D (chave "moradores"): repouso em laço, virada para a câmera.
-	if Arte3D2D.on("moradores") and Art3D2D.draw(canvas, name, "idle", clock, 2):
+static func draw(canvas: CanvasItem, name: String, clock: float, talking := false) -> bool:
+	# Arte 3D+2D (chave "moradores"): repouso em laço virada para a câmera; gesticula com Senu ao lado.
+	if Arte3D2D.on("moradores") and Art3D2D.draw(canvas, name, "talk" if talking else "idle", clock, 2):
 		return true
 	if _texture == null:
 		if not ResourceLoader.exists(TEXTURE) or not FileAccess.file_exists(MANIFEST): return false

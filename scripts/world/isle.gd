@@ -141,7 +141,7 @@ class IsleFixture extends PortInteractable:
 				piece = "brazier_on" if opened else "brazier_off"
 			"isle_altar":
 				piece = "altar_open" if opened else "altar_closed"
-		if kind == "isle_npc" and NpcArt.draw(self, "ankhet", time):
+		if kind == "isle_npc" and NpcArt.draw(self, "ankhet", time, highlighted):
 			return
 		if SeaArt.draw(self, "isle_v1", piece, time):
 			return

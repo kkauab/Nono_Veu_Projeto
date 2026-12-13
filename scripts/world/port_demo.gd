@@ -73,7 +73,7 @@ func _ready() -> void:
 	player.position = Layout.iso(checkpoints[store.data["checkpoint"]])
 	actors.add_child(player)
 	_apply_upgrades(true)
-	player.weapon_unlocked[1] = DemoSaveStore.WEAPONS[1] in store.data["weapons"]
+	player.configure_weapons(store.data)
 	player.equip_weapon(DemoSaveStore.WEAPONS.find(store.data["equipped"]))
 	player.stats_changed.connect(_stats_changed)
 	player.died.connect(_on_player_died)
@@ -291,7 +291,9 @@ func _physics_process(_delta: float) -> void:
 	if nearest != null:
 		nearest.highlighted = true
 	if Input.is_action_just_pressed("interact") and nearest != null:
-		activate(nearest)
+		var kind := nearest.kind
+		if activate(nearest):
+			_senu_gesture(kind)
 	if Input.is_action_just_pressed("use_item"):
 		use_balm()
 
@@ -363,6 +365,18 @@ func activate(item: PortInteractable) -> bool:
 		"gate":
 			hud.toast("O selo se desfez. Siga até as Catacumbas." if store.data["flags"]["boss"] else "O Porteiro Sem Nome sustenta este selo.")
 	return true
+
+## Gesto do Senu 3D+2D depois de uma interação aceita (só desenho; player.gd ignora com --senu-antigo).
+const GESTURE_PICK := ["nous", "daggers", "house_chest", "quest_object", "iri_relic", "isle_net"]
+func _senu_gesture(kind: String) -> void:
+	if kind == "shrine":
+		player.play_gesture("meditar", 1.6)
+	elif kind in GESTURE_PICK:
+		player.play_gesture("pegar", .62)
+	elif kind in ["townsfolk", "vendor", "npc", "isle_npc", "shopkeeper", "questgiver", "door", "boat_moor"]:
+		return
+	else:
+		player.play_gesture("interagir", .55)
 
 func _rest_at_shrine(item: PortInteractable) -> bool:
 	if _enemy_renewal_pending:

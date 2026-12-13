@@ -91,7 +91,7 @@ static func select_item(book: Control, id: String) -> void:
 		child.queue_free()
 	book._label(detail, str(selected["category"]).to_upper(), Rect2(523, 77, 314, 18), 11, book.FADED)
 	book._label(detail, selected["name"], Rect2(523, 100, 314, 51), 22, book.INK).name = "InventoryItemName"
-	var heirloom: bool=selected["kind"]=="heirloom"
+	var heirloom: bool=selected.get("icon")=="key_spear"
 	_icon(detail, str(selected["icon"]), Rect2(609,151,142,96) if heirloom else Rect2(593,151,174,131), book._ui_scale).name = "InventoryItemPreview"
 	book._label(detail, selected["description"], Rect2(523,255,314,95) if heirloom else Rect2(523,289,314,61), 13 if heirloom else 14, book.INK).name = "InventoryItemDescription"
 	var stats: Array = selected.get("stats", [])

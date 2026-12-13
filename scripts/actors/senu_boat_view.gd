@@ -2,6 +2,8 @@ extends Node2D
 ## Apresentação de embarque/desembarque: o corpo físico fica no plano do chão.
 ## O atlas contém poses articuladas do Senu real, sem armas durante a travessia.
 const PATH := "res://assets/sprites/senu_boat_v2_manifest.json"
+const Senu3D2D = preload("res://scripts/actors/senu_3d2d_view.gd")
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
 const DIRECTIONS := ["right", "down_right", "down", "down_left", "left", "up_left", "up", "up_right"]
 static var _data: Dictionary = {}
 static var _texture: Texture2D
@@ -64,4 +66,10 @@ func _draw() -> void:
 		var angle := step * TAU / 16.0
 		shadow.append(Vector2(cos(angle) * 9.0, sin(angle) * 3.0).round())
 	draw_colored_polygon(shadow, Color(.01, .025, .03, .25))
-	draw_pose(self, state, facing, progress, sin(progress * PI) * 12.0)
+	var lift := sin(progress * PI) * 12.0
+	# Senu 3D+2D: pulo de embarque/desembarque do atlas "mar" (sem arma), com a mesma altura do arco.
+	if Arte3D2D.on("senu"):
+		var clip := "embarcar" if state == "board" else "desembarcar"
+		if Senu3D2D.draw_clip(self, "mar", clip, progress * Senu3D2D.clip_duration("mar", clip), Senu3D2D.direction_of(facing), Vector2(0, -roundf(lift))):
+			return
+	draw_pose(self, state, facing, progress, lift)

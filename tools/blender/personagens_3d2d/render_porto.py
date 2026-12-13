@@ -37,6 +37,7 @@ KINDS = ["guard", "runner", "lancer", "keeper"]
 NAMES = {"guard": "Guarda", "runner": "Corredor", "lancer": "Lanceiro", "keeper": "Guardião"}
 STATS = {}
 CLIPS = {}
+EXTRAS = "--extras" in sys.argv      # moradores: só as poses extras (carga, curvar, pescar, alaúde) -> <nome>_extra.png/.json
 
 
 def ease(kind, f):
@@ -126,13 +127,21 @@ def setup(kind):
         F, C = FM, CM
         FM.WHO = kind
         R.KEEP_WEAPONS = ("__nenhuma__",)
-        CLIPS = CM.clips(FM.PEOPLE[kind].get("prop"))
+        person = FM.PEOPLE[kind]
+        CLIPS = CM.clips(person.get("prop"))
+        CLIPS.update(CM.extra_clips(person.get("prop"), person.get("fish", False), person.get("oud", False)))
         return R.reset_scene("morador")
     F, C = FPORTO, CPORTO
     F.KIND = kind
     R.KEEP_WEAPONS = ("Weapon_Daggers_",) if kind == "runner" else ("__nenhuma__",)
     CLIPS = C.clips(kind)
     return R.reset_scene("porto")
+
+
+def order():
+    if EXTRAS and C is CM:
+        return [n for n in CM.EXTRA_ORDER if n in CLIPS]
+    return C.ORDER
 
 
 def twist_of(name, u):
@@ -148,7 +157,7 @@ def cape_states():
     FA._speed = C.cape_speed
     F2._inflate = C.cape_inflate
     F2.PRED = FA.PRED = C.PRED
-    states, _ = F2.simular_todos({n: CLIPS[n] for n in C.ORDER}, twist_of)
+    states, _ = F2.simular_todos({n: CLIPS[n] for n in order()}, twist_of)
     return states
 
 
@@ -295,8 +304,8 @@ def build_kind(kind):
         manifest["fonte"] = "rig v12 + tools/blender/personagens_3d2d/figurino_morador.py, clips_morador.py"
         manifest["figurino"] = {k: v for k, v in FM.PEOPLE[kind].items() if k in ("head", "prop", "female")}
     else:
-        manifest["jogo"] = {"preparacao": C.WINDUP[kind], "golpe": C.STRIKE, "recuperacao": C.RECOVER}
-    for name in C.ORDER:
+        manifest["jogo"] = {"preparacao": C.WINDUP[kind], "golpe": C.STRIKES[kind], "recuperacao": C.RECOVERS[kind], "atordoamento": C.STAGGER}
+    for name in order():
         clip = CLIPS[name]
         frames = [f for f in clip["frames"] if f[1] > 0]
         info = {"loop": clip["loop"], "ticks": [f[1] for f in frames], "eventos": {}, "direcoes": {}}
@@ -341,8 +350,9 @@ def build_kind(kind):
     manifest["verificacao_manto"] = dict(STATS)
     out = ROOT / "assets/sprites/moradores_3d2d_v1" if kind in FM.PEOPLE else OUT_DIR
     out.mkdir(parents=True, exist_ok=True)
-    R.save_png(atlas, out / f"{kind}.png")
-    (out / f"{kind}.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+    stem = f"{kind}_extra" if EXTRAS and kind in FM.PEOPLE else kind
+    R.save_png(atlas, out / f"{stem}.png")
+    (out / f"{stem}.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"MANTO_VERIFICADO {kind} {STATS}")
     print(f"ATLAS_OK {kind} {len(cels)} quadros {width}x{height} em {time.time() - started:.0f}s", flush=True)
 

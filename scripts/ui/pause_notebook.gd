@@ -127,7 +127,7 @@ func _character_page() -> void:
 	_label(self, "EQUIPAMENTO ATUAL", Rect2(523, 391, 310, 21), 12, FADED)
 	var weapon = hero.equipped_weapon()
 	var equipped_icon := _icon("", Rect2(526, 420, 42, 42))
-	equipped_icon.texture = Inventory.icon_texture("daggers" if weapon.category == "leve" else "khopesh")
+	equipped_icon.texture = Inventory.icon_texture("key_spear" if weapon.category=="pesada" else ("daggers" if weapon.category == "leve" else "khopesh"))
 	equipped_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_label(self, weapon.display_name, Rect2(585, 418, 245, 31), 17, INK)
 	_label(self, "Nível %d  ·  %d óbolos  ·  %d Nous" % [Economy.level(game.store.data), Economy.coins(game.store.data), game.store.data["fragments"]], Rect2(585, 442, 247, 22), 11, FADED)

@@ -15,6 +15,10 @@ extends RefCounted
 ## bordas dos tiles o seguram no mar. O estado é a meta "diving" do port_demo, que
 ## só existe enquanto ele também está nadando.
 
+const Senu3D2D = preload("res://scripts/actors/senu_3d2d_view.gd")
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
+## Senu 3D+2D no fundo: altura do corpo deitado acima do ponto do leito.
+const DIVE_LIFT_3D2D := 22.0
 const Layout = preload("res://scripts/world/port_layout.gd")
 const Swim = preload("res://scripts/world/sea_swim.gd")
 const Depth = preload("res://scripts/world/sea_depth.gd")
@@ -609,6 +613,10 @@ class Seabed extends Node2D:
 	func _draw_senu(player: SenuPlayer) -> void:
 		# A água escurece tudo; Senu é clareado para continuar legível no fundo.
 		var bright := Color(2.1, 1.55, 1.4) if float(player.get("_hurt_visual")) > 0.0 else Color(1.6, 1.32, 1.26)
+		# Senu 3D+2D: nado deitado do atlas "mar", flutuando acima do leito.
+		if Arte3D2D.on("senu") and Senu3D2D.draw_clip(self, "mar", "mergulho", layer.phase * Senu3D2D.clip_duration("mar", "mergulho"),
+				Senu3D2D.direction_of(player.facing), player.global_position + Vector2(0, -DIVE_LIFT_3D2D), bright):
+			return
 		var stroke: Dictionary = Swim.pose("dive", player.facing, layer.phase)
 		if not stroke.is_empty():
 			draw_texture_rect_region(stroke["texture"], Rect2(player.global_position + stroke["offset"], stroke["size"]), stroke["region"], bright)

@@ -10,11 +10,17 @@ enum AttackResult { EVADED, HIT, PARRIED, PERFECT_PARRY }
 const ISO_Y: float = 0.70
 const KHOPESH: WeaponDefinition = preload("res://resources/weapons/khopesh.tres")
 const DAGGERS: WeaponDefinition = preload("res://resources/weapons/daggers.tres")
+const WeaponCatalog=preload("res://scripts/data/weapon_catalog.gd")
+const KeySpearMoves=preload("res://scripts/actors/key_spear_moves.gd")
 const SENU_BODY: Texture2D = preload("res://assets/sprites/senu_v2.png")
 const SENU_FRAME := Vector2(96, 112)
 const SENU_PIVOT := Vector2(48, 94)
 const SENU_SCALE: float = 0.43
 const SuppliedSpriteView = preload("res://scripts/actors/senu_supplied_view.gd")
+const Senu3D2DView = preload("res://scripts/actors/senu_3d2d_view.gd")
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
+## Comando apertado cedo demais (golpe ainda em curso) fica guardado por este tempo (só com o Senu 3D+2D).
+const INPUT_BUFFER := .14
 const CombatFx = preload("res://scripts/actors/combat_fx.gd")
 const MercurySeal = preload("res://scripts/actors/mercury_projectile.gd")
 
@@ -30,8 +36,8 @@ const MercurySeal = preload("res://scripts/actors/mercury_projectile.gd")
 
 var health: int = 100
 var weapon_index: int = 0
-var weapons: Array[WeaponDefinition] = [KHOPESH, DAGGERS]
-var weapon_unlocked: Array[bool] = [true, false]
+var weapons: Array[WeaponDefinition] = WeaponCatalog.DEFINITIONS.duplicate()
+var weapon_unlocked: Array[bool] = [true, false, false]
 var damage_bonus: int = 0
 var power_cooldown_scale: float = 1.0
 var controls_enabled: bool = true
@@ -74,11 +80,22 @@ var _time: float = 0.0
 var _combo_step: int = 0
 var _combo_timer: float = 0.0
 var _last_cooldown_display: int = 0
-var _power_cooldowns: Array[float] = [0.0, 0.0]
+var _power_cooldowns: Array[float] = WeaponCatalog.cooldown_slots()
+var _key_spear:=KeySpearMoves.new()
 var _senu_metadata: Dictionary = {}
 var _senu_attack_peak: float = 0.19
 var _senu_last_attack_visual: float = 0.0
 var _supplied_view: SuppliedSpriteView = SuppliedSpriteView.new()
+var _view_3d2d: Senu3D2DView = Senu3D2DView.new()
+## Hitstop local (CombatFx com o Senu 3D+2D): só Senu e o alvo param; o resto do mundo segue.
+var freeze := 0.0
+var _buffered := ""
+var _buffered_age := 99.0
+var _buffered_mouse := false
+## Gesto curto do Senu 3D+2D ("pegar", "interagir", "meditar"); só desenho, cai ao andar ou agir.
+var gesture := ""
+var gesture_time := 0.0
+var gesture_length := 0.0
 var _event_mouse_world := Vector2.INF
 var _fx: CombatFx = CombatFx.new()
 var _counter_timer: float = 0.0
@@ -111,24 +128,64 @@ func _unhandled_input(event: InputEvent) -> void:
 	if mouse_aim:
 		_event_mouse_world = get_viewport().get_canvas_transform().affine_inverse() * event.position
 	if event.is_action_pressed("attack"):
-		try_attack(false, mouse_aim)
+		_buffer_if_refused("attack", try_attack(false, mouse_aim), mouse_aim)
 	elif InputMap.has_action("heavy_attack") and event.is_action_pressed("heavy_attack"):
-		try_attack(true, mouse_aim)
+		_buffer_if_refused("heavy", try_attack(true, mouse_aim), mouse_aim)
 	elif event.is_action_pressed("weapon_power"):
-		try_power(mouse_aim)
+		_buffer_if_refused("power", try_power(mouse_aim), mouse_aim)
 	elif InputMap.has_action("cast_seal") and event.is_action_pressed("cast_seal"):
 		try_seal(mouse_aim)
 	elif event.is_action_pressed("dodge"):
-		try_dodge()
+		_buffer_if_refused("dodge", try_dodge(), mouse_aim)
 	elif event.is_action_pressed("parry"):
-		try_parry(mouse_aim)
+		_buffer_if_refused("parry", try_parry(mouse_aim), mouse_aim)
 	elif event.is_action_pressed("switch_weapon"):
-		equip_weapon((weapon_index + 1) % weapons.size())
+		cycle_weapon()
 	_event_mouse_world = Vector2.INF
 
 
+## Buffer de comando (~140 ms): o golpe/esquiva apertado no fim de outra ação sai assim que Senu pode agir.
+func _buffer_if_refused(action: String, accepted: bool, mouse_aim: bool) -> void:
+	if accepted or not Arte3D2D.on("senu"):
+		_buffered = "" if accepted else _buffered
+		return
+	_buffered = action
+	_buffered_age = 0.0
+	_buffered_mouse = mouse_aim
+
+
+func _run_buffer(delta: float) -> void:
+	if _buffered.is_empty():
+		return
+	_buffered_age += delta
+	if _buffered_age > INPUT_BUFFER or not controls_enabled or dead:
+		_buffered = ""
+		return
+	var done := false
+	match _buffered:
+		"attack": done = try_attack(false, false)
+		"heavy": done = try_attack(true, false)
+		"power": done = try_power(false)
+		"dodge": done = try_dodge()
+		"parry": done = try_parry(false)
+	if done:
+		_buffered = ""
+
+
 func _physics_process(delta: float) -> void:
+	if freeze > 0.0:
+		# Hitstop local: Senu (e o alvo) param; o comando apertado durante o impacto continua guardado.
+		var held := minf(freeze, delta)
+		freeze -= held
+		delta -= held
+		if delta <= 0.00001:
+			queue_redraw()
+			return
 	_time += delta
+	if not gesture.is_empty():
+		gesture_time += delta
+		if gesture_time >= gesture_length or velocity.length_squared() > 64.0 or attack_timer > 0.0 or _dodge_timer > 0.0 or dead:
+			gesture = ""
 	_slow_seconds=maxf(0,_slow_seconds-delta)
 	if _slow_seconds<=0:_slow_scale=1.0
 	_visual_speed = 0.0
@@ -163,6 +220,8 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		queue_redraw()
 		return
+	_key_spear.advance(self,delta)
+	_run_buffer(delta)
 	if _hit_delay >= 0.0:
 		_hit_delay -= delta
 		if _hit_delay < 0.0:
@@ -242,6 +301,7 @@ func equip_weapon(index: int) -> bool:
 	if dead or attack_timer > 0.0 or _dodge_timer > 0.0 or parry_timer > 0.0:
 		return false
 	weapon_index = index
+	_key_spear.cancel(self)
 	_hit_delay = -1.0
 	_second_hit_delay = -1.0
 	_attack_visual = 0.0
@@ -255,6 +315,15 @@ func equip_weapon(index: int) -> bool:
 	stats_changed.emit()
 	queue_redraw()
 	return true
+
+func configure_weapons(data: Dictionary) -> void:
+	for i in range(weapons.size()):weapon_unlocked[i]=WeaponCatalog.owns(data,weapons[i].id)
+
+func cycle_weapon() -> bool:
+	for step in range(1,weapons.size()):
+		var index: int=(weapon_index+step)%weapons.size()
+		if weapon_unlocked[index]:return equip_weapon(index)
+	return false
 
 
 func try_attack(heavy: bool = false, use_mouse: bool = false) -> bool:
@@ -280,7 +349,7 @@ func try_attack(heavy: bool = false, use_mouse: bool = false) -> bool:
 	_second_hit_delay = -1.0
 	_attack_visual = 0.19
 	if heavy:
-		_attack_damage = roundi(float(_attack_damage) * 1.70)
+		_attack_damage = roundi(float(_attack_damage) * (float(KeySpearMoves.definition("heavy")["damage_scale"]) if weapon.category=="pesada" else 1.70))
 		_attack_range += 8.0
 		_attack_arc *= 1.15
 		attack_timer *= 1.75
@@ -304,12 +373,19 @@ func try_attack(heavy: bool = false, use_mouse: bool = false) -> bool:
 			_attack_damage += _counter_attack_bonus
 			_counter_timer = 0.0
 			combat_feedback.emit("CONTRA-ATAQUE ÁGIL", Color("f0d5a2"))
-	_fx.swing(weapon.category, heavy)
+	if weapon.category=="pesada":_key_spear.start(self,"heavy" if heavy else "light")
+	_fx.swing(weapon.category, heavy or weapon.category=="pesada")
 	stats_changed.emit()
 	return true
 
 
 func try_dodge() -> bool:
+	if _can_cancel_recovery():
+		# Depois do contato a recuperação da Khopesh/Adagas pode ser cancelada pela esquiva (Senu 3D+2D).
+		# A Chave-Lança continua comprometida até o fim (contrato de tests/key_spear_test.gd).
+		_key_spear.cancel(self)
+		attack_timer = 0.0
+		_attack_visual = 0.0
 	if not _can_act() or dodge_cooldown_remaining > 0.0:
 		return false
 	var movement: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -340,6 +416,11 @@ func try_power(use_mouse: bool = false) -> bool:
 	_power_cooldowns[weapon_index] = weapon.power_cooldown * power_cooldown_scale
 	power_cooldown_remaining = _power_cooldowns[weapon_index]
 	facing = _aim_direction(use_mouse)
+	if weapon.power_id=="ultimo_chamado":
+		_key_spear.start(self,"power")
+		combat_feedback.emit("ÚLTIMO CHAMADO",Color("dfc38c"))
+		stats_changed.emit()
+		return true
 	_power_visual = 0.40
 	_fx.power(weapon.power_id)
 	if weapon.power_id == "passo_sombra":
@@ -447,7 +528,7 @@ func receive_attack(damage: int, from_position: Vector2, attacker: Node=null, al
 					body.call("receive_hit", 5, global_position, true)
 		if has_skill("reflexo_palavra"):
 			_spawn_mercury(_metric(from_position - global_position), 24, 1)
-		combat_feedback.emit("APARADO · Q PARA RIPOSTA", Color("ffe7a3"))
+		combat_feedback.emit("APARADO · Q ÚLTIMO CHAMADO" if equipped_weapon().category=="pesada" else "APARADO · Q PARA RIPOSTA", Color("ffe7a3"))
 		stats_changed.emit()
 		var result:=AttackResult.PERFECT_PARRY if precise else AttackResult.PARRIED
 		if is_instance_valid(attacker) and attacker.has_method("on_parried"):attacker.on_parried(precise)
@@ -465,6 +546,7 @@ func receive_attack(damage: int, from_position: Vector2, attacker: Node=null, al
 	_second_hit_delay = -1.0
 	_counter_attack_bonus = 0
 	attack_timer = maxf(attack_timer, 0.18)
+	_key_spear.cancel(self)
 	_knockback = (global_position - from_position).normalized() * 88.0
 	_fx.player_hurt(from_position, health <= 0)
 	stats_changed.emit()
@@ -490,6 +572,7 @@ func clear_movement_slow(source: String) -> void:
 		_slow_source=""
 
 func cancel_actions() -> void:
+	_key_spear.cancel(self)
 	_hit_delay=-1
 	_second_hit_delay=-1
 	attack_timer=0
@@ -532,7 +615,8 @@ func reset_at(spawn_position: Vector2) -> void:
 	_shadow_finish = false
 	_riposte_timer = 0.0
 	_combo_timer = 0.0
-	_power_cooldowns = [0.0, 0.0]
+	_power_cooldowns = WeaponCatalog.cooldown_slots()
+	_key_spear.cancel(self)
 	power_cooldown_remaining = 0.0
 	dodge_cooldown_remaining = 0.0
 	parry_cooldown_remaining = 0.0
@@ -543,11 +627,26 @@ func reset_at(spawn_position: Vector2) -> void:
 	_ascending_visual = 0.0
 	_seal_cast_visual = 0.0
 	_restore_phase_collision()
+	freeze = 0.0
+	_buffered = ""
 	stats_changed.emit()
+
+
+func play_gesture(clip: String, seconds: float) -> void:
+	gesture = clip
+	gesture_time = 0.0
+	gesture_length = seconds
+	queue_redraw()
 
 
 func is_parrying() -> bool:
 	return parry_timer > 0.0
+
+
+func _can_cancel_recovery() -> bool:
+	return Arte3D2D.on("senu") and controls_enabled and not dead and attack_timer > 0.0 and _hit_delay < 0.0 \
+		and _second_hit_delay < 0.0 and _dodge_timer <= 0.0 and parry_timer <= 0.0 and _hurt_visual <= 0.0 \
+		and dodge_cooldown_remaining <= 0.0 and equipped_weapon().category != "pesada"
 
 
 func _can_act() -> bool:
@@ -568,6 +667,7 @@ func _metric(vector: Vector2) -> Vector2:
 
 
 func _apply_attack() -> void:
+	if equipped_weapon().category=="pesada" and _key_spear.contact(self):return
 	_damage_nearby(_attack_damage, _attack_range, _attack_arc, _attack_direction, _attack_stagger)
 	# The agile counter rewards one contact, not both cuts of a dagger attack.
 	if _counter_attack_bonus > 0:
@@ -585,16 +685,22 @@ func _damage_nearby(amount: int, reach: float, arc: float, direction: Vector2, s
 		if bool(body.get("is_boss")):
 			radius = 18.0
 		if offset.length() <= reach + radius and (offset.length() < 5.0 or direction.dot(offset.normalized()) >= cos(arc * 0.5)):
-			var query := PhysicsRayQueryParameters2D.create(global_position, body.global_position, 1)
-			if get_world_2d().direct_space_state.intersect_ray(query).is_empty():
-				var was_dead := bool(body.get("dead"))
-				body.call("receive_hit", amount, global_position, stagger)
-				if not was_dead:
-					_fx.enemy_hit(body, stagger, bool(body.get("dead")), equipped_weapon().category == "leve")
+			_damage_enemy(body,amount,stagger,global_position)
+
+func _damage_enemy(body: Node2D,amount: int,stagger: bool,origin: Vector2) -> bool:
+	if not is_instance_valid(body) or not body.has_method("receive_hit") or bool(body.get("dead")):return false
+	var query:=PhysicsRayQueryParameters2D.create(origin,body.global_position,1)
+	if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():return false
+	body.call("receive_hit",amount,origin,stagger)
+	_fx.enemy_hit(body,stagger,bool(body.get("dead")),equipped_weapon().category=="leve")
+	return true
 
 
 func _draw() -> void:
 	var weapon: WeaponDefinition = equipped_weapon()
+	if Arte3D2D.on("senu") and _view_3d2d.draw(self):
+		_draw_skill_fx()
+		return
 	if _supplied_view.draw(self):
 		_draw_skill_fx()
 		return

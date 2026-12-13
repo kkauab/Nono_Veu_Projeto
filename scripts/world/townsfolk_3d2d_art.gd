@@ -1,7 +1,7 @@
 extends RefCounted
 ## Desenho 3D+2D dos moradores e NPCs nomeados (assets/sprites/moradores_3d2d_v1: idle, walk, talk em
-## 8 direções). Poses que ainda não existem em 3D+2D (carregar, curvar, pescar, tocar alaúde, sentar)
-## continuam com a arte antiga: quem chama recebe `false` e segue o caminho de antes.
+## 8 direções) e as poses extras em `<nome>_extra` (carry_idle, carry_walk, bend, fish, play; render_porto.py
+## --extras). Quem não tem a pose recebe `false` e segue com a arte antiga.
 ## Chave: scripts/core/arte_3d2d.gd ("moradores").
 
 const Sheet := preload("res://scripts/art/personagens_3d2d/manifest_sheet.gd")
@@ -24,6 +24,11 @@ static func sheet(name: String):
 		else:
 			var s = Sheet.new(path + ".png", path + ".json")
 			_sheets[name] = s
+			if name.ends_with("_extra"):
+				# As poses extras apoiam os pés na mesma altura do repouso do próprio morador.
+				sheet(name.trim_suffix("_extra"))
+				_lift[name] = _lift.get(name.trim_suffix("_extra"), 0.0)
+				return s
 			var soles: Array = []
 			for d in 8:
 				var row: Array = s.clips["idle"]["direcoes"][str(d)][0]
@@ -46,7 +51,17 @@ static func walk_time(name: String, distance: float) -> float:
 	return fposmod(distance, WALK_STRIDE) / WALK_STRIDE * s.duration("walk")
 
 
+const EXTRA_CLIPS := ["carry_idle", "carry_walk", "bend", "fish", "play"]
+
+
+static func has_clip(name: String, clip: String) -> bool:
+	var s = sheet(name + "_extra" if clip in EXTRA_CLIPS else name)
+	return s != null and s.has_clip(clip)
+
+
 static func draw(canvas: CanvasItem, name: String, clip: String, time: float, direction: int, tint := Color.WHITE) -> bool:
+	if clip in EXTRA_CLIPS:
+		name += "_extra"
 	var s = sheet(name)
 	if s == null or not s.has_clip(clip):
 		return false

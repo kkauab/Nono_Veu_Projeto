@@ -37,6 +37,7 @@ BRONZE = (0.50, 0.27, 0.06)
 SKIN = {"dark": (0.60, 0.40, 0.28), "mid": (0.78, 0.55, 0.40), "light": (0.92, 0.70, 0.52)}
 
 # Cada pessoa: pele, torso (None = peito nu), pernas, roupa, cabeça, extras.
+LEATHER = (0.16, 0.085, 0.035)
 PEOPLE = {
     # moradores (townsfolk_v3) ------------------------------------------------------------
     "estivador": {"skin": "dark", "torso": None, "kilt": (WHITE, 0.66), "head": ("toucado", BLUE), "scale": 1.04, "build": 1.05},
@@ -44,10 +45,10 @@ PEOPLE = {
     "peixeira": {"skin": "mid", "torso": BLUE, "dress": (BLUE, WHITE), "head": ("lenco", WHITE), "female": True},
     "mercador": {"skin": "mid", "torso": BROWN, "dress": (BROWN, OCHRE), "head": ("turbante", WHITE), "beard": GREY, "build": 1.04},
     "marinheiro": {"skin": "mid", "torso": WHITE, "kilt": (WHITE, 0.66), "head": ("toucado", BLUE), "sash": BLUE},
-    "remador": {"skin": "dark", "torso": None, "kilt": (WHITE, 0.72), "head": ("cabelo", DARK), "scale": 0.98, "build": 0.94},
+    "remador": {"fish": True, "skin": "dark", "torso": None, "kilt": (WHITE, 0.72), "head": ("cabelo", DARK), "scale": 0.98, "build": 0.94},
     "escriba": {"skin": "mid", "torso": WHITE, "dress": (WHITE, CREAM), "head": ("careca", None), "sash": BLUE, "prop": "rolo"},
     "peregrina": {"skin": "mid", "torso": CREAM, "dress": (CREAM, BLUE), "head": ("lenco", CREAM), "female": True, "shawl": BLUE},
-    "velho": {"skin": "mid", "torso": SAGE, "dress": (SAGE, GREY), "head": ("capuz", SAGE), "beard": (0.55, 0.52, 0.48),
+    "velho": {"oud": True, "skin": "mid", "torso": SAGE, "dress": (SAGE, GREY), "head": ("capuz", SAGE), "beard": (0.55, 0.52, 0.48),
               "cape": (SAGE, GREY, 0.40), "prop": "cajado", "posture": {"spine_02": ("pitch", 10), "spine_03": ("pitch", 8)}},
     "aguadeira": {"skin": "mid", "torso": CREAM, "dress": (CREAM, WHITE), "head": ("cabelo_longo", DARK), "female": True},
     "padeira": {"skin": "mid", "torso": GREEN, "dress": (GREEN, WHITE), "apron": WHITE, "head": ("cabelo_longo", DARK), "female": True},
@@ -58,13 +59,14 @@ PEOPLE = {
     "sentinela": {"skin": "mid", "torso": GREEN, "kilt": (GREEN, 0.62), "head": ("elmo", BRONZE), "prop": "lanca"},
     "mercadora": {"skin": "mid", "torso": TEAL, "dress": (TEAL, WHITE), "apron": CREAM, "head": ("lenco", WHITE), "female": True},
     # nomeados (interiors_v4) e Ankhet
-    "hori": {"skin": "mid", "torso": WHITE, "dress": (WHITE, CREAM), "head": ("careca", None), "sash": OCHRE, "beard": GREY},
+    "hori": {"skin": "mid", "torso": WHITE, "dress": (WHITE, CREAM), "head": ("turbante", CREAM), "sash": OCHRE, "beard": GREY},
     "sabu": {"skin": "mid", "torso": WHITE, "dress": (BLUE, WHITE), "head": ("lenco", WHITE), "beard": GREY, "cape": (BLUE, DARK, 0.60)},
-    "merit": {"skin": "mid", "torso": GREEN, "kilt": (GREEN, 0.60), "head": ("elmo", BRONZE), "prop": "lanca"},
+    "merit": {"skin": "mid", "torso": TEAL, "dress": (TEAL, OCHRE), "head": ("cabelo_longo", DARK), "female": True},
     "nakht": {"skin": "dark", "torso": BROWN, "dress": (BROWN, DARK), "head": ("careca", None), "beard": DARK, "build": 1.10, "scale": 1.06,
               "apron": (0.10, 0.05, 0.025)},
-    "adiam": {"skin": "mid", "torso": BLUE, "dress": (BLUE, OCHRE), "head": ("cabelo_longo", DARK), "female": True},
-    "tarek": {"skin": "dark", "torso": WHITE, "dress": (CREAM, BROWN), "head": ("cabelo_longo", DARK), "shawl": OCHRE},
+    "adiam": {"skin": "mid", "torso": CREAM, "dress": (OCHRE, BROWN), "head": ("cabelo_longo", DARK), "shawl": CREAM, "female": True},
+    # Tarek, guarda da Casa da Guarda: elmo de bronze, couraça de couro, saiote e faixa azul (sem lança dentro de casa)
+    "tarek": {"skin": "mid", "torso": LEATHER, "kilt": (TEAL, 0.62), "head": ("elmo", BRONZE), "sash": BLUE, "build": 1.04},
     "ankhet": {"skin": "mid", "torso": WHITE, "dress": (WHITE, BLUE), "head": ("lenco", WHITE), "shawl": TEAL, "prop": "cajado",
                "beard": (0.62, 0.60, 0.56), "posture": {"spine_02": ("pitch", 6)}},
 }
@@ -181,6 +183,55 @@ def _prop(rig, kind):
         _skinned("Morador_Arma_Rolo", m.v, m.f, [{"hand_r": 1.0}] * len(m.v), rig, [_material("Morador_papiro", CREAM)], m.mi)
 
 
+# Objetos de poses extras (carga no ombro, vara de pesca, alaúde): sempre construídos, visíveis só quando
+# a pose pede (pose(): glow > 0,75 mostra a carga; flip >= 0,5 mostra a vara/alaúde e esconde o cajado).
+EXTRA_PREFIX = "Morador_Extra_"
+SHOW = set()
+BURLAP = (0.62, 0.52, 0.36)
+OUD = (0.50, 0.24, 0.08)
+
+
+def _extras(rig):
+    p = who()
+    # saco de estopa no ombro esquerdo (segue o tronco e a clavícula)
+    cx, cy, cz = 0.17, 0.02, 1.56
+    rings = [(-0.16, 0.05), (-0.11, 0.11), (0.0, 0.14), (0.11, 0.11), (0.16, 0.05)]
+    seg = 10
+    verts, faces = [], []
+    for dx, r in rings:
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            verts.append(Vector((cx + dx, cy + math.sin(a) * r * 0.9, cz + math.cos(a) * r * 0.8 + 0.06)))
+    for k in range(len(rings) - 1):
+        for i in range(seg):
+            a, b = k * seg + i, k * seg + (i + 1) % seg
+            faces.append((a, b, b + seg, a + seg))
+    w = [{"spine_03": 0.6, "clavicle_l": 0.4}] * len(verts)
+    _skinned(EXTRA_PREFIX + "Carga", verts, faces, w, rig, [_material("Morador_estopa", BURLAP)])
+    if p.get("fish"):
+        v = _Mesh(lambda q: FP.spear_point(q[0], q[1], q[2]))
+        v.tube(-0.30, 1.90, 0.018, 0.008, 0)
+        _skinned(EXTRA_PREFIX + "Arma_Vara", v.v, v.f, [{"hand_r": 1.0}] * len(v.v), rig, [_material("Morador_vara", WOOD)], v.mi)
+    if p.get("oud"):
+        # alaúde no peito: caixa em gota e braço inclinado para a esquerda
+        verts, faces = [], []
+        seg = 10
+        for k, (dz, r) in enumerate([(-0.13, 0.05), (-0.08, 0.12), (0.0, 0.14), (0.08, 0.10), (0.13, 0.04)]):
+            for i in range(seg):
+                a = 2 * math.pi * i / seg
+                verts.append(Vector((0.08 + math.cos(a) * r * 2.3 - dz * 1.0, -0.44 + math.sin(a) * r * 0.6, 1.18 + dz * 2.1)))
+        for k in range(4):
+            for i in range(seg):
+                a, b = k * seg + i, k * seg + (i + 1) % seg
+                faces.append((a, b, b + seg, a + seg))
+        n = len(verts)
+        verts += [Vector((-0.08, -0.47, 1.40)), Vector((0.0, -0.47, 1.45)), Vector((-0.50, -0.47, 1.70)), Vector((-0.44, -0.47, 1.76))]
+        faces.append((n, n + 1, n + 3, n + 2))
+        w = [{"spine_02": 0.5, "spine_03": 0.5}] * len(verts)
+        obj = _skinned(EXTRA_PREFIX + "Alaude", verts, faces, w, rig, [_material("Morador_alaude", OUD)])
+        obj.modifiers.new("Espessura", "SOLIDIFY").thickness = 0.02
+
+
 def build(rig):
     global TINT
     p = who()
@@ -224,6 +275,7 @@ def build(rig):
         FPo._cape(rig, (rgb, dark, bottom))
     if p.get("prop"):
         _prop(rig, p["prop"])
+    _extras(rig)
     rig.scale = (p.get("scale", 1.0) * (0.96 if p.get("female") else 1.0),) * 3
 
 
@@ -236,9 +288,11 @@ def set_layer(layer):
         if obj.type != "MESH":
             continue
         is_cape = obj.name.startswith(CAPE_PREFIX)
-        is_arm = obj.name.startswith(ARM_PREFIXES)
+        is_arm = obj.name.startswith(ARM_PREFIXES) or obj.name.startswith((EXTRA_PREFIX + "Arma", EXTRA_PREFIX + "Alaude"))
+        hidden_extra = obj.name.startswith(EXTRA_PREFIX) and obj.name[len(EXTRA_PREFIX):] not in SHOW
+        hidden_prop = obj.name.startswith("Morador_Arma_") and "sem_arma" in SHOW
         obj.hide_render = ((layer == "corpo" and is_cape) or (layer == "capa" and not is_cape)
-                           or (layer == "bracos" and not is_arm))
+                           or (layer == "bracos" and not is_arm) or hidden_extra or hidden_prop)
 
 
 BASE_POSTURE = (("spine_01", "pitch", -5), ("spine_02", "pitch", -8), ("spine_03", "pitch", -8), ("neck_01", "pitch", -6),
@@ -260,8 +314,22 @@ def pose(rig, glow=0.5, grip=None, narrow=0.0, flip=0.0):
         lift = {s: ((pelvis.x - leg["ankle"].x) * narrow, (pelvis.y - leg["ankle"].y) * narrow * 0.5, 0.0)
                 for s, leg in legs.items()}
         P.solve_legs(rig, legs, lift)
-    if grip is not None and p.get("prop") in ("lanca", "cajado"):
+    SHOW.clear()
+    if glow > 0.75:
+        SHOW.add("Carga")
+    if flip >= 0.5:
+        if p.get("fish"):
+            SHOW.update({"Arma_Vara", "sem_arma"})
+        if p.get("oud"):
+            SHOW.update({"Alaude", "sem_arma"})
+    if grip is not None and (p.get("prop") in ("lanca", "cajado") or "Arma_Vara" in SHOW):
         FP.two_hand(rig, grip)
+    # Quem não tem capa nunca passa por set_layer: a visibilidade dos extras se aplica aqui também.
+    for obj in bpy.data.objects:
+        if obj.type == "MESH" and obj.name.startswith(EXTRA_PREFIX):
+            obj.hide_render = obj.name[len(EXTRA_PREFIX):] not in SHOW
+        elif obj.type == "MESH" and obj.name.startswith("Morador_Arma_"):
+            obj.hide_render = "sem_arma" in SHOW
 
 
 def pose_cape(rig, state):

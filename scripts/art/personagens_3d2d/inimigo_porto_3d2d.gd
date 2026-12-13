@@ -9,6 +9,7 @@ signal player_dodged(kind: String)
 signal died(kind: String)
 
 const Sheet := preload("res://scripts/art/personagens_3d2d/manifest_sheet.gd")
+const Tempo := preload("res://scripts/actors/enemy_tempo.gd")
 const FLASH := preload("res://scripts/art/senu_3d2d_v1/flash.gdshader")
 const DIR := "res://assets/sprites/porto_3d2d_v1/"
 const ISO_Y := 0.70
@@ -40,10 +41,13 @@ var _aim := Vector2.RIGHT
 var _hit_done := false
 var _cooldown := 0.0
 var _knock := Vector2.ZERO
+var _combo_left := 0
+var _tempo: Dictionary = {}
 
 
 func _ready() -> void:
 	sheet = Sheet.new(DIR + kind + ".png", DIR + kind + ".json")
+	_tempo = Tempo.of(kind)
 	max_health = int(STATS[kind]["health"])
 	health = max_health
 	sprite = Sprite2D.new()
@@ -89,7 +93,10 @@ func _process(delta: float) -> void:
 		return
 	var before := t
 	t += delta
-	if clip == "attack" and not _hit_done and before < sheet.event_time("attack", "contato") and t >= sheet.event_time("attack", "contato"):
+	var contact: float = sheet.event_time("attack", "contato")
+	if clip == "attack":
+		_attack_motion(delta, before, contact)
+	if clip == "attack" and not _hit_done and before < contact and t >= contact:
 		_strike()
 	_cooldown = maxf(0.0, _cooldown - delta)
 	if not _knock.is_zero_approx():
@@ -140,7 +147,7 @@ func _think(delta: float) -> void:
 			elif distance > float(STATS[kind]["reach"]) - 12.0:
 				if clip != "walk":
 					play("walk")
-				var step := to.normalized() * float(STATS[kind]["speed"]) * delta
+				var step := to.normalized() * float(_tempo["speed"]) * delta
 				position = (position + Vector2(step.x, step.y * ISO_Y)).clamp(bounds.position, bounds.end)
 			elif clip != "idle":
 				play("idle")
@@ -150,7 +157,31 @@ func _start_attack() -> void:
 	var to := _to_target()
 	_aim = to.normalized() if to.length_squared() > 1.0 else Vector2.from_angle(direction * PI / 4.0)
 	_face(_aim)
+	_combo_left = int(_tempo.get("combo", 0))
 	play("attack")
+
+
+## Ritmo ágil (enemy_tempo.gd): mira acompanha Senu no começo, investida do corredor, combo do guarda
+## (repete o golpe com preparação curta) e recuo do lanceiro na recuperação.
+func _attack_motion(delta: float, before: float, contact: float) -> void:
+	var to := _to_target()
+	if t < contact * float(_tempo.get("track", 0.0)) and to.length_squared() > 1.0:
+		_aim = to.normalized()
+		_face(_aim)
+	if _tempo.has("lunge") and t < contact and t >= contact - float(_tempo["lunge_time"]) and to.length() > 14.0:
+		var step := _aim * float(_tempo["lunge"]) * delta
+		position = (position + Vector2(step.x, step.y * ISO_Y)).clamp(bounds.position, bounds.end)
+	var recover_at: float = sheet.event_time("attack", "recuperacao")
+	if _combo_left > 0 and before < recover_at and t >= recover_at:
+		_combo_left -= 1
+		t = maxf(0.0, contact - float(_tempo["combo_windup"]))
+		_hit_done = false
+		if to.length_squared() > 1.0:
+			_aim = to.normalized()
+			_face(_aim)
+	if _tempo.has("retreat") and _hit_done and t > recover_at and to.length() < float(STATS[kind]["reach"]) * 0.6 and to.length() > 0.5:
+		var back := -to.normalized() * float(_tempo["retreat"]) * delta
+		position = (position + Vector2(back.x, back.y * ISO_Y)).clamp(bounds.position, bounds.end)
 
 
 ## Dano na entrada do golpe (como enemy.gd): alcance e arco de 0,35 a partir da direção travada na preparação.

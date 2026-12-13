@@ -67,7 +67,11 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	var breath_changes := enemy.draw_count - breath_draws
-	check(breath_changes >= 2 and breath_changes <= 4, "A complete four-second resting breath redraws only its two or three pixel transitions")
+	if preload("res://scripts/core/arte_3d2d.gd").on("inimigos"):
+		# Arte 3D+2D: o repouso é um laço de ~5 quadros/s; redesenha só na troca de quadro, não a cada tique.
+		check(breath_changes >= 2 and breath_changes <= 24, "A complete four-second 3D+2D idle redraws only on its frame changes (%d of 240 ticks)" % breath_changes)
+	else:
+		check(breath_changes >= 2 and breath_changes <= 4, "A complete four-second resting breath redraws only its two or three pixel transitions")
 	enemy.set_physics_process(true)
 	hero.position = Vector2(20, 0)
 	await physics_frame

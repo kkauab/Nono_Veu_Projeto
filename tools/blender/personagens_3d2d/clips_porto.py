@@ -1,7 +1,8 @@
 """Animações dos inimigos comuns do porto 3D+2D (mesmo formato do Senu/Porteiro: chaves + quadros em ticks de 1/24 s).
 
-Tempos do jogo (scripts/actors/enemy.gd): preparação (guard 0,76 s, runner 0,60, lancer 0,98, keeper 1,08) →
-golpe 0,22 s com o dano na ENTRADA (evento `contato`) → recuperação 0,78 s. O `contato` dos clipes cai no fim da
+Tempos do jogo (scripts/actors/enemy_tempo.gd, ritmo ágil de 13/12/2026): preparação (guard 0,38 s, runner 0,28,
+lancer 0,48, keeper 0,55) → golpe com o dano na ENTRADA (evento `contato`) → recuperação curta. Antes: 0,76/0,60/0,98/1,08,
+golpe 0,22, recuperação 0,78. tests/inimigos_porto_3d2d_test.gd confere que estes valores batem com enemy_tempo.gd. O `contato` dos clipes cai no fim da
 preparação; cada clipe tem também hurt (0,17 s), stagger e death.
 """
 from clips_porteiro import K, frames_from_seconds
@@ -9,8 +10,12 @@ from clips_porteiro import K, frames_from_seconds
 UA_R, LA_R, H_R = "upperarm_r", "lowerarm_r", "hand_r"
 UA_L, LA_L, H_L = "upperarm_l", "lowerarm_l", "hand_l"
 
-WINDUP = {"guard": 0.76, "runner": 0.60, "lancer": 0.98, "keeper": 1.08}
-STRIKE, RECOVER = 0.22, 0.78
+# Iguais a scripts/actors/enemy_tempo.gd (TEMPO[kind]: windup, strike, recover; STAGGER).
+WINDUP = {"guard": 0.38, "runner": 0.28, "lancer": 0.48, "keeper": 0.55}
+STRIKES = {"guard": 0.16, "runner": 0.14, "lancer": 0.18, "keeper": 0.22}
+RECOVERS = {"guard": 0.40, "runner": 0.32, "lancer": 0.42, "keeper": 0.48}
+STAGGER = 0.70
+STRIKE, RECOVER = STRIKES, RECOVERS   # manifesto["jogo"]
 EVENTS = {1.0: "antecipacao", 2.0: "corte", 3.0: "contato", 4.0: "recuperacao", 5.0: "fim"}
 
 # Guarda base e fontes de cada tipo (clipes do glb da v12)
@@ -62,7 +67,9 @@ def _attack(kind):
                 K(G, src=(W, 0.82), drop=0.12, pitch=8, glow=1.0, ease="out"),
                 K(G, src=(W, 0.95), drop=0.08, pitch=4, glow=0.7, ease="io"),
                 K(G)]
-    seconds = [w * 0.40, w * 0.45, w * 0.15, STRIKE, RECOVER * 0.55, RECOVER * 0.45]
+    # Aviso curto mas legível: chega rápido à pose carregada e a segura (o brilho/arco do jogo marca o tempo).
+    r = RECOVERS[kind]
+    seconds = [w * 0.30, w * 0.35, w * 0.35, STRIKES[kind], r * 0.55, r * 0.45]
     return {"loop": False, "keys": keys, "frames": frames_from_seconds(seconds, EVENTS), "seconds": seconds}
 
 
@@ -86,7 +93,7 @@ def clips(kind):
         "stagger": {"loop": False,
                     "keys": [K(G), K(G, src=("hurt", 0.12), pitch=-20, drop=0.10, twist=14, ease="out"),
                              K(G, src=("hurt", 0.2), pitch=-10, drop=0.14, twist=6, ease="io"), K(G)],
-                    "frames": [(0.0, 1), (0.6, 2), (1.0, 6), (1.5, 4), (2.0, 4), (2.5, 3), (3.0, 2, "fim")]},
+                    "frames": [(0.0, 1), (0.6, 2), (1.0, 4), (1.5, 3), (2.0, 3), (2.5, 2), (3.0, 2, "fim")]},  # 0,70 s
         "death": {"loop": False, "keys": [K(G, src=("death", 0.0), ease="lin"), K(G, src=("death", 1.2), grip=None, ease="out"),
                                           K(src=("death", 1.2))],
                   "frames": [(0.0, 2), (0.25, 2), (0.5, 2), (0.75, 2), (1.0, 3, "fim")]},

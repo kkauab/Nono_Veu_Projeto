@@ -71,7 +71,12 @@ func _check_combat() -> void:
 	check(player.try_attack(), "Golpe aceito")
 	player._apply_attack()
 	check(enemy.health < enemy.max_health, "Golpe causa dano como antes")
-	check(CombatFx.is_hitstopping() and Engine.time_scale < base_scale * .1, "Acerto congela o tempo por um instante")
+	if CombatFx.local_hitstop():
+		# Senu 3D+2D: só Senu e o alvo param; o mundo segue no mesmo ritmo.
+		check(CombatFx.is_hitstopping() and player.freeze > 0.0 and enemy.freeze > 0.0 and is_equal_approx(Engine.time_scale, base_scale),
+			"Acerto congela o tempo por um instante")
+	else:
+		check(CombatFx.is_hitstopping() and Engine.time_scale < base_scale * .1, "Acerto congela o tempo por um instante")
 	check(enemy.material != null, "Inimigo atingido fica branco")
 	check(fx.particle_count() >= 5, "Acerto solta faíscas")
 	var pool := root.get_node(Sfx.POOL_NAME)
