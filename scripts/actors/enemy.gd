@@ -1,6 +1,8 @@
 class_name VeilEnemy
 extends CharacterBody2D
 const PixelView = preload("res://scripts/actors/enemy_pixel_view.gd")
+const View3D2D = preload("res://scripts/actors/enemy_3d2d_view.gd")
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
 
 signal defeated(enemy_id: String, is_boss: bool)
 
@@ -37,6 +39,7 @@ var _recovery_length: float = .78
 var _distance_walked := 0.0
 var _animation_moving := false
 var _visual_facing := Vector2.DOWN
+var _view_key := -1
 var _spawn_position: Vector2 = Vector2.ZERO
 var _normal_damage := 14
 var _normal_reach := 42.0
@@ -175,6 +178,12 @@ func _physics_process(delta: float) -> void:
 	# segundo em cada distrito consumia CPU mesmo longe da câmera.
 	if state != State.WAIT or previous_state != State.WAIT or previous_hurt > 0 or not velocity.is_zero_approx():
 		queue_redraw()
+	elif Arte3D2D.on("inimigos"):
+		# Repouso 3D+2D em laço: redesenha só quando o quadro do clipe muda (~5 vezes por segundo).
+		var key := View3D2D.frame_key("keeper" if is_boss else archetype, state, _distance_walked, _animation_moving, _visual_facing, 0.0, 0.0, _time + _breath_phase)
+		if key != _view_key:
+			_view_key = key
+			queue_redraw()
 
 
 func _begin_windup() -> void:
@@ -337,6 +346,8 @@ func _animation_progress() -> float:
 		State.WINDUP: return clampf(1.0 - state_timer / _windup_length, 0.0, 1.0)
 		State.STRIKE: return clampf(1.0 - state_timer / _strike_length, 0.0, 1.0)
 		State.RECOVER: return clampf(1.0 - state_timer / _recovery_length, 0.0, 1.0)
+		State.STAGGER: return clampf(1.0 - state_timer / (0.68 if is_boss else 0.92), 0.0, 1.0)
+		State.DEAD: return clampf(1.0 - state_timer / 0.45, 0.0, 1.0)
 	return 0.0
 
 
@@ -360,7 +371,11 @@ func _draw() -> void:
 	var sprite_tint := Color("fff0cb") if _hurt_visual > 0 else Color.WHITE
 	sprite_tint.a = tint.a
 	var sprite_kind := "keeper" if is_boss else archetype
-	var has_sprite := PixelView.draw_actor(self, sprite_kind, state, _distance_walked, _animation_moving, _visual_facing, sprite_tint, scale_factor, _animation_progress(), _hurt_visual > 0, _time + _breath_phase, _hurt_direction, _hurt_visual / .17)
+	var has_sprite := false
+	if Arte3D2D.on("inimigos"):
+		has_sprite = View3D2D.draw_actor(self, sprite_kind, state, _distance_walked, _animation_moving, _visual_facing, sprite_tint, scale_factor, _animation_progress(), _time + _breath_phase, _hurt_visual / .17)
+	if not has_sprite:
+		has_sprite = PixelView.draw_actor(self, sprite_kind, state, _distance_walked, _animation_moving, _visual_facing, sprite_tint, scale_factor, _animation_progress(), _hurt_visual > 0, _time + _breath_phase, _hurt_direction, _hurt_visual / .17)
 	if not has_sprite:
 		_draw_fallback_body(scale_factor, tint, bob)
 	if health < max_health and not dead:

@@ -8,6 +8,9 @@ extends PortInteractable
 
 const SHEET := "res://assets/world/townsfolk_v3.png"
 const WalkArt = preload("res://scripts/world/npc_walk_art.gd")
+const Art3D2D = preload("res://scripts/world/townsfolk_3d2d_art.gd")
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
+const LOOK_NAMES := ["estivador", "carregador", "peixeira", "mercador", "marinheiro", "remador", "escriba", "peregrina", "velho", "aguadeira", "padeira", "caravaneiro", "sacerdote", "alquimista", "sentinela", "mercadora"]
 const CELL := Vector2(64, 64)
 const PIVOT := Vector2(32, 58)
 const POSES := ["idle", "walk_1", "walk_2", "walk_3", "walk_4", "talk", "carry_idle", "carry_1", "carry_2", "carry_3", "carry_4", "bend", "breathe", "blink", "carry_breathe", "carry_blink"]
@@ -47,6 +50,8 @@ var goods: Dictionary = {}
 ## Navios por id, para os estivadores saberem quando há carga.
 var ships: Dictionary = {}
 var facing := 1.0
+## Direção do último passo (pixels de tela), para a arte 3D+2D em 8 direções.
+var move_dir := Vector2(1, .7)
 var carrying := false
 var talks := 0
 ## Paradas cumpridas desde que o mundo montou.
@@ -144,6 +149,7 @@ func advance(delta: float) -> void:
 		_walking = true
 		if absf(moved.x) > .05:
 			facing = signf(moved.x)
+		move_dir = moved
 	if _walking or was_walking:
 		queue_redraw()
 
@@ -381,6 +387,8 @@ func _draw() -> void:
 	if _sheet == null:
 		draw_rect(Rect2(-5, -36, 10, 36), Color("7d6a52"))
 		return
+	if _draw_3d2d():
+		return
 	draw_set_transform(Vector2.ZERO, 0, Vector2(facing, 1))
 	var sheet_rows := int(_sheet.get_height() / CELL.y)
 	if is_walking() and WalkArt.draw(self, look, carrying, walk_distance()):
@@ -396,6 +404,30 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	if is_playing():
 		_draw_oud()
+
+
+## Arte 3D+2D (chave "moradores"): repouso, passo e conversa em 8 direções. Carregar, curvar-se,
+## pescar e tocar alaúde ainda não existem em 3D+2D e ficam com a arte antiga (retorna false).
+func _draw_3d2d() -> bool:
+	var name := art_3d2d_name()
+	if name == "" or carrying or is_playing():
+		return false
+	if _acting and stops[_stop]["act"] == "fish":
+		return false
+	if is_walking():
+		return Art3D2D.draw(self, name, "walk", Art3D2D.walk_time(name, walk_distance()), Art3D2D.direction_of(move_dir))
+	var column := pose()
+	var clip := "talk" if column == 5 else ("idle" if column in [0, 12, 13] else "")
+	if clip == "":
+		return false
+	return Art3D2D.draw(self, name, clip, time + float(look) * .37, 1 if facing >= 0.0 else 3)
+
+
+## Nome do atlas 3D+2D deste morador, ou "" com a chave desligada / sem atlas.
+func art_3d2d_name() -> String:
+	if not Arte3D2D.on("moradores") or look < 0 or look >= LOOK_NAMES.size():
+		return ""
+	return LOOK_NAMES[look] if Art3D2D.has(LOOK_NAMES[look]) else ""
 
 
 ## Que folha desenha este morador parado: "v3", "v3_extra" ou "v1". Para testes.

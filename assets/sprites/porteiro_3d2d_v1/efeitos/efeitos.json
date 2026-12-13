@@ -1,0 +1,502 @@
+{
+ "versao": "porteiro_3d2d_v1",
+ "rastro": {
+  "arquivo": "rastro.png",
+  "celula": [
+   256,
+   256
+  ],
+  "pivo": [
+   128,
+   160
+  ],
+  "ticks": [
+   1,
+   2,
+   2,
+   2
+  ],
+  "linhas": [
+   "charge:0",
+   "charge:1",
+   "charge:2",
+   "charge:3",
+   "charge:4",
+   "charge:5",
+   "charge:6",
+   "charge:7",
+   "sweep:0",
+   "sweep:1",
+   "sweep:2",
+   "sweep:3",
+   "sweep:4",
+   "sweep:5",
+   "sweep:6",
+   "sweep:7",
+   "register:0",
+   "register:1",
+   "register:2",
+   "register:3",
+   "register:4",
+   "register:5",
+   "register:6",
+   "register:7",
+   "bell:0",
+   "bell:1",
+   "bell:2",
+   "bell:3",
+   "bell:4",
+   "bell:5",
+   "bell:6",
+   "bell:7",
+   "warning:0",
+   "warning:1",
+   "warning:2",
+   "warning:3",
+   "warning:4",
+   "warning:5",
+   "warning:6",
+   "warning:7",
+   "echo_charge:0",
+   "echo_charge:1",
+   "echo_charge:2",
+   "echo_charge:3",
+   "echo_charge:4",
+   "echo_charge:5",
+   "echo_charge:6",
+   "echo_charge:7",
+   "names:0",
+   "names:1",
+   "names:2",
+   "names:3",
+   "names:4",
+   "names:5",
+   "names:6",
+   "names:7",
+   "chains:0",
+   "chains:1",
+   "chains:2",
+   "chains:3",
+   "chains:4",
+   "chains:5",
+   "chains:6",
+   "chains:7",
+   "last_name:0",
+   "last_name:1",
+   "last_name:2",
+   "last_name:3",
+   "last_name:4",
+   "last_name:5",
+   "last_name:6",
+   "last_name:7"
+  ],
+  "nota": "trajetória real da ponta da Chave-Lança; desenhar sobre o Porteiro nas vistas de costas e sob ele nas outras",
+  "faixa": 32
+ },
+ "brilho": {
+  "arquivo": "brilho.png",
+  "celula": [
+   24,
+   24
+  ],
+  "pivo": [
+   12,
+   12
+  ],
+  "ticks": [
+   1,
+   1,
+   2,
+   2,
+   2,
+   3
+  ],
+  "posicoes": {
+   "charge:0": [
+    39,
+    -50
+   ],
+   "charge:1": [
+    58,
+    -22
+   ],
+   "charge:2": [
+    44,
+    8
+   ],
+   "charge:3": [
+    4,
+    21
+   ],
+   "charge:4": [
+    -38,
+    11
+   ],
+   "charge:5": [
+    -57,
+    -17
+   ],
+   "charge:6": [
+    -43,
+    -47
+   ],
+   "charge:7": [
+    -3,
+    -61
+   ],
+   "sweep:0": [
+    -6,
+    -55
+   ],
+   "sweep:1": [
+    35,
+    -47
+   ],
+   "sweep:2": [
+    56,
+    -21
+   ],
+   "sweep:3": [
+    45,
+    8
+   ],
+   "sweep:4": [
+    7,
+    23
+   ],
+   "sweep:5": [
+    -34,
+    15
+   ],
+   "sweep:6": [
+    -55,
+    -11
+   ],
+   "sweep:7": [
+    -44,
+    -40
+   ],
+   "register:0": [
+    59,
+    -49
+   ],
+   "register:1": [
+    43,
+    -20
+   ],
+   "register:2": [
+    2,
+    -7
+   ],
+   "register:3": [
+    -40,
+    -18
+   ],
+   "register:4": [
+    -58,
+    -47
+   ],
+   "register:5": [
+    -42,
+    -77
+   ],
+   "register:6": [
+    -1,
+    -90
+   ],
+   "register:7": [
+    41,
+    -78
+   ],
+   "bell:0": [
+    35,
+    -58
+   ],
+   "bell:1": [
+    28,
+    -40
+   ],
+   "bell:2": [
+    5,
+    -30
+   ],
+   "bell:3": [
+    -20,
+    -35
+   ],
+   "bell:4": [
+    -34,
+    -51
+   ],
+   "bell:5": [
+    -27,
+    -69
+   ],
+   "bell:6": [
+    -4,
+    -79
+   ],
+   "bell:7": [
+    21,
+    -74
+   ],
+   "warning:0": [
+    43,
+    -77
+   ],
+   "warning:1": [
+    57,
+    -48
+   ],
+   "warning:2": [
+    38,
+    -20
+   ],
+   "warning:3": [
+    -3,
+    -10
+   ],
+   "warning:4": [
+    -42,
+    -24
+   ],
+   "warning:5": [
+    -56,
+    -53
+   ],
+   "warning:6": [
+    -37,
+    -80
+   ],
+   "warning:7": [
+    4,
+    -90
+   ],
+   "echo_charge:0": [
+    37,
+    -51
+   ],
+   "echo_charge:1": [
+    58,
+    -23
+   ],
+   "echo_charge:2": [
+    45,
+    7
+   ],
+   "echo_charge:3": [
+    6,
+    22
+   ],
+   "echo_charge:4": [
+    -36,
+    13
+   ],
+   "echo_charge:5": [
+    -57,
+    -15
+   ],
+   "echo_charge:6": [
+    -44,
+    -45
+   ],
+   "echo_charge:7": [
+    -5,
+    -60
+   ],
+   "names:0": [
+    60,
+    -46
+   ],
+   "names:1": [
+    43,
+    -16
+   ],
+   "names:2": [
+    2,
+    -3
+   ],
+   "names:3": [
+    -41,
+    -14
+   ],
+   "names:4": [
+    -59,
+    -44
+   ],
+   "names:5": [
+    -42,
+    -74
+   ],
+   "names:6": [
+    -1,
+    -87
+   ],
+   "names:7": [
+    42,
+    -75
+   ],
+   "chains:0": [
+    30,
+    -50
+   ],
+   "chains:1": [
+    57,
+    -25
+   ],
+   "chains:2": [
+    50,
+    7
+   ],
+   "chains:3": [
+    15,
+    25
+   ],
+   "chains:4": [
+    -29,
+    21
+   ],
+   "chains:5": [
+    -56,
+    -5
+   ],
+   "chains:6": [
+    -49,
+    -36
+   ],
+   "chains:7": [
+    -14,
+    -54
+   ],
+   "last_name:0": [
+    30,
+    -25
+   ],
+   "last_name:1": [
+    -11,
+    -20
+   ],
+   "last_name:2": [
+    -45,
+    -37
+   ],
+   "last_name:3": [
+    -53,
+    -66
+   ],
+   "last_name:4": [
+    -29,
+    -90
+   ],
+   "last_name:5": [
+    12,
+    -95
+   ],
+   "last_name:6": [
+    46,
+    -78
+   ],
+   "last_name:7": [
+    54,
+    -49
+   ]
+  }
+ },
+ "sino_onda": {
+  "arquivo": "sino_onda.png",
+  "celula": [
+   256,
+   184
+  ],
+  "pivo": [
+   128,
+   92
+  ],
+  "ticks": [
+   2,
+   2,
+   2,
+   3,
+   3,
+   3,
+   3,
+   2
+  ]
+ },
+ "nomes_zona": {
+  "arquivo": "nomes_zona.png",
+  "celula": [
+   48,
+   40
+  ],
+  "pivo": [
+   24,
+   22
+  ],
+  "ticks": [
+   4,
+   4,
+   4,
+   4,
+   3,
+   2,
+   2,
+   2,
+   2
+  ]
+ },
+ "corrente": {
+  "arquivo": "corrente.png",
+  "celula": [
+   232,
+   176
+  ],
+  "pivo": [
+   116,
+   88
+  ],
+  "ticks": [
+   1,
+   1,
+   2,
+   2,
+   3,
+   3,
+   2,
+   2
+  ],
+  "linhas": [
+   "chains:0",
+   "chains:1",
+   "chains:2",
+   "chains:3",
+   "chains:4",
+   "chains:5",
+   "chains:6",
+   "chains:7"
+  ]
+ },
+ "impacto": {
+  "arquivo": "impacto.png",
+  "celula": [
+   112,
+   64
+  ],
+  "pivo": [
+   56,
+   40
+  ],
+  "ticks": [
+   1,
+   2,
+   2,
+   3,
+   3,
+   3
+  ],
+  "linhas": [
+   "normal",
+   "grande"
+  ]
+ }
+}
