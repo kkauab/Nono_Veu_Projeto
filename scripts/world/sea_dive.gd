@@ -15,6 +15,10 @@ extends RefCounted
 ## bordas dos tiles o seguram no mar. O estado é a meta "diving" do port_demo, que
 ## só existe enquanto ele também está nadando.
 
+const Senu3D2D = preload("res://scripts/actors/senu_3d2d_view.gd")
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
+## Senu 3D+2D no fundo: altura do corpo deitado acima do ponto do leito.
+const DIVE_LIFT_3D2D := 22.0
 const Layout = preload("res://scripts/world/port_layout.gd")
 const Swim = preload("res://scripts/world/sea_swim.gd")
 const Depth = preload("res://scripts/world/sea_depth.gd")
@@ -53,7 +57,7 @@ const TREASURES := [
 	{"id": "dive_amphora_3", "kind": "amphora", "tile": Vector2(58, 56.5), "coins": 15},
 	{"id": "dive_amphora_4", "kind": "amphora", "tile": Vector2(72.5, 78.5), "coins": 15},
 	{"id": "dive_amphora_5", "kind": "amphora", "tile": Vector2(27, 58.5), "coins": 15},
-	{"id": "dive_stela", "kind": "stela", "tile": Vector2(23.5, 47)},
+	{"id": "dive_stela", "kind": "stela", "tile": Vector2(23.5, 49)},
 ]
 const STELA_TITLE := "A estela do porto afundado"
 const STELA_TEXT := "“Aqui era a porta do Grande Verde. Cada navio que entrava pagava ao templo o dízimo da carga, e o escriba gravava o nome do dono na pedra, para que o rio se lembrasse dele.\n\nO mar subiu e levou o cais. Os nomes ficaram aqui embaixo, onde nada escreve por cima.”\n\n— Estela fictícia encontrada por Senu no fundo da baía"
@@ -509,6 +513,7 @@ class Seabed extends Node2D:
 			if depth != null:
 				_material.set_shader_parameter("depth_map", depth)
 				_material.set_shader_parameter("depth_origin", Vector2(Depth.origin_tile()))
+				_material.set_shader_parameter("tile_scale", Layout.WORLD_SCALE)
 				_material.set_shader_parameter("depth_size", Vector2(Depth.size_tiles()))
 			material = _material
 
@@ -528,7 +533,7 @@ class Seabed extends Node2D:
 		# Sombra dos píeres no leito.
 		for center: Vector2 in data["shadows"]:
 			if rect.grow(40).has_point(center):
-				draw_colored_polygon(PackedVector2Array([center + Vector2(0, -16), center + Vector2(32, 0), center + Vector2(0, 16), center + Vector2(-32, 0)]), Color(0, 0, 0, .3))
+				draw_colored_polygon(PackedVector2Array([center + -Layout.TY, center + Layout.TX, center + Layout.TY, center + -Layout.TX]), Color(0, 0, 0, .3))
 		var player: SenuPlayer = game.player
 		draw_set_transform(player.global_position, 0, Vector2(1, .5))
 		draw_circle(Vector2.ZERO, 9.0, Color(0, 0, 0, .28))
@@ -572,7 +577,7 @@ class Seabed extends Node2D:
 	## viradas para a câmera. Liso e azul, o topo parecia água.
 	func _draw_block(center: Vector2, open_x: bool, open_y: bool, theme: String) -> void:
 		var top := center - Vector2(0, RISE)
-		var corners := [Vector2(0, -16), Vector2(32, 0), Vector2(0, 16), Vector2(-32, 0)]
+		var corners := [-Layout.TY, Layout.TX, Layout.TY, -Layout.TX]
 		var diamond := PackedVector2Array()
 		var top_uvs := PackedVector2Array()
 		for corner: Vector2 in corners:
@@ -583,7 +588,7 @@ class Seabed extends Node2D:
 			draw_colored_polygon(diamond, Color(.5, .54, .52), top_uvs, ground)
 		else:
 			draw_colored_polygon(diamond, Color("4b5553"))
-		for edge in [[open_x, Vector2(32, 0), Vector2(0, 16)], [open_y, Vector2(0, 16), Vector2(-32, 0)]]:
+		for edge in [[open_x, Layout.TX, Layout.TY], [open_y, Layout.TY, -Layout.TX]]:
 			if not edge[0]:
 				continue
 			var a: Vector2 = top + edge[1]
@@ -609,6 +614,10 @@ class Seabed extends Node2D:
 	func _draw_senu(player: SenuPlayer) -> void:
 		# A água escurece tudo; Senu é clareado para continuar legível no fundo.
 		var bright := Color(2.1, 1.55, 1.4) if float(player.get("_hurt_visual")) > 0.0 else Color(1.6, 1.32, 1.26)
+		# Senu 3D+2D: nado deitado do atlas "mar", flutuando acima do leito.
+		if Arte3D2D.on("senu") and Senu3D2D.draw_clip(self, "mar", "mergulho", layer.phase * Senu3D2D.clip_duration("mar", "mergulho"),
+				Senu3D2D.direction_of(player.facing), player.global_position + Vector2(0, -DIVE_LIFT_3D2D), bright):
+			return
 		var stroke: Dictionary = Swim.pose("dive", player.facing, layer.phase)
 		if not stroke.is_empty():
 			draw_texture_rect_region(stroke["texture"], Rect2(player.global_position + stroke["offset"], stroke["size"]), stroke["region"], bright)

@@ -21,6 +21,27 @@ static func column_bounds(name: String) -> Vector2i:
 	var bounds: Array = _sprites.get(name, {}).get("painted_columns", [-64, 64])
 	return Vector2i(bounds[0], bounds[1])
 
+const Art3D2D = preload("res://scripts/world/townsfolk_3d2d_art.gd")
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
+## Lojistas com arte 3D+2D (moradores_3d2d_v1, mesma escala de ~44 px da folha antiga): repouso em laço
+## e a pose de gesto do manifesto antigo vira a conversa. Aprovado por Kauã (13/12/2026); com a chave "moradores"
+## desligada (`--moradores-antigos`/`--arte-antiga`) volta a folha antiga.
+const INTERIORS_DEFAULT := true
+
+static func _interiors_3d2d() -> bool:
+	return Arte3D2D.on("moradores") and (INTERIORS_DEFAULT or "--interiores-3d2d" in OS.get_cmdline_user_args())
+const NAMED_3D2D := ["hori", "sabu", "merit", "nakht", "adiam", "tarek"]
+
+static func _draw_3d2d(canvas: CanvasItem, name: String, clock: float) -> bool:
+	_ensure()
+	var gesture := false
+	if _sprites.has(name):
+		var sprite: Dictionary = _sprites[name]
+		var sequence: Array = sprite.get("sequence", [0])
+		var step := int(clock * float(sprite.get("fps", 1.0))) % sequence.size()
+		gesture = int(sequence[step]) == 3
+	return Art3D2D.draw(canvas, name, "talk" if gesture else "idle", clock, 1)
+
 static var _texture: Texture2D
 static var _sprites: Dictionary = {}
 static var _cell := Vector2(128, 144)
@@ -47,6 +68,8 @@ static func has(name: String) -> bool:
 ## Desenha a peça com o pé no ponto (0, 0) do canvas; `clock` escolhe o quadro
 ## das peças animadas (lojistas, forno, carvão).
 static func draw(canvas: CanvasItem, name: String, clock: float = 0.0) -> bool:
+	if name in NAMED_3D2D and _interiors_3d2d() and _draw_3d2d(canvas, name, clock):
+		return true
 	if not has(name): return false
 	var cell := _cell_origin(name, clock)
 	canvas.draw_texture_rect_region(_texture, Rect2(-_pivot, _cell), Rect2(cell, _cell))

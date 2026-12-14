@@ -17,6 +17,7 @@ func _run() -> void:
 	root.add_child(world)
 	await process_frame
 	world.hud.show_overlay("")
+	world.hud.page_turn_enabled = false
 	world.hud._process(.01)
 	Houses._arrive(world, "emporio_merit", true)
 	world.player.get_node("IsometricCamera").force_update_scroll()
@@ -36,10 +37,6 @@ func _run() -> void:
 		world.hud.show_overlay(page)
 		await _capture("notebook_v8_" + page)
 	world.hud.show_overlay("pause")
-	var notebook: Control = world.hud.get_node("PauseNotebook")
-	notebook.get_node("SenuAction_attack").pressed.emit()
-	await create_timer(.15).timeout
-	await _capture("notebook_v8_senu_attack")
 	root.size = Vector2i(960, 540)
 	await process_frame
 	world.hud._geometry()

@@ -5,6 +5,8 @@ render_mode unshaded;
 // MAX_DEPTH tiles dele. Sem mapa, a água inteira é funda, como antes.
 uniform sampler2D depth_map : filter_linear, repeat_disable;
 uniform vec2 depth_origin = vec2(0.0);
+// Ampliação do Porto: um tile do desenho ocupa tile_scale tiles de 64 × 32 px.
+uniform float tile_scale = 1.0;
 uniform vec2 depth_size = vec2(0.0);
 const float MAX_DEPTH = 8.0;
 
@@ -38,7 +40,7 @@ void fragment() {
         // Água rasa perto do chão: mais clara e esverdeada, em duas faixas de grão
         // agrupado, nada de degradê liso.
         vec2 spot = floor(water_position);
-        vec2 tile = vec2(spot.x / 64.0 + spot.y / 32.0, spot.y / 32.0 - spot.x / 64.0);
+        vec2 tile = vec2(spot.x / 64.0 + spot.y / 32.0, spot.y / 32.0 - spot.x / 64.0) / tile_scale;
         float depth = texture(depth_map, (tile - depth_origin + 0.5) / depth_size).r * MAX_DEPTH;
         float grain = cluster(spot);
         float shallow = step(grain, 1.0 - smoothstep(0.9, 2.1, depth));

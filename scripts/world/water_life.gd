@@ -609,7 +609,8 @@ func _random_point(view: Rect2) -> Vector2:
 
 
 func _is_dry(point: Vector2) -> bool:
-	return not PortLayout.SEA_RECT.has_point(point) or _tiles.has(Vector2i(PortLayout.unproject(point).round()))
+	var tile := Vector2i(PortLayout.unproject(point).round())
+	return not PortLayout.SEA_RECT.has_point(point) or _tiles.has(tile) or PortLayout.is_land(tile)
 
 
 ## Direção no plano da água (circular) para a tela (achatada).

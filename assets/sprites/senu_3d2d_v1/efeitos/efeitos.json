@@ -1,0 +1,347 @@
+{
+ "versao": "senu_3d2d_v1",
+ "fps": 24,
+ "smear_geometrico": {
+  "arquivo": "smear.png",
+  "celula": [
+   120,
+   104
+  ],
+  "pivo": [
+   60,
+   70
+  ],
+  "linhas": [
+   "golpe_1:0",
+   "golpe_1:1",
+   "golpe_1:2",
+   "golpe_1:3",
+   "golpe_1:4",
+   "golpe_1:5",
+   "golpe_1:6",
+   "golpe_1:7",
+   "golpe_2:0",
+   "golpe_2:1",
+   "golpe_2:2",
+   "golpe_2:3",
+   "golpe_2:4",
+   "golpe_2:5",
+   "golpe_2:6",
+   "golpe_2:7",
+   "golpe_3:0",
+   "golpe_3:1",
+   "golpe_3:2",
+   "golpe_3:3",
+   "golpe_3:4",
+   "golpe_3:5",
+   "golpe_3:6",
+   "golpe_3:7",
+   "pesado:0",
+   "pesado:1",
+   "pesado:2",
+   "pesado:3",
+   "pesado:4",
+   "pesado:5",
+   "pesado:6",
+   "pesado:7"
+  ],
+  "ticks": [
+   1,
+   2,
+   2,
+   2
+  ]
+ },
+ "poeira_passo": {
+  "arquivo": "poeira_passo.png",
+  "celula": [
+   20,
+   10
+  ],
+  "pivo": [
+   10,
+   8
+  ],
+  "ticks": [
+   1,
+   2,
+   2,
+   3
+  ]
+ },
+ "poeira_parada": {
+  "arquivo": "poeira_parada.png",
+  "celula": [
+   40,
+   14
+  ],
+  "pivo": [
+   20,
+   12
+  ],
+  "ticks": [
+   1,
+   2,
+   2,
+   2,
+   3,
+   3
+  ]
+ },
+ "faisca": {
+  "arquivo": "faisca.png",
+  "celula": [
+   28,
+   28
+  ],
+  "pivo": [
+   14,
+   14
+  ],
+  "ticks": [
+   1,
+   1,
+   2,
+   2,
+   2
+  ]
+ },
+ "alvo": {
+  "arquivo": "alvo.png",
+  "celula": [
+   32,
+   50
+  ],
+  "pivo": [
+   16,
+   46
+  ],
+  "quadros": [
+   "repouso",
+   "atingido",
+   "volta"
+  ]
+ },
+ "poder_carga": {
+  "arquivo": "poder_carga.png",
+  "celula": [
+   48,
+   56
+  ],
+  "pivo": [
+   24,
+   50
+  ],
+  "ticks": [
+   2,
+   2,
+   2,
+   2,
+   1,
+   1
+  ]
+ },
+ "poder_onda": {
+  "arquivo": "poder_onda.png",
+  "celula": [
+   112,
+   52
+  ],
+  "pivo": [
+   56,
+   30
+  ],
+  "ticks": [
+   1,
+   2,
+   2,
+   2,
+   2,
+   3,
+   3
+  ]
+ },
+ "smear": {
+  "arquivo": "smear_lamina.png",
+  "celula": [
+   136,
+   136
+  ],
+  "pivo": [
+   68,
+   96
+  ],
+  "linhas": [
+   "golpe_1:0",
+   "golpe_1:1",
+   "golpe_1:2",
+   "golpe_1:3",
+   "golpe_1:4",
+   "golpe_1:5",
+   "golpe_1:6",
+   "golpe_1:7",
+   "golpe_2:0",
+   "golpe_2:1",
+   "golpe_2:2",
+   "golpe_2:3",
+   "golpe_2:4",
+   "golpe_2:5",
+   "golpe_2:6",
+   "golpe_2:7",
+   "golpe_3:0",
+   "golpe_3:1",
+   "golpe_3:2",
+   "golpe_3:3",
+   "golpe_3:4",
+   "golpe_3:5",
+   "golpe_3:6",
+   "golpe_3:7",
+   "pesado:0",
+   "pesado:1",
+   "pesado:2",
+   "pesado:3",
+   "pesado:4",
+   "pesado:5",
+   "pesado:6",
+   "pesado:7",
+   "poder:0",
+   "poder:1",
+   "poder:2",
+   "poder:3",
+   "poder:4",
+   "poder:5",
+   "poder:6",
+   "poder:7"
+  ],
+  "ticks": [
+   1,
+   2,
+   2,
+   2
+  ],
+  "fonte": "lamina",
+  "nota": "trajetória real da ponta do Khopesh projetada pela câmera dos quadros (tools/blender/senu_3d2d_v1/smear_lamina.py)"
+ },
+ "smear_atras": {
+  "arquivo": "smear_lamina_atras.png",
+  "celula": [
+   136,
+   136
+  ],
+  "pivo": [
+   68,
+   96
+  ],
+  "linhas": [
+   "golpe_1:0",
+   "golpe_1:1",
+   "golpe_1:2",
+   "golpe_1:3",
+   "golpe_1:4",
+   "golpe_1:5",
+   "golpe_1:6",
+   "golpe_1:7",
+   "golpe_2:0",
+   "golpe_2:1",
+   "golpe_2:2",
+   "golpe_2:3",
+   "golpe_2:4",
+   "golpe_2:5",
+   "golpe_2:6",
+   "golpe_2:7",
+   "golpe_3:0",
+   "golpe_3:1",
+   "golpe_3:2",
+   "golpe_3:3",
+   "golpe_3:4",
+   "golpe_3:5",
+   "golpe_3:6",
+   "golpe_3:7",
+   "pesado:0",
+   "pesado:1",
+   "pesado:2",
+   "pesado:3",
+   "pesado:4",
+   "pesado:5",
+   "pesado:6",
+   "pesado:7",
+   "poder:0",
+   "poder:1",
+   "poder:2",
+   "poder:3",
+   "poder:4",
+   "poder:5",
+   "poder:6",
+   "poder:7"
+  ],
+  "ticks": [
+   1,
+   2,
+   2,
+   2
+  ],
+  "fonte": "lamina",
+  "nota": "trechos do arco com a lâmina atrás do tronco: desenhar sob o Senu"
+ },
+ "smear_lanca": {
+  "arquivo": "smear_lanca.png",
+  "celula": [
+   224,
+   224
+  ],
+  "pivo": [
+   112,
+   128
+  ],
+  "ticks": [
+   1,
+   2,
+   2,
+   2
+  ],
+  "linhas": [
+   "golpe_1:0",
+   "golpe_1:1",
+   "golpe_1:2",
+   "golpe_1:3",
+   "golpe_1:4",
+   "golpe_1:5",
+   "golpe_1:6",
+   "golpe_1:7",
+   "golpe_2:0",
+   "golpe_2:1",
+   "golpe_2:2",
+   "golpe_2:3",
+   "golpe_2:4",
+   "golpe_2:5",
+   "golpe_2:6",
+   "golpe_2:7",
+   "golpe_3:0",
+   "golpe_3:1",
+   "golpe_3:2",
+   "golpe_3:3",
+   "golpe_3:4",
+   "golpe_3:5",
+   "golpe_3:6",
+   "golpe_3:7",
+   "pesado:0",
+   "pesado:1",
+   "pesado:2",
+   "pesado:3",
+   "pesado:4",
+   "pesado:5",
+   "pesado:6",
+   "pesado:7",
+   "poder:0",
+   "poder:1",
+   "poder:2",
+   "poder:3",
+   "poder:4",
+   "poder:5",
+   "poder:6",
+   "poder:7"
+  ],
+  "fonte": "lamina",
+  "nota": "rastro lendário da Chave-Lança na mão do Senu (tools/blender/personagens_3d2d/efeitos_porteiro.py)"
+ }
+}

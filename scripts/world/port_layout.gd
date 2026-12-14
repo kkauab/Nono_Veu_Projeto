@@ -6,9 +6,19 @@ const IsleLayout = preload("res://scripts/world/isle_layout.gd")
 const CloisterLayout = preload("res://scripts/world/cloister_layout.gd")
 const FarIslesLayout = preload("res://scripts/world/far_isles_layout.gd")
 ## Onde o mar é desenhado. Interiores ficam fora dele, sobre fundo próprio.
-const SEA_RECT := Rect2(-4000, -2400, 8000, 6000)
+const SEA_RECT := Rect2(-4000, -2400, 8000, 6900)
 
 const HALF_TILE := Vector2(32, 16)
+## Ampliação do Porto (Kauã, 13/12/2026; docs/MAPA_AMPLIADO.md): as coordenadas de
+## todos os arquivos continuam no desenho original e cada tile do desenho ocupa
+## WORLD_SCALE tiles de 64 × 32 px no mundo. Construções, atores e texturas do chão
+## não mudam de tamanho: o que cresce são as distâncias. Com 1.0 volta ao mapa antigo.
+const WORLD_SCALE := 1.5
+## Os interiores das casas ficam a leste do mundo, a partir desta coluna, na escala antiga.
+const INTERIOR_X := 140.0
+## Meio losango de um tile do desenho, em px.
+const TX := Vector2(32, 0) * WORLD_SCALE
+const TY := Vector2(0, 16) * WORLD_SCALE
 const ROOMS := [
 	{"id": "hub", "label": "Primeira Palavra", "name": "Santuário da Primeira Palavra", "rect": Rect2i(-5, -5, 9, 8), "color": Color("58645b"), "theme": "mosaic"},
 	{"id": "p1", "label": "Cais dos Esquecidos", "name": "Cais dos Esquecidos", "rect": Rect2i(5, -2, 12, 5), "color": Color("77664c"), "theme": "wood"},
@@ -199,12 +209,95 @@ const MAIN_ROUTE_WAYPOINTS := [
 
 var tiles: Dictionary = {}
 var tile_themes: Dictionary = {}
+## Terra firme entre os distritos (land_tiles); não se anda nela.
+var land: Dictionary = {}
+## Terra que encosta no chão de um distrito: vira muro baixo de pedra (o distrito
+## fica cercado, e os conectores são os portões).
+var walls: Dictionary = {}
+
+## Terra firme (Kauã, 14/12/2026; docs/MAPA_AMPLIADO.md): o Porto fica numa faixa de
+## terra, não sobre lajes no mar. COAST é a costa (tiles do desenho); dentro dela, tudo
+## o que não é chão de distrito vira terra, menos a bacia do porto interno e o canal
+## que a liga ao mar passando sob a Ponte dos Barqueiros e pelo Cais do Cobre.
+const COAST := [Vector2(-9, -40), Vector2(37, -40), Vector2(38, -9), Vector2(89, -8), Vector2(89.5, 44),
+	Vector2(39, 44), Vector2(38.6, 36.6), Vector2(23, 36.6), Vector2(22.8, 46), Vector2(-15, 46),
+	Vector2(-16, 36), Vector2(-28, 33), Vector2(-28.5, 18), Vector2(-21, 1), Vector2(-22, -6), Vector2(-9, -9)]
+const HARBOR_WATER := [
+	[Vector2(2.6, 2.6), Vector2(31, 2.6), Vector2(31, 19.4), Vector2(2.6, 19.4)],
+	[Vector2(30, 9.6), Vector2(56.5, 9.6), Vector2(56.5, 47), Vector2(38.6, 47), Vector2(38.6, 30), Vector2(46, 30), Vector2(46, 19.5), Vector2(30, 19.5)]]
+static var _land: Dictionary = {}
+const POOL_MAX := 24
+
+## Tiles de terra firme: dentro da costa, fora do chão, das poças e da água do porto.
+## A borda da costa varia meio tile por um sorteio fixo, para não ser uma régua.
+static func land_tiles() -> Dictionary:
+	if not _land.is_empty():
+		return _land
+	var catalog := tile_catalog()
+	var coast := PackedVector2Array(COAST)
+	var waters: Array[PackedVector2Array] = []
+	for water in HARBOR_WATER: waters.append(PackedVector2Array(water))
+	var holes := {}
+	for hole: Rect2i in WATER_HOLES:
+		for x in range(hole.position.x, hole.end.x):
+			for y in range(hole.position.y, hole.end.y):
+				holes[Vector2i(x, y)] = true
+	for y in range(-42, 49):
+		for x in range(-31, 93):
+			var tile := Vector2i(x, y)
+			if catalog.has(tile) or holes.has(tile):
+				continue
+			var jitter := Vector2(posmod(x * 73 + y * 151, 7) - 3, posmod(x * 37 + y * 89, 7) - 3) * .12
+			var point := Vector2(tile) + jitter
+			if not Geometry2D.is_point_in_polygon(point, coast):
+				continue
+			if waters.any(func(water: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(point, water)):
+				continue
+			_land[tile] = true
+	# Bolsões pequenos cercados de chão (o tanque do claustro, vãos entre pátios)
+	# continuam água: são tanques e poços, não terra.
+	var seen := {}
+	for start: Vector2i in _land.keys():
+		if seen.has(start): continue
+		var group: Array[Vector2i] = [start]
+		seen[start] = true
+		var head := 0
+		while head < group.size():
+			var tile := group[head]
+			head += 1
+			for step in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+				var next: Vector2i = tile + step
+				if _land.has(next) and not seen.has(next):
+					seen[next] = true
+					group.append(next)
+		if group.size() <= POOL_MAX:
+			for tile in group: _land.erase(tile)
+	return _land
+
+static func is_land(tile: Vector2i) -> bool:
+	return land_tiles().has(tile)
+
+static var _walls: Dictionary = {}
+
+## Terra que encosta (também na diagonal) no chão de um distrito: o muro baixo.
+static func wall_tiles() -> Dictionary:
+	if not _walls.is_empty():
+		return _walls
+	var catalog := tile_catalog()
+	for tile: Vector2i in land_tiles():
+		for y in range(-1, 2):
+			for x in range(-1, 2):
+				if catalog.has(tile + Vector2i(x, y)):
+					_walls[tile] = true
+	return _walls
 
 static func iso(tile: Vector2) -> Vector2:
-	return Vector2((tile.x - tile.y) * HALF_TILE.x, (tile.x + tile.y) * HALF_TILE.y)
+	var grid := tile if tile.x >= INTERIOR_X else tile * WORLD_SCALE
+	return Vector2((grid.x - grid.y) * HALF_TILE.x, (grid.x + grid.y) * HALF_TILE.y)
 
 static func unproject(point: Vector2) -> Vector2:
-	return Vector2(point.x / 64.0 + point.y / 32.0, point.y / 32.0 - point.x / 64.0)
+	var grid := Vector2(point.x / 64.0 + point.y / 32.0, point.y / 32.0 - point.x / 64.0)
+	return grid if grid.x >= INTERIOR_X else grid / WORLD_SCALE
 
 static func spawn_points() -> Dictionary:
 	return MARKERS.duplicate()
@@ -266,7 +359,10 @@ func _ready() -> void:
 	for tile in catalog:
 		tiles[tile] = catalog[tile]["color"]
 		tile_themes[tile] = catalog[tile]["theme"]
+	land = land_tiles()
+	walls = wall_tiles()
 	_build_boundaries()
+	_build_land_chunks()
 	_build_floor_chunks()
 	queue_redraw()
 
@@ -381,10 +477,21 @@ func _build_boundaries() -> void:
 	body.collision_layer = 1
 	body.collision_mask = 6
 	add_child(body)
-	var edges := {Vector2i(1, 0): [Vector2(32, 0), Vector2(0, 16)], Vector2i(0, 1): [Vector2(0, 16), Vector2(-32, 0)], Vector2i(-1, 0): [Vector2(-32, 0), Vector2(0, -16)], Vector2i(0, -1): [Vector2(0, -16), Vector2(32, 0)]}
+	var edges := {Vector2i(1, 0): [TX, TY], Vector2i(0, 1): [TY, -TX], Vector2i(-1, 0): [-TX, -TY], Vector2i(0, -1): [-TY, TX]}
 	for tile in tiles:
 		for direction in edges:
 			if tiles.has(tile + direction):
+				continue
+			var shape := SegmentShape2D.new()
+			shape.a = iso(Vector2(tile)) + edges[direction][0]
+			shape.b = iso(Vector2(tile)) + edges[direction][1]
+			var collision := CollisionShape2D.new()
+			collision.shape = shape
+			body.add_child(collision)
+	# A margem da terra segura o nado e o barco.
+	for tile in land:
+		for direction in edges:
+			if land.has(tile + direction) or tiles.has(tile + direction):
 				continue
 			var shape := SegmentShape2D.new()
 			shape.a = iso(Vector2(tile)) + edges[direction][0]
@@ -408,7 +515,7 @@ func _draw_tile(tile: Vector2i, target: CanvasItem) -> void:
 	var base: Color = tiles[tile]
 	var noise := posmod(tile.x * 29 + tile.y * 17, 11)
 	var color := base.lightened(float(noise) / 180.0)
-	var top := PackedVector2Array([center + Vector2(0, -16), center + Vector2(32, 0), center + Vector2(0, 16), center + Vector2(-32, 0)])
+	var top := PackedVector2Array([center + -TY, center + TX, center + TY, center + -TX])
 	var depth := 20.0 if theme != "wood" else 11.0
 	var floor_texture := ground_texture(theme)
 	var face_texture := ground_texture("face_wood" if theme == "wood" else "face_stone")
@@ -416,8 +523,13 @@ func _draw_tile(tile: Vector2i, target: CanvasItem) -> void:
 	for edge in [Vector2i(1, 0), Vector2i(0, 1)]:
 		if tiles.has(tile + edge):
 			continue
-		var a := center + (Vector2(32, 0) if edge.x == 1 else Vector2(0, 16))
-		var b := center + (Vector2(0, 16) if edge.x == 1 else Vector2(-32, 0))
+		var a := center + (TX if edge.x == 1 else TY)
+		var b := center + (TY if edge.x == 1 else -TX)
+		if land.has(tile + edge):
+			# Calçada sobre a terra: um meio-fio baixo, não um paredão no mar.
+			target.draw_colored_polygon(PackedVector2Array([a, b, b + Vector2(0, CURB), a + Vector2(0, CURB)]), Color("4b3b2d") * tint)
+			target.draw_line(a, b, Color("a27d50") * tint, 1)
+			continue
 		var face := PackedVector2Array([a, b, b + Vector2(0, depth), a + Vector2(0, depth)])
 		if face_texture != null:
 			# Blocos do paredão em fiadas paralelas à borda: u segue x, v desce do topo.
@@ -446,8 +558,8 @@ func _draw_tile(tile: Vector2i, target: CanvasItem) -> void:
 	if theme == "wood":
 		for plank in range(1, 5):
 			var t := plank / 5.0
-			var a := center + Vector2(-32, 0).lerp(Vector2(0, -16), t)
-			var b := center + Vector2(0, 16).lerp(Vector2(32, 0), t)
+			var a := center + (-TX).lerp(-TY, t)
+			var b := center + TY.lerp(TX, t)
 			target.draw_line(a, b, base.darkened(.28), 1)
 		if noise % 3 == 0:
 			target.draw_line(center + Vector2(-4, -4), center + Vector2(9, 2), base.lightened(.13), 1)
@@ -475,7 +587,7 @@ func _draw_tile(tile: Vector2i, target: CanvasItem) -> void:
 ## com o fio de luz em cima. Madeira e pedra se encontram numa borda construída, não
 ## em pontilhado.
 func _draw_wood_trim(tile: Vector2i, center: Vector2, tint: Color, target: CanvasItem) -> void:
-	var edges := {Vector2i(1, 0): [Vector2(32, 0), Vector2(0, 16)], Vector2i(0, 1): [Vector2(0, 16), Vector2(-32, 0)], Vector2i(-1, 0): [Vector2(-32, 0), Vector2(0, -16)], Vector2i(0, -1): [Vector2(0, -16), Vector2(32, 0)]}
+	var edges := {Vector2i(1, 0): [TX, TY], Vector2i(0, 1): [TY, -TX], Vector2i(-1, 0): [-TX, -TY], Vector2i(0, -1): [-TY, TX]}
 	for direction: Vector2i in edges:
 		var near: Vector2i = tile + direction
 		if not tile_themes.has(near) or tile_themes[near] == "wood":
@@ -488,6 +600,7 @@ func _draw_wood_trim(tile: Vector2i, center: Vector2, tint: Color, target: Canva
 		target.draw_line(inner_a, inner_b, Color("a27d50") * tint, 1)
 
 func _draw_seal(tile: Vector2, radius: float, color: Color) -> void:
+	radius *= WORLD_SCALE
 	draw_set_transform(iso(tile), 0, Vector2(1, .5))
 	draw_arc(Vector2.ZERO, radius, 0, TAU, 64, color.darkened(.08), 2)
 	draw_arc(Vector2.ZERO, radius - 10, 0, TAU, 64, color.darkened(.25), 1)
@@ -499,6 +612,117 @@ func _draw_seal(tile: Vector2, radius: float, color: Color) -> void:
 	star.append(star[0])
 	draw_polyline(star, color.darkened(.2), 1)
 	draw_set_transform(Vector2.ZERO)
+
+const CURB := 4.0
+const LAND_TINT := Color("e2d2b0")
+const SHORE_DEPTH := 16.0
+const WALL_H := 18.0
+
+func _build_land_chunks() -> void:
+	var groups: Dictionary = {}
+	for tile: Vector2i in land:
+		var key := Vector2i(floori(tile.x / 12.0), floori(tile.y / 12.0))
+		if not groups.has(key): groups[key] = []
+		groups[key].append(tile)
+	for key in groups:
+		var chunk := LandChunk.new()
+		chunk.name = "Land_%s_%s" % [key.x, key.y]
+		chunk.layout = self
+		chunk.coordinates = groups[key]
+		chunk.show_behind_parent = true
+		chunk.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		chunk.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(chunk)
+
+## Um tile de terra: areia batida com manchas de mato seco, e a margem de pedra e
+## areia onde encontra a água.
+func _draw_land(tile: Vector2i, target: CanvasItem) -> void:
+	if walls.has(tile):
+		_draw_wall(tile, target)
+		return
+	var center := iso(Vector2(tile))
+	var top := PackedVector2Array([center + -TY, center + TX, center + TY, center + -TX])
+	var patch := posmod(int(floor(tile.x / 3.0)) * 41 + int(floor(tile.y / 3.0)) * 67, 9)
+	var theme := "garden" if patch == 0 else "sand"
+	var tint := LAND_TINT.darkened(.05 * (patch % 3)) if theme == "sand" else Color("c4bd8e")
+	var face_texture := ground_texture("face_stone")
+	for edge in [Vector2i(1, 0), Vector2i(0, 1)]:
+		if land.has(tile + edge) or tiles.has(tile + edge):
+			continue
+		var a := center + (TX if edge.x == 1 else TY)
+		var b := center + (TY if edge.x == 1 else -TX)
+		var face := PackedVector2Array([a, b, b + Vector2(0, SHORE_DEPTH), a + Vector2(0, SHORE_DEPTH)])
+		if face_texture != null:
+			var uvs := PackedVector2Array([Vector2(a.x / FACE_SIZE.x, 0), Vector2(b.x / FACE_SIZE.x, 0), Vector2(b.x / FACE_SIZE.x, SHORE_DEPTH / FACE_SIZE.y), Vector2(a.x / FACE_SIZE.x, SHORE_DEPTH / FACE_SIZE.y)])
+			target.draw_colored_polygon(face, Color("9a8462"), uvs, face_texture)
+		else:
+			target.draw_colored_polygon(face, Color("5e4630"))
+		target.draw_line(a + Vector2(0, SHORE_DEPTH), b + Vector2(0, SHORE_DEPTH), Color("243e3e"), 2)
+	var texture := ground_texture(theme)
+	if texture != null:
+		var uvs := PackedVector2Array()
+		for corner in top: uvs.append(corner / GROUND_SIZE)
+		target.draw_colored_polygon(top, tint, uvs, texture)
+	else:
+		target.draw_colored_polygon(top, Color("a27d50").darkened(.1 * (patch % 3)))
+
+## Muro baixo de cantaria em volta dos distritos: topo com capa de pedra e faces
+## da frente; sobre a água, o muro desce até a linha d'água.
+func _draw_wall(tile: Vector2i, target: CanvasItem) -> void:
+	var center := iso(Vector2(tile))
+	var lift := Vector2(0, -WALL_H)
+	var face_texture := ground_texture("face_stone")
+	for edge in [Vector2i(1, 0), Vector2i(0, 1)]:
+		if walls.has(tile + edge):
+			continue
+		var a := center + (TX if edge.x == 1 else TY)
+		var b := center + (TY if edge.x == 1 else -TX)
+		var drop := WALL_H + (0.0 if land.has(tile + edge) or tiles.has(tile + edge) else SHORE_DEPTH)
+		var face := PackedVector2Array([a + lift, b + lift, b + lift + Vector2(0, drop), a + lift + Vector2(0, drop)])
+		var shade := Color("b39a72") if edge.x == 1 else Color("8f7a58")
+		if face_texture != null:
+			var uvs := PackedVector2Array([Vector2(a.x / FACE_SIZE.x, 0), Vector2(b.x / FACE_SIZE.x, 0), Vector2(b.x / FACE_SIZE.x, drop / FACE_SIZE.y), Vector2(a.x / FACE_SIZE.x, drop / FACE_SIZE.y)])
+			target.draw_colored_polygon(face, shade, uvs, face_texture)
+		else:
+			target.draw_colored_polygon(face, Color("674d34"))
+		target.draw_line(a + lift + Vector2(0, drop), b + lift + Vector2(0, drop), Color("332e28"), 1)
+	var top := PackedVector2Array([center + lift - TY, center + lift + TX, center + lift + TY, center + lift - TX])
+	var texture := ground_texture("stone")
+	if texture != null:
+		var uvs := PackedVector2Array()
+		for corner in top: uvs.append(corner / GROUND_SIZE)
+		target.draw_colored_polygon(top, Color("d9c49a"), uvs, texture)
+	else:
+		target.draw_colored_polygon(top, Color("a27d50"))
+	# Capa do muro: fio de luz nas arestas da frente que dão para fora.
+	for edge in [Vector2i(1, 0), Vector2i(0, 1)]:
+		if walls.has(tile + edge): continue
+		var a := center + lift + (TX if edge.x == 1 else TY)
+		var b := center + lift + (TY if edge.x == 1 else -TX)
+		target.draw_line(a, b, Color("dbcfaa"), 1)
+
+class LandChunk:
+	extends Node2D
+	var layout: Node2D
+	var coordinates: Array = []
+
+	func _ready() -> void:
+		coordinates.sort_custom(func(a, b): return a.x + a.y < b.x + b.y)
+		var shore := ShoreFoam.new()
+		shore.show_behind_parent = true
+		for tile: Vector2i in coordinates:
+			var center: Vector2 = layout.iso(Vector2(tile))
+			for edge in [Vector2i(1, 0), Vector2i(0, 1)]:
+				if layout.land.has(tile + edge) or layout.tiles.has(tile + edge): continue
+				var a := center + (TX if edge.x == 1 else TY)
+				var b := center + (TY if edge.x == 1 else -TX)
+				shore.lines.append(a + Vector2(1, SHORE_DEPTH + 4))
+				shore.lines.append(b + Vector2(-1, SHORE_DEPTH + 4))
+		add_child(shore)
+
+	func _draw() -> void:
+		for tile: Vector2i in coordinates:
+			layout._draw_land(tile, self)
 
 class FloorChunk:
 	extends Node2D
@@ -513,9 +737,9 @@ class FloorChunk:
 			var center: Vector2 = layout.iso(Vector2(tile))
 			var depth := 11.0 if layout.tile_themes[tile] == "wood" else 20.0
 			for edge in [Vector2i(1, 0), Vector2i(0, 1)]:
-				if layout.tiles.has(tile + edge): continue
-				var a := center + (Vector2(32, 0) if edge.x == 1 else Vector2(0, 16))
-				var b := center + (Vector2(0, 16) if edge.x == 1 else Vector2(-32, 0))
+				if layout.tiles.has(tile + edge) or layout.land.has(tile + edge): continue
+				var a := center + (TX if edge.x == 1 else TY)
+				var b := center + (TY if edge.x == 1 else -TX)
 				shore.lines.append(a + Vector2(1, depth + 4))
 				shore.lines.append(b + Vector2(-1, depth + 4))
 		add_child(shore)
@@ -553,7 +777,7 @@ class GroundBlend:
 			var weights: PackedFloat32Array = entry[2]
 			var tint: Color = entry[3]
 			var index := float(entry[1])
-			var points := PackedVector2Array([center + Vector2(0, -16), center + Vector2(32, 0), center + Vector2(0, 16), center + Vector2(-32, 0)])
+			var points := PackedVector2Array([center + -TY, center + TX, center + TY, center + -TX])
 			var uvs := PackedVector2Array([Vector2(index, weights[0]), Vector2(index, weights[1]), Vector2(index, weights[2]), Vector2(index, weights[3])])
 			draw_polygon(points, PackedColorArray([tint, tint, tint, tint]), uvs)
 

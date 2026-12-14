@@ -113,8 +113,8 @@ func _check_character_flow(book: Control, caption: String) -> void:
 		for label: Label in flow.get_children():
 			_check(label.position.y >= previous_bottom, caption + ": character paragraphs cannot overlap")
 			previous_bottom = label.position.y + label.size.y
-		var actions: Button = book.get_node("SenuAction_attack")
-		_check(scroll.get_global_rect().end.y < actions.get_global_rect().position.y, caption + ": narrative viewport cannot cover action buttons")
+		var equipment: Label = book.get_node("CharacterEquipmentHeading")
+		_check(scroll.get_global_rect().end.y < equipment.get_global_rect().position.y, caption + ": narrative viewport cannot cover the equipment section")
 		if enlarged:
 			_check(flow.size.y > scroll.size.y, caption + ": larger text grows into scrollable content instead of fixed boxes")
 			scroll.scroll_vertical = roundi(flow.size.y)

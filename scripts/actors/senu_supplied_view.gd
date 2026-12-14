@@ -6,6 +6,7 @@ const V4_MANIFEST_PATH := "res://assets/sprites/senu_v4_manifest.json"
 const MOTION_MANIFEST_PATH := "res://assets/sprites/senu_motion_v5_manifest.json"
 const SHARED_MANIFEST_PATH := "res://assets/sprites/senu_shared_v6_manifest.json"
 const SwordView := preload("res://scripts/actors/senu_sword_view.gd")
+const KeySpearView=preload("res://scripts/actors/senu_key_spear_view.gd")
 const PixelMotion := preload("res://scripts/actors/actor_pixel_motion.gd")
 const DIRECTIONS := ["down", "down_right", "right", "up_right", "up", "up_left", "left", "down_left"]
 
@@ -142,6 +143,14 @@ func sample(actor: Node2D) -> Dictionary:
 			_attack_duration = maxf(_attack_visual_length, attack_timer + now - _attack_started)
 			_attack_active = true
 			_attack_interrupted = false
+	if current_weapon=="pesada" and attack_timer>0:
+		var moves=actor.get("_key_spear")
+		if not moves.move_id.is_empty():
+			_attack_state=str(moves.definition(moves.move_id)["state"])
+			_attack_started=float(moves.started)
+			_attack_duration=float(moves.duration(moves.move_id))
+			_attack_visual_length=_attack_duration
+			_attack_active=true
 	if hurt > _previous_hurt + .0001:
 		_hurt_started = now - maxf(0, .22 - hurt)
 		_attack_interrupted = true
@@ -242,7 +251,10 @@ func sample(actor: Node2D) -> Dictionary:
 	load_error = ""
 	var frame := {"frame": current_frame, "state": state, "clip": current_clip, "direction": current_direction, "weapon": current_weapon, "region": region, "offset": -_pivot * _scale, "size": _canvas * _scale, "tint": tint, "elapsed": elapsed, "gait_phase": gait_phase, "frame_position": frame_position, "frame_count": sequence.size(), "texture": clip.get("texture", _texture), "texture_path": clip.get("texture_path", _texture.resource_path), "body_model_id": "senu_shared_body_v6" if _shared_body else "legacy", "modular_equipment": _shared_body}
 	var selected := SwordView.sample(frame, _attack_duration) if _shared_body else frame
+	if current_weapon=="pesada":selected=KeySpearView.sample(selected)
+	if selected.is_empty():return {}
 	selected["motion"] = _motion_sample(actor, state, maxf(0, elapsed))
+	if current_weapon=="pesada":selected["motion"]={"upper_offset":Vector2.ZERO,"middle_offset":Vector2.ZERO}
 	current_frame = int(selected["frame"])
 	return selected
 
@@ -325,7 +337,9 @@ func _select_weapon_variant() -> bool:
 		_clips = _base_clips
 		_walk_cycle_duration = .5
 		return true
-	var variant: Variant = _weapon_variants.get(current_weapon)
+	# This is the same unarmed shared body; the native spear presentation adds
+	# its own grips and polearm cels after the common observer selects the pose.
+	var variant: Variant = _weapon_variants.get("espada" if current_weapon=="pesada" else current_weapon)
 	if not variant is Dictionary or not variant.get("clips") is Dictionary:
 		load_error = "Variação visual ausente: " + current_weapon
 		return false

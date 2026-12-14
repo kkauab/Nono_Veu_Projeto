@@ -20,6 +20,10 @@ const LADDER_REACH := 26.0
 ## Altura da linha d'água no corpo de Senu, em pixels do canvas do sprite, acima do pé.
 ## Só para o desenho de reserva, quando a folha de nado não existe.
 const WATERLINE := 108.0
+## Senu 3D+2D: altura da linha d'água acima dos pés, em pixels do atlas (abaixo dos ombros de um Senu de 44 px inclinado na braçada).
+const WATERLINE_3D2D := 15.0
+const Senu3D2D = preload("res://scripts/actors/senu_3d2d_view.gd")
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
 ## Poses de nado (tools/pixelorama/build_senu_swim_v1.gd), do Senu real: "surface"
 ## tem a linha d'água no pivô; "dive", o ponto do leito sob Senu.
 const POSES := "res://assets/sprites/senu_swim_v1_manifest.json"
@@ -188,7 +192,13 @@ class SwimView extends Node2D:
 			return
 		var drawn := false
 		var tint := Color(1.6, 1.3, 1.1) if player.get("_hurt_visual") > 0.0 else Color.WHITE
-		var stroke: Dictionary = _module.pose("surface", player.facing, phase)
+		# Senu 3D+2D (chave "senu"): braçadas renderizadas, cortadas na linha d'água (peito).
+		if Arte3D2D.on("senu") and Senu3D2D.draw_clip(self, "mar", "nado" if moving else "boiar",
+				phase * Senu3D2D.clip_duration("mar", "nado" if moving else "boiar"), Senu3D2D.direction_of(player.facing),
+				Vector2(0, WATERLINE_3D2D), tint, WATERLINE_3D2D):
+			drawn = true
+			bob = 0.0
+		var stroke: Dictionary = {} if drawn else _module.pose("surface", player.facing, phase)
 		if not stroke.is_empty():
 			draw_texture_rect_region(stroke["texture"], Rect2(stroke["offset"], stroke["size"]), stroke["region"], tint)
 			drawn = true

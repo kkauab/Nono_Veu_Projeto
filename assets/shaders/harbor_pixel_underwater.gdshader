@@ -10,6 +10,8 @@ render_mode unshaded;
 
 uniform sampler2D depth_map : filter_linear, repeat_disable;
 uniform vec2 depth_origin = vec2(0.0);
+// Ampliação do Porto: um tile do desenho ocupa tile_scale tiles de 64 × 32 px.
+uniform float tile_scale = 1.0;
 uniform vec2 depth_size = vec2(0.0);
 // 1 no fundo; as silhuetas da superfície e as bolhas usam 0 (sem cáustica).
 uniform float caustics = 1.0;
@@ -60,7 +62,7 @@ void fragment() {
     vec2 spot = floor(world);
     float depth = MAX_DEPTH;
     if (depth_size.x > 0.0) {
-        vec2 tile = vec2(spot.x / 64.0 + spot.y / 32.0, spot.y / 32.0 - spot.x / 64.0);
+        vec2 tile = vec2(spot.x / 64.0 + spot.y / 32.0, spot.y / 32.0 - spot.x / 64.0) / tile_scale;
         depth = texture(depth_map, (tile - depth_origin + 0.5) / depth_size).r * MAX_DEPTH;
     }
     float deep = clamp(depth / MAX_DEPTH, 0.0, 1.0);

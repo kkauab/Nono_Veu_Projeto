@@ -3,6 +3,7 @@ extends Control
 ## requires one uninterrupted hold, whose prerequisites are checked throughout.
 const Catalog = preload("res://scripts/progression/skill_catalog.gd")
 const HOLD_SECONDS := 1.5
+const Style = preload("res://scripts/ui/notebook_style.gd")
 const POINTS := {
 	"vontade": Vector2(200, 390), "materia": Vector2(300, 390), "intelecto": Vector2(400, 390),
 	"ritmo_lamina": Vector2(200, 330), "passo_etereo": Vector2(300, 330), "selo_mercurio": Vector2(400, 330),
@@ -80,13 +81,13 @@ func _rebuild_details() -> void:
 	var data: Dictionary = book.game.store.data
 	var skill: Dictionary = Catalog.NODES[selected_id]
 	var owned: Array = data["skills"]
-	_summary.text = "%d Fragmentos de Nous" % int(data["fragments"])
+	_summary.text = _nous(int(data["fragments"]))
 	_count.text = "%d / %d" % [owned.size(), Catalog.ORDER.size()]
 	book._label(_detail_root, str(skill["branch"]).to_upper(), Rect2(524, 79, 308, 22), 11, FADED)
 	book._label(_detail_root, str(skill["name"]), Rect2(522, 106, 313, 55), 24, INK).name = "SkillTitle"
 	book._label(_detail_root, str(skill["description"]), Rect2(524, 177, 307, 97), 17, INK).name = "SkillDescription"
 	book._label(_detail_root, "CUSTO", Rect2(524, 287, 307, 19), 11, FADED)
-	book._label(_detail_root, "%d Fragmentos de Nous" % int(skill["cost"]), Rect2(538, 309, 293, 25), 16, INK)
+	book._label(_detail_root, _nous(int(skill["cost"])), Rect2(538, 309, 293, 25), 16, INK)
 	var required: Array = skill["requires"]
 	book._label(_detail_root, "REQUISITOS", Rect2(524, 347, 307, 19), 11, FADED)
 	if required.is_empty():
@@ -99,24 +100,17 @@ func _rebuild_details() -> void:
 	hold_button = book._button(_detail_root, "", Rect2(524, 431, 308, 33), func(): pass)
 	hold_button.name = "HoldToLearn"
 	hold_button.add_theme_font_size_override("font_size", roundi(14 * _factor))
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color("1d2929")
-	normal.border_color = GOLD
-	normal.set_border_width_all(1)
-	for style in ["normal", "hover", "pressed", "focus", "disabled"]:
-		hold_button.add_theme_stylebox_override(style, normal.duplicate())
-	hold_button.add_theme_color_override("font_color", Color("eee0ba"))
-	hold_button.add_theme_color_override("font_hover_color", Color("fff0c7"))
-	hold_button.add_theme_color_override("font_pressed_color", Color("fff0c7"))
-	hold_button.add_theme_color_override("font_disabled_color", Color("a38e69"))
+	Style.skin_button(hold_button, "seal")
+	# Segurar o lacre não deve trocar o fundo no meio: o progresso é a faixa clara.
+	hold_button.add_theme_stylebox_override("pressed", hold_button.get_theme_stylebox("hover").duplicate())
 	hold_button.button_down.connect(begin_hold)
 	hold_button.button_up.connect(cancel_hold)
 	hold_button.mouse_exited.connect(cancel_hold)
 	hold_button.focus_exited.connect(cancel_hold)
 	_fill = ColorRect.new()
 	_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fill.color = GOLD
-	_fill.position = Vector2(1, 30) * _factor
+	_fill.color = Color(Style.SEAL_LIGHT, .85)
+	_fill.position = Vector2(1, 29) * _factor
 	_fill.size = Vector2(0, 2) * _factor
 	hold_button.add_child(_fill)
 	_refresh_button()
@@ -208,8 +202,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * _factor)
 	var data: Dictionary = book.game.store.data
 	var owned: Array = data["skills"]
-	for y in [115.0, 437.0]: draw_line(Vector2(155, y), Vector2(447, y), Color(FADED, .35), 1)
-	for y in [166.0, 281.0, 341.0]: draw_line(Vector2(524, y), Vector2(832, y), Color(FADED, .35), 1)
+	for y in [115.0, 437.0]: Style.draw_divider(self, Vector2(155, y), Vector2(447, y), .35)
+	for y in [166.0, 281.0, 341.0]: draw_line(Vector2(524, y), Vector2(832, y), Color(FADED, .3), 1)
 	# Faint geometric guide on the paper, underneath the actual routes.
 	draw_arc(Vector2(300, 292), 117, 0, TAU, 64, Color(FADED, .12), 1, true)
 	for id in Catalog.ORDER:
@@ -223,16 +217,24 @@ func _draw() -> void:
 		var point: Vector2 = POINTS[id]
 		var learned: bool = id in owned
 		var available := Catalog.blocker(data, id).is_empty()
-		var border := GOLD if learned else (Color("3d5a53") if available else Color("8e8064"))
-		draw_circle(point, 15, Color("273532") if learned or available else Color("c1af8b"))
-		draw_arc(point, 15, 0, TAU, 32, border, 1.5, true)
+		# Aprendida: medalha de ouro; disponível: anel de lacre no papel; bloqueada: traço apagado.
+		var fill := Color("b08a4e") if learned else (Color(.42, .30, .15, .16) if available else Color(.31, .24, .14, .06))
+		var border := Color("6b4a22") if learned else (Style.SEAL if available else Color(FADED, .5))
+		draw_circle(point, 15, fill)
+		draw_arc(point, 15, 0, TAU, 32, border, 1.5 if learned or available else 1.0, true)
+		if available and not learned: draw_arc(point, 12, 0, TAU, 28, Color(Style.SEAL, .35), 1, true)
 		if id == selected_id:
-			draw_arc(point, 20, 0, TAU, 32, Color("8c6734"), 1.5, true)
-			_diamond(point + Vector2(-24, 0), 2.5, Color("8c6734"))
-		if learned: _diamond(point + Vector2(0, -16), 2.5, GOLD)
-		_glyph(point, str(Catalog.NODES[id]["branch_id"]), Color("dfc38a") if learned or available else Color("88765a"))
-	for i in range(3): draw_circle(Vector2(161 + i * 94, 450), 3, [GOLD, Color("3d5a53"), Color("a58f69")][i])
+			draw_arc(point, 20, 0, TAU, 32, INK, 1.5, true)
+			_diamond(point + Vector2(-24, 0), 2.5, INK)
+		_glyph(point, str(Catalog.NODES[id]["branch_id"]), INK if learned or available else Color(FADED, .7))
+	for i in range(3):
+		var dot := Vector2(161 + i * 94, 450)
+		draw_circle(dot, 3.5, [Color("b08a4e"), Color(.42, .30, .15, .16), Color(.31, .24, .14, .06)][i])
+		draw_arc(dot, 3.5, 0, TAU, 12, [Color("6b4a22"), Style.SEAL, Color(FADED, .5)][i], 1, true)
 	_diamond(Vector2(528, 321), 4, Color("8c6734"))
+
+func _nous(amount: int) -> String:
+	return "%d Fragmento%s de Nous" % [amount, "" if amount == 1 else "s"]
 
 func _glyph(center: Vector2, branch: String, color: Color) -> void:
 	if branch == "vontade":

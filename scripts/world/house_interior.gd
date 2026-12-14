@@ -266,7 +266,8 @@ class Furniture extends Node2D:
 		var minimum := Vector2(INF, INF)
 		var maximum := Vector2(-INF, -INF)
 		for point in ground_footprint():
-			var tile := Layout.unproject(point)
+			# Diferença de dois pontos: a escala do Porto 1,5× não vale dentro das casas.
+			var tile := Layout.unproject(position + point) - Layout.unproject(position)
 			minimum = minimum.min(tile)
 			maximum = maximum.max(tile)
 		var floor_min := Vector2(house["origin"]) - Vector2(.44, .44)

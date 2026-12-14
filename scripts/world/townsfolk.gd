@@ -8,6 +8,10 @@ extends PortInteractable
 
 const SHEET := "res://assets/world/townsfolk_v3.png"
 const WalkArt = preload("res://scripts/world/npc_walk_art.gd")
+const Art3D2D = preload("res://scripts/world/townsfolk_3d2d_art.gd")
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
+const ROD_TIP_3D2D := Vector2(42, -58)  ## ponta da vara no atlas 3D+2D (remador_extra, fish, direção 1, já com o apoio dos pés)
+const LOOK_NAMES := ["estivador", "carregador", "peixeira", "mercador", "marinheiro", "remador", "escriba", "peregrina", "velho", "aguadeira", "padeira", "caravaneiro", "sacerdote", "alquimista", "sentinela", "mercadora"]
 const CELL := Vector2(64, 64)
 const PIVOT := Vector2(32, 58)
 const POSES := ["idle", "walk_1", "walk_2", "walk_3", "walk_4", "talk", "carry_idle", "carry_1", "carry_2", "carry_3", "carry_4", "bend", "breathe", "blink", "carry_breathe", "carry_blink"]
@@ -47,6 +51,8 @@ var goods: Dictionary = {}
 ## Navios por id, para os estivadores saberem quando há carga.
 var ships: Dictionary = {}
 var facing := 1.0
+## Direção do último passo (pixels de tela), para a arte 3D+2D em 8 direções.
+var move_dir := Vector2(1, .7)
 var carrying := false
 var talks := 0
 ## Paradas cumpridas desde que o mundo montou.
@@ -144,6 +150,7 @@ func advance(delta: float) -> void:
 		_walking = true
 		if absf(moved.x) > .05:
 			facing = signf(moved.x)
+		move_dir = moved
 	if _walking or was_walking:
 		queue_redraw()
 
@@ -376,10 +383,12 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0, Vector2(1, .5))
 		draw_arc(Vector2.ZERO, 17, 0, TAU, 24, Color("dcc28c"), 1)
 		draw_set_transform(Vector2.ZERO)
-	if _acting and stops[_stop]["act"] == "fish":
+	if _acting and stops[_stop]["act"] == "fish" and not (art_3d2d_name() != "" and Art3D2D.has_clip(art_3d2d_name(), "fish")):
 		_fishing_line()
 	if _sheet == null:
 		draw_rect(Rect2(-5, -36, 10, 36), Color("7d6a52"))
+		return
+	if _draw_3d2d():
 		return
 	draw_set_transform(Vector2.ZERO, 0, Vector2(facing, 1))
 	var sheet_rows := int(_sheet.get_height() / CELL.y)
@@ -396,6 +405,65 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	if is_playing():
 		_draw_oud()
+
+
+## Arte 3D+2D (chave "moradores"): repouso, passo e conversa em 8 direções, mais as poses extras
+## (carregar parado/andando, curvar-se para pegar/soltar/rezar, pescar, tocar alaúde) quando o atlas
+## `<nome>_extra` existe. Pose sem 3D+2D: retorna false e fica a arte antiga.
+func _draw_3d2d() -> bool:
+	var name := art_3d2d_name()
+	if name == "":
+		return false
+	var side := 1 if facing >= 0.0 else 3
+	if is_walking():
+		if carrying:
+			if not Art3D2D.has_clip(name, "carry_walk"):
+				return false
+			return Art3D2D.draw(self, name, "carry_walk", Art3D2D.walk_time(name, walk_distance()), Art3D2D.direction_of(move_dir))
+		return Art3D2D.draw(self, name, "walk", Art3D2D.walk_time(name, walk_distance()), Art3D2D.direction_of(move_dir))
+	var clip := ""
+	var act: String = stops[_stop]["act"] if _acting and not stops.is_empty() else ""
+	if act == "fish":
+		clip = "fish"
+	elif act == "play":
+		clip = "play"
+	else:
+		var column := pose()
+		if column == 11:
+			clip = "bend"
+		elif column == 5:
+			clip = "talk"
+		elif column in [0, 12, 13]:
+			clip = "idle"
+		elif column in [6, 14, 15]:
+			clip = "carry_idle"
+	if clip == "" or not Art3D2D.has_clip(name, clip):
+		return false
+	if clip in ["fish", "play"]:
+		# Pescador e tocador: a direção 1 (vara inclinada, alaúde à vista), espelhada para quem olha para a esquerda.
+		draw_set_transform(Vector2.ZERO, 0, Vector2(1.0 if facing >= 0.0 else -1.0, 1))
+		var drawn := Art3D2D.draw(self, name, clip, time + float(look) * .37, 1)
+		draw_set_transform(Vector2.ZERO)
+		if drawn and clip == "fish":
+			_fishing_line_3d2d()
+		return drawn
+	return Art3D2D.draw(self, name, clip, time + float(look) * .37, side)
+
+
+## Linha e boia a partir da ponta da vara do atlas 3D+2D (direções 1/3, espelhadas).
+func _fishing_line_3d2d() -> void:
+	var side := 1.0 if facing >= 0.0 else -1.0
+	var tip := Vector2(ROD_TIP_3D2D.x * side, ROD_TIP_3D2D.y)
+	var float_at := Vector2(52 * side, 12 + roundf(sin(time * 2.2) * 1.5))
+	draw_line(tip, float_at, Color(.86, .82, .7, .55), 1)
+	draw_rect(Rect2(float_at - Vector2(1, 1), Vector2(2, 2)), Color("d7a35a"))
+
+
+## Nome do atlas 3D+2D deste morador, ou "" com a chave desligada / sem atlas.
+func art_3d2d_name() -> String:
+	if not Arte3D2D.on("moradores") or look < 0 or look >= LOOK_NAMES.size():
+		return ""
+	return LOOK_NAMES[look] if Art3D2D.has(LOOK_NAMES[look]) else ""
 
 
 ## Que folha desenha este morador parado: "v3", "v3_extra" ou "v1". Para testes.

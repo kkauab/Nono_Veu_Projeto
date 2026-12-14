@@ -68,7 +68,12 @@ func _ground(props: Array, stands: Array) -> void:
 		var name := "%s em (%.2f, %.2f)" % [node.kind, at.x, at.y]
 		var bodies := node.get_children().filter(func(child): return child is StaticBody2D)
 		if node is PortProp:
-			check(bodies.is_empty() == (node.kind not in SOLID_KINDS), "%s: sólido só se não for junco ou barco" % name)
+			# Peças de ofício (kit_*) e monumentos grand_* são sólidos como as v7; o que
+			# fica na terra firme fora dos muros (enfeite) e as peças rasas não têm colisão.
+			var on_land := PortLayout.is_land(Vector2i(at.round()))
+			var flat: bool = node.kind in ["kit_tapete", "kit_papiro_moita", "kit_sal_monte"]
+			var solid_kind: bool = node.kind in SOLID_KINDS or str(node.kind).begins_with("kit_") or str(node.kind).begins_with("grand_")
+			check(bodies.is_empty() == (not solid_kind or on_land or flat), "%s: sólido só se não for junco ou barco" % name)
 		else:
 			check(bodies.size() == 1, "%s: a base do objeto interativo tem colisão" % name)
 		var ground := _footprints(node)

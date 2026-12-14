@@ -1,6 +1,6 @@
 # O Porteiro Sem Nome — implementação e referências
 
-Estado atual, 2026-10-30: **integrado à partida normal em `D:\Nono_Veu`**, Godot 4.7.2. O jogador autorizou prosseguir até a implementação enquanto estava ausente; depois solicitou mais vida, dano e velocidade. Sem commit, push ou merge nesta entrega.
+Estado atual, 2026-11-01: **chefe e arma equipável integrados à partida normal em `D:\Nono_Veu`**, Godot4.7.2. O jogador autorizou prosseguir até a implementação, refinou a direção visual e pediu concluir a arma. Sem commit, push ou merge nesta entrega.
 
 ## Entrega atual
 
@@ -10,9 +10,18 @@ Estado atual, 2026-10-30: **integrado à partida normal em `D:\Nono_Veu`**, Godo
 - V9: 1.336 cels em oito direções; cinco camadas editáveis e arquivos `.pxo` por vista. Corpo57 px, canvas192² com pivô96,144; atlas runtime2048×2208 (~18 MB RGBA). Mantidos rosto v3, passada22 px, 16 poses de andar e 32 de assentamento por vista. Fonte em `art/pixelorama/porteiro_live_v9/`. Costas refinadas após o pedido do jogador: cabelo/nuca distintos da gola, manto cobrindo o dorso, dobras diagonais e abertura inferior assimétrica, com braços separados da arma. As cinco vistas frontais/laterais preservam todos os pixels da v8;4.175 camadas foram comparadas antes de reutilizar seus exports Pixelorama. Três vistas traseiras reexportadas; V8 e anteriores preservadas. Prévia nativa de caminhada em46 px/s; jogo continua sincronizado à distância real, sem deslizar os pés para acelerar.
 - Os nove golpes têm clipes corporais próprios e um relógio JSON comum a contato, avisos e efeitos. Investida e eco usam deslocamento físico; onda circular só atinge a borda em expansão; zonas têm aviso de0,8 s; correntes só reduzem movimento por0,6 s quando acertam. Parry explícito e esquiva consomem o contato, impedindo dano tardio repetido.
 - Aos50%, interrompe golpes e projéteis, protege o chefe e usa o diálogo solicitado. Em0 PV, ajoelha/examina placa/morre sem explosão, confirma vitória uma vez, revela o portão e devolve controles/câmera. Espaço por3 s pula; fechar o diálogo e sair da cena também liberam o estado.
-- Recompensas: passagem, 2 Nous únicos e chave-lança no inventário; XP/óbolos pela coleta existente. Chave-lança tem recurso de arma pesada/Último Chamado preparado, mas **não é uma terceira arma equipável nem executa o poder**. Esse limite modular foi autorizado no pedido original. Nenhuma habilidade avançada do Reverso concedida.
+- Recompensas: passagem, 2 Nous únicos e Chave-Lança equipável (`p01_chave_lanca_porteiro`); XP/óbolos pela coleta existente. Terceira arma no catálogo comum, troca ignora armas não descobertas e recargas são independentes. Quem já tem `gatekeeper_key_spear` recebe a propriedade da arma ao carregar, em memória, sem repetir recompensa; só torre grava. Nenhuma habilidade avançada do Reverso concedida.
 - `porteiro`, `flags.boss`, Hori/Sabu, quatro marcas e relicário preservados. Só torres escrevem a vitória em disco. Ao morrer, chefe/portões/efeitos/slow reiniciam; introdução já vista é pulada naquela sessão. Save antigo com vitória produz corpo e permite recuperar recompensa uma vez ao examinar os pertences.
 - Quatro registros opcionais próprios; nomes no piso e moldura de pedra/sinos/correntes no portão, sem novos obstáculos. Ambiente/mar/tochas existentes mantidos. Música em duas camadas, sinos, correntes, passos e respirações sintetizados localmente. Risos/gritos/esforço têm pontos de integração em `gatekeeper_audio.json`; os sons atuais são **placeholders sintéticos**, sem dublagem humana gravada.
+
+### Chave-lança jogável
+
+Fonte própria `art/pixelorama/senu_key_spear_v1/`,496 cels em oito vistas. Corpo e animações anteriores de Senu reutilizados sem alterar seus arquivos; novas empunhaduras/arma em camadas próprias nos golpes. Nove poses por ação, com antecipação/contato/recuperação em `resources/weapons/key_spear_moves.json`. Atlas compacto4096×5056 (~83 MB RGBA), carregado apenas quando a arma é usada. Export Pixelorama conferido contra fonte nativa: alpha/pivôs exatos; arredondamentos RGB de até2/255 no compositor das bordas semitransparentes originais. Corpo/rosto/pés mantidos sob verificações próprias.
+
+- Ataque leve: estocada, dano base36, contato0,34 s, compromisso0,90 s; alcance58, arco70°. Ataque forte: dano base61, contato0,62 s, compromisso1,34 s, alcance66/arco110°, pedra/poeira e desequilíbrio segundo resistência existente. Bônus do equipamento/nível/habilidades continuam ativos.
+- Último Chamado (Q): carrega0,72 s, golpeia o chão, emite sino/onda de78 px por0,30 s; dano base24 + bônus e desequilíbrio em inimigos próximos. Cada alvo só recebe um contato quando a onda chega; paredes bloqueiam. Compromisso1,50 s, recarga10 s sujeita às melhorias já existentes. Dano recebido, morte ou cutscene cancelam os contatos pendentes.
+- Inventário usa o botão Equipar real e o HUD mostra a classe PESADA. Só torres gravam a escolha; vitória/equipar/sair não criam autosave. `TESTAR_CHAVE_LANCA.cmd` abre um teste separado com a recompensa e guardas para experimentar.
+- QA desta entrega: arma41/41, pixels1683/1683, chefe67/IA24/persistência27, combate26, habilidades44, migração34, inventário26, Senu58, progressão125, HUD20 e efeitos110 aprovados. Registro02 afastado do pilar sem mudar texto/ID; chão2011/2011. Capturas e logs em `qa/chave_lanca/`; permanecem avisos de recursos retidos em alguns encerramentos. Polimento artístico, dificuldade e vozes definitivas seguem sujeitos à revisão humana.
 
 ### Dificuldade atual solicitada pelo jogador
 

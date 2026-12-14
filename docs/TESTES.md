@@ -13,7 +13,13 @@ $porteiroGodot = "$env:USERPROFILE\Downloads\Godot_v4.7.2-stable_win64_console.e
 
 Rodada atual v9,720 PV e movimento46/54,28: combate67/67, IA24/24 e persistência27/27, saída0; pixels5062/5062. IA mede a velocidade realmente percorrida nas duas fases e escolhe os nove golpes autonomamente, sem chamar `start_attack`; dano/defesa exercitam cada contato e a derrota completa. Persistência testa morte/checkpoint, torre, recarga real, legado e recompensa única. Na integração anterior, `gatekeeper_ui_preview.gd`, com renderizador gráfico, passou6/6 em janelas960×540,1920×1080 e800×900. Capturas/logs atuais em `qa/porteiro_refino_v9/`; resultados anteriores em `qa/porteiro_combate/`. Há avisos de recursos retidos em alguns encerramentos; validação automática não aprova dificuldade ou qualidade artística.
 
-`TESTAR_PORTEIRO.cmd` importa e abre o mesmo encontro, com Senu inicial e progresso de QA; `JOGAR.cmd` mantém o percurso normal após os selos. A vitória normal precisa ser ancorada em uma torre. A chave-lança é um pertence modular; não há terceira arma equipável nem Último Chamado funcional nesta etapa.
+`TESTAR_PORTEIRO.cmd` importa e abre o mesmo encontro com progresso de QA; `JOGAR.cmd` mantém o percurso normal após os selos. A vitória normal precisa ser ancorada em uma torre.
+
+## Chave-Lança jogável — 01/11/2026
+
+`tests/key_spear_test.gd -- --qa`:41/41, saída0. Cobre descoberta/legado, troca ignorando armas bloqueadas, equipamento no botão real do caderno, leve/forte no contato JSON, bônus de habilidades, recuperação, onda expansiva com contato único por alvo, paredes, cancelamento por dano, recargas separadas, vitória real, torre e recarga equipada em oito direções. Só usa `user://qa/`; migração do antigo marcador é apenas em memória até a torre. `TESTAR_CHAVE_LANCA.cmd` abre o mesmo jogador/arma com guardas, em jornada de teste.
+
+Fonte/pixels1683/1683:496 cels exportados pelo Pixelorama, alpha/margens/pivôs e preservação das fontes de Senu. O compositor8-bit tem arredondamento RGB≤2/255; alpha exato, corpo original/rosto/pés comparados sem tolerância nas camadas. A pose de recuperação da esquiva foi corrigida para não cortar a ponta. Regresso: combate26, habilidades44, migração34, inventário26, Senu58, progressão125, chefe67/IA24/persistência27, HUD20, efeitos110, chão2011, todos aprovados. Alguns encerramentos avisam sobre recursos retidos. Importação e captura gráfica saíram0, sem erro de script nas rodadas finais. Logs/capturas em `qa/chave_lanca/`; avaliação artística e dificuldade continuam humanas.
 
 ## Inimigos renovados nos salvamentos manuais — 27/10/2026
 

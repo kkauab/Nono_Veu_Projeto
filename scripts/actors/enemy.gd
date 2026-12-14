@@ -1,6 +1,9 @@
 class_name VeilEnemy
 extends CharacterBody2D
 const PixelView = preload("res://scripts/actors/enemy_pixel_view.gd")
+const View3D2D = preload("res://scripts/actors/enemy_3d2d_view.gd")
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
+const Tempo = preload("res://scripts/actors/enemy_tempo.gd")
 
 signal defeated(enemy_id: String, is_boss: bool)
 
@@ -37,11 +40,15 @@ var _recovery_length: float = .78
 var _distance_walked := 0.0
 var _animation_moving := false
 var _visual_facing := Vector2.DOWN
+var _view_key := -1
 var _spawn_position: Vector2 = Vector2.ZERO
 var _normal_damage := 14
 var _normal_reach := 42.0
 var _normal_windup := .76
 var _path_refresh := 0.0
+var _tempo: Dictionary = {}
+var _combo_left := 0
+var freeze := 0.0
 var _path: PackedVector2Array = []
 static var _navigation: AStar2D
 static var _tile_ids: Dictionary = {}
@@ -71,6 +78,11 @@ func _ready() -> void:
 			move_speed = 38
 			_normal_damage = 18
 			_normal_windup = 1.08
+	# Ritmo ágil (enemy_tempo.gd): preparação, velocidade e golpes extras por tipo.
+	_tempo = Tempo.of(archetype)
+	if not is_boss:
+		move_speed = float(_tempo["speed"])
+		_normal_windup = float(_tempo["windup"])
 	if is_boss:
 		max_health = 400
 		move_speed = 39.0
@@ -89,6 +101,13 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if freeze > 0.0:
+		# Hitstop local (combat_fx.gd com o Senu 3D+2D): o inimigo atingido para junto com Senu.
+		var held := minf(freeze, delta)
+		freeze -= held
+		delta -= held
+		if delta <= 0.00001:
+			return
 	var previous_state := state
 	var previous_hurt := _hurt_visual
 	_time += delta
@@ -138,9 +157,17 @@ func _physics_process(delta: float) -> void:
 			else:
 				state = State.WAIT
 		State.WINDUP:
+			# Nos primeiros instantes da preparação o inimigo ainda acompanha Senu.
+			if not is_boss and state_timer > _windup_length * (1.0 - float(_tempo.get("track", 0.0))) and distance > 1.0:
+				_attack_direction = offset.normalized()
+				facing = _attack_direction
+				_visual_facing = _attack_direction
+			# Investida do corredor no fim da preparação: fecha a distância antes do contato.
+			if not is_boss and _tempo.has("lunge") and state_timer <= float(_tempo["lunge_time"]) and distance > 14.0:
+				velocity = Vector2(_attack_direction.x, _attack_direction.y * 0.70) * float(_tempo["lunge"])
 			if state_timer <= 0.0:
 				state = State.STRIKE
-				_strike_length = 0.22 if attack_pattern == 0 else 0.34
+				_strike_length = (0.22 if is_boss else float(_tempo["strike"])) if attack_pattern == 0 else 0.34
 				state_timer = _strike_length
 				_strike_applied = false
 		State.STRIKE:
@@ -148,16 +175,27 @@ func _physics_process(delta: float) -> void:
 				_strike_applied = true
 				_apply_strike()
 			if state_timer <= 0.0:
-				state = State.RECOVER
-				_recovery_length = 1.05 if is_boss else 0.78
-				state_timer = _recovery_length
+				if _combo_left > 0:
+					# Combo do guarda: segunda preparação curta, sem passar pela recuperação.
+					_combo_left -= 1
+					state = State.WINDUP
+					_windup_length = float(_tempo["combo_windup"])
+					state_timer = _windup_length
+				else:
+					state = State.RECOVER
+					_recovery_length = 1.05 if is_boss else float(_tempo["recover"])
+					state_timer = _recovery_length
 		State.RECOVER:
+			# O lanceiro recua para manter a ponta da lança no alcance.
+			if not is_boss and _tempo.has("retreat") and distance < _normal_reach * 0.6 and distance > 0.5:
+				var away := -offset.normalized()
+				velocity = Vector2(away.x, away.y * 0.70) * float(_tempo["retreat"])
 			if state_timer <= 0.0:
 				state = State.CHASE
 		State.STAGGER:
 			if state_timer <= 0.0:
 				state = State.RECOVER
-				_recovery_length = 0.40
+				_recovery_length = 0.40 if is_boss else Tempo.stagger_recover()
 				state_timer = _recovery_length
 	_knockback = _knockback.move_toward(Vector2.ZERO, 280.0 * delta)
 	velocity += _knockback
@@ -175,6 +213,12 @@ func _physics_process(delta: float) -> void:
 	# segundo em cada distrito consumia CPU mesmo longe da câmera.
 	if state != State.WAIT or previous_state != State.WAIT or previous_hurt > 0 or not velocity.is_zero_approx():
 		queue_redraw()
+	elif Arte3D2D.on("inimigos"):
+		# Repouso 3D+2D em laço: redesenha só quando o quadro do clipe muda (~5 vezes por segundo).
+		var key := View3D2D.frame_key("keeper" if is_boss else archetype, state, _distance_walked, _animation_moving, _visual_facing, 0.0, 0.0, _time + _breath_phase)
+		if key != _view_key:
+			_view_key = key
+			queue_redraw()
 
 
 func _begin_windup() -> void:
@@ -184,6 +228,7 @@ func _begin_windup() -> void:
 	_visual_facing = _attack_direction
 	_attack_origin = global_position
 	_windup_length = 1.12 if attack_pattern == 1 else (0.90 if is_boss else _normal_windup)
+	_combo_left = 0 if is_boss else int(_tempo.get("combo", 0))
 	state = State.WINDUP
 	state_timer = _windup_length
 
@@ -221,7 +266,8 @@ func receive_hit(amount: int, from_position: Vector2, stagger: bool = false) -> 
 		defeated.emit(enemy_id, is_boss)
 	elif stagger and (not is_boss or _stagger_resistance_timer <= 0.0 or amount <= 5):
 		state = State.STAGGER
-		state_timer = 0.68 if is_boss else 0.92
+		state_timer = 0.68 if is_boss else Tempo.stagger()
+		_combo_left = 0
 		if is_boss:
 			_stagger_resistance_timer = 2.80
 	queue_redraw()
@@ -233,6 +279,7 @@ func reset_enemy() -> void:
 	dead = false
 	state = State.WAIT
 	state_timer = 0.0
+	_combo_left = 0
 	_knockback = Vector2.ZERO
 	_attack_count = 0
 	_hurt_visual = 0.0
@@ -337,6 +384,8 @@ func _animation_progress() -> float:
 		State.WINDUP: return clampf(1.0 - state_timer / _windup_length, 0.0, 1.0)
 		State.STRIKE: return clampf(1.0 - state_timer / _strike_length, 0.0, 1.0)
 		State.RECOVER: return clampf(1.0 - state_timer / _recovery_length, 0.0, 1.0)
+		State.STAGGER: return clampf(1.0 - state_timer / (0.68 if is_boss else Tempo.stagger()), 0.0, 1.0)
+		State.DEAD: return clampf(1.0 - state_timer / 0.45, 0.0, 1.0)
 	return 0.0
 
 
@@ -360,7 +409,11 @@ func _draw() -> void:
 	var sprite_tint := Color("fff0cb") if _hurt_visual > 0 else Color.WHITE
 	sprite_tint.a = tint.a
 	var sprite_kind := "keeper" if is_boss else archetype
-	var has_sprite := PixelView.draw_actor(self, sprite_kind, state, _distance_walked, _animation_moving, _visual_facing, sprite_tint, scale_factor, _animation_progress(), _hurt_visual > 0, _time + _breath_phase, _hurt_direction, _hurt_visual / .17)
+	var has_sprite := false
+	if Arte3D2D.on("inimigos"):
+		has_sprite = View3D2D.draw_actor(self, sprite_kind, state, _distance_walked, _animation_moving, _visual_facing, sprite_tint, scale_factor, _animation_progress(), _time + _breath_phase, _hurt_visual / .17)
+	if not has_sprite:
+		has_sprite = PixelView.draw_actor(self, sprite_kind, state, _distance_walked, _animation_moving, _visual_facing, sprite_tint, scale_factor, _animation_progress(), _hurt_visual > 0, _time + _breath_phase, _hurt_direction, _hurt_visual / .17)
 	if not has_sprite:
 		_draw_fallback_body(scale_factor, tint, bob)
 	if health < max_health and not dead:
