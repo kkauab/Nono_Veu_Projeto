@@ -107,7 +107,7 @@ static func compute(game, docks: Dictionary) -> Array:
 			continue
 		var wood: bool = str(catalog[tile].get("theme", "")) == "wood"
 		var depth := WOOD_DEPTH if wood else STONE_DEPTH
-		var edge := Layout.iso(Vector2(tile)) + (Vector2(16, 8) if face == Vector2i(1, 0) else Vector2(-16, 8))
+		var edge := Layout.iso(Vector2(tile)) + ((Layout.TX + Layout.TY) * .5 if face == Vector2i(1, 0) else (Layout.TY - Layout.TX) * .5)
 		spots.append({
 			"tile": tile, "face": FACES[face], "depth": depth,
 			"sprite": "ladder_%s_%s" % [FACES[face], "wood" if wood else "stone"],
@@ -132,7 +132,7 @@ static func _open_sea(catalog: Dictionary, docks: Dictionary) -> Dictionary:
 		var tile: Vector2i = queue.pop_back()
 		for step in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
 			var next: Vector2i = tile + step
-			if sea.has(next) or catalog.has(next) or not SEA_BOUNDS.has_point(next):
+			if sea.has(next) or catalog.has(next) or Layout.is_land(next) or not SEA_BOUNDS.has_point(next):
 				continue
 			sea[next] = true
 			queue.append(next)

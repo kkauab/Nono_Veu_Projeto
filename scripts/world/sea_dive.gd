@@ -57,7 +57,7 @@ const TREASURES := [
 	{"id": "dive_amphora_3", "kind": "amphora", "tile": Vector2(58, 56.5), "coins": 15},
 	{"id": "dive_amphora_4", "kind": "amphora", "tile": Vector2(72.5, 78.5), "coins": 15},
 	{"id": "dive_amphora_5", "kind": "amphora", "tile": Vector2(27, 58.5), "coins": 15},
-	{"id": "dive_stela", "kind": "stela", "tile": Vector2(23.5, 47)},
+	{"id": "dive_stela", "kind": "stela", "tile": Vector2(23.5, 49)},
 ]
 const STELA_TITLE := "A estela do porto afundado"
 const STELA_TEXT := "“Aqui era a porta do Grande Verde. Cada navio que entrava pagava ao templo o dízimo da carga, e o escriba gravava o nome do dono na pedra, para que o rio se lembrasse dele.\n\nO mar subiu e levou o cais. Os nomes ficaram aqui embaixo, onde nada escreve por cima.”\n\n— Estela fictícia encontrada por Senu no fundo da baía"
@@ -513,6 +513,7 @@ class Seabed extends Node2D:
 			if depth != null:
 				_material.set_shader_parameter("depth_map", depth)
 				_material.set_shader_parameter("depth_origin", Vector2(Depth.origin_tile()))
+				_material.set_shader_parameter("tile_scale", Layout.WORLD_SCALE)
 				_material.set_shader_parameter("depth_size", Vector2(Depth.size_tiles()))
 			material = _material
 
@@ -532,7 +533,7 @@ class Seabed extends Node2D:
 		# Sombra dos píeres no leito.
 		for center: Vector2 in data["shadows"]:
 			if rect.grow(40).has_point(center):
-				draw_colored_polygon(PackedVector2Array([center + Vector2(0, -16), center + Vector2(32, 0), center + Vector2(0, 16), center + Vector2(-32, 0)]), Color(0, 0, 0, .3))
+				draw_colored_polygon(PackedVector2Array([center + -Layout.TY, center + Layout.TX, center + Layout.TY, center + -Layout.TX]), Color(0, 0, 0, .3))
 		var player: SenuPlayer = game.player
 		draw_set_transform(player.global_position, 0, Vector2(1, .5))
 		draw_circle(Vector2.ZERO, 9.0, Color(0, 0, 0, .28))
@@ -576,7 +577,7 @@ class Seabed extends Node2D:
 	## viradas para a câmera. Liso e azul, o topo parecia água.
 	func _draw_block(center: Vector2, open_x: bool, open_y: bool, theme: String) -> void:
 		var top := center - Vector2(0, RISE)
-		var corners := [Vector2(0, -16), Vector2(32, 0), Vector2(0, 16), Vector2(-32, 0)]
+		var corners := [-Layout.TY, Layout.TX, Layout.TY, -Layout.TX]
 		var diamond := PackedVector2Array()
 		var top_uvs := PackedVector2Array()
 		for corner: Vector2 in corners:
@@ -587,7 +588,7 @@ class Seabed extends Node2D:
 			draw_colored_polygon(diamond, Color(.5, .54, .52), top_uvs, ground)
 		else:
 			draw_colored_polygon(diamond, Color("4b5553"))
-		for edge in [[open_x, Vector2(32, 0), Vector2(0, 16)], [open_y, Vector2(0, 16), Vector2(-32, 0)]]:
+		for edge in [[open_x, Layout.TX, Layout.TY], [open_y, Layout.TY, -Layout.TX]]:
 			if not edge[0]:
 				continue
 			var a: Vector2 = top + edge[1]

@@ -33,7 +33,8 @@ static func build(layout) -> ImageTexture:
 	_depths.resize(size.x * size.y)
 	_depths.fill(MAX_DEPTH)
 	var queue: Array[Vector2i] = []
-	for tile: Vector2i in layout.tiles:
+	var ground: Array = layout.tiles.keys() + layout.land.keys()
+	for tile: Vector2i in ground:
 		var local := tile - origin
 		if local.x < 0 or local.y < 0 or local.x >= size.x or local.y >= size.y:
 			continue
@@ -65,6 +66,7 @@ static func build(layout) -> ImageTexture:
 	var water: ShaderMaterial = Art.water_material()
 	water.set_shader_parameter("depth_map", _texture)
 	water.set_shader_parameter("depth_origin", Vector2(origin))
+	water.set_shader_parameter("tile_scale", Layout.WORLD_SCALE)
 	water.set_shader_parameter("depth_size", Vector2(size))
 	return _texture
 

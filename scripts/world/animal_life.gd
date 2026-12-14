@@ -53,6 +53,7 @@ class AnimalActor extends Node2D:
 	var stride_left: float = 0.0
 	## Quanto tempo o animal está sem conseguir avançar.
 	var stuck_time: float = 0.0
+	var _sliding := false
 	var threat_pos := Vector2.INF
 	var _settled := false
 	var _goal := Vector2.INF
@@ -249,7 +250,9 @@ class AnimalActor extends Node2D:
 			_goal = target
 			_best_gap = dir.length()
 			_no_progress = 0.0
-		if dir.length() < _best_gap - 2.0:
+		# Deslizar (desviado do rumo) ao longo de uma borda não conta como chegar perto:
+		# no Porto 1,5× as bordas são longas e o bicho escorregava por segundos.
+		if dir.length() < _best_gap - 2.0 and not _sliding:
 			_best_gap = dir.length()
 			_no_progress = 0.0
 		else:
@@ -265,6 +268,7 @@ class AnimalActor extends Node2D:
 			if _is_free(position + attempt):
 				position += attempt
 				moved = true
+				_sliding = turn != 0.0
 				if absf(attempt.x) > 0.05:
 					facing = signf(attempt.x)
 				# A animação avança com o chão percorrido, nunca parada andando.

@@ -30,3 +30,14 @@ Testes de referência: HUD, caderno, missões dos NPCs e árvore de habilidades.
 ## Conversas na exploração
 
 Conversas comuns usam balões junto ao personagem que fala, com até quatro linhas por trecho. E, Espaço, Enter ou o botão Continuar avançam; Esc fecha. O nome fica separado da fala; ações narradas e anotações usam cartões sem apontar para um falante. A abertura mantém sua encenação e inscrições continuam no leitor de textos.
+
+## HUD hermético compacto (13/12/2026)
+
+Durante a exploração, só dois grupos ficam fixos na tela; o resto aparece quando muda (`scripts/ui/game_hud_v6.gd`, `_tick_hud`).
+
+- **Alto à esquerda:** o sol hermético mostra o nível no centro, e o anel em volta é o XP. Ao lado fica a barra de vida, com contorno escuro e rastro claro que escorre 0,45 s depois do golpe. O nome e o título do Senu saíram do HUD e ficam no caderno.
+- **Números:** vida em números, óbolos e Nous aparecem por cerca de 3 s quando mudam. Com vida abaixo de 35%, os números ficam sempre visíveis.
+- **Lugar:** um letreiro centralizado aparece por 4 s ao entrar numa área ou casa. Não há mais rótulo fixo no canto.
+- **Embaixo à esquerda:** a arma é um ícone com tecla Q e recarga em varredura com segundos. O Selo de Mercúrio (C) ganha o próprio ícone. O nome da arma aparece por 3 s ao trocar, e um brilho avisa quando a recarga termina. Os bálsamos continuam acima.
+- **Perigo:** abaixo de 25% de vida, as bordas da tela pulsam em vermelho.
+- As cantoneiras douradas dos quatro cantos foram removidas.

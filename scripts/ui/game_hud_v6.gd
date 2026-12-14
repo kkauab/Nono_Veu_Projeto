@@ -117,6 +117,7 @@ func _process(delta: float) -> void:
 			_portrait_idle_texture = load(PORTRAIT_IDLE_IMAGE) as Texture2D
 		_title_backdrop.texture = _title_texture
 	_title_backdrop.visible = overlay in ["intro","new_journey"] and _title_texture != null
+	_tick_hud(delta)
 	_redraw_tick += delta
 	if _redraw_tick >= 1.0 / 30.0:
 		_redraw_tick = 0.0
@@ -137,13 +138,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		if overlay == "": show_overlay("pause")
 		else: _back()
 		get_viewport().set_input_as_handled()
-	elif overlay in [""] + BOOK_MODES and event.is_action_pressed("skill_tree"):
+	elif overlay in ["", "chart"] + BOOK_MODES and event.is_action_pressed("skill_tree"):
 		show_overlay("" if overlay == "tree" else "tree")
 		get_viewport().set_input_as_handled()
-	elif overlay in [""] + BOOK_MODES and event.is_action_pressed("world_map"):
-		show_overlay("" if overlay == "map" else "map")
+	elif overlay in ["", "chart"] + BOOK_MODES and event.is_action_pressed("world_map"):
+		# M desdobra a carta em tela cheia; apertar de novo a dobra.
+		show_overlay("" if overlay == "chart" else "chart")
 		get_viewport().set_input_as_handled()
-	elif InputMap.has_action("quest_journal") and overlay in [""] + BOOK_MODES and event.is_action_pressed("quest_journal"):
+	elif InputMap.has_action("quest_journal") and overlay in ["", "chart"] + BOOK_MODES and event.is_action_pressed("quest_journal"):
 		show_overlay("" if overlay == "journal" else "journal")
 		get_viewport().set_input_as_handled()
 
@@ -177,6 +179,11 @@ func show_overlay(mode: String) -> void:
 	if mode in ["tree", "map", "inventory", "controls", "settings", "journal"] and overlay in ["pause", "intro", ""]:
 		_return_overlay = overlay
 	if mode == "new_journey": _return_overlay = "intro"
+	if mode == "chart" and overlay != "chart": _chart_return = overlay if overlay in BOOK_MODES else ""
+	_page_turn = {}
+	if page_turn_enabled and overlay in BOOK_MODES and mode in BOOK_MODES and mode != overlay:
+		_page_turn = PageTurn.capture(get_viewport())
+		if not _page_turn.is_empty(): _page_turn["forward"] = _tab_order(mode) >= _tab_order(overlay)
 	overlay = mode
 	set_meta(ButtonFeedback.SCREEN_KEY, mode)
 	get_tree().paused = mode != ""
@@ -187,7 +194,9 @@ func show_overlay(mode: String) -> void:
 
 func _back() -> void:
 	if overlay == "intro": return
-	if overlay == "controls":
+	if overlay == "chart":
+		show_overlay(_chart_return)
+	elif overlay == "controls":
 		show_overlay("settings")
 	elif overlay in BOOK_MODES:
 		show_overlay(_book_return_to)
@@ -204,10 +213,20 @@ func _build_controls() -> void:
 		remove_child(child)
 		child.queue_free()
 	if game == null: return
+	if overlay == "chart":
+		var chart := PortChart.new()
+		add_child(chart)
+		chart.configure(self)
+		return
 	if overlay in BOOK_MODES:
 		var notebook := Notebook.new()
 		add_child(notebook)
 		notebook.configure(self, overlay)
+		if not _page_turn.is_empty():
+			var turn := PageTurn.new()
+			add_child(turn)
+			turn.configure(self, _page_turn, _page_turn["forward"])
+			_page_turn = {}
 		return
 	match overlay:
 		"intro", "new_journey":
@@ -541,7 +560,7 @@ func _draw() -> void:
 	if overlay in ["intro", "new_journey"]:
 		_draw_intro()
 		return
-	if overlay in BOOK_MODES: return
+	if overlay in BOOK_MODES or overlay == "chart": return
 	_draw_gameplay()
 	if overlay != "" and not _conversation_active: _draw_modal()
 
@@ -550,61 +569,64 @@ func _draw() -> void:
 func _draw_gameplay() -> void:
 	var hero = game.player
 	var data: Dictionary = game.store.data
-	for corner in [Vector2(14, 14), Vector2(946, 14), Vector2(14, 526), Vector2(946, 526)]:
-		var inward := Vector2(1 if corner.x < 480 else -1, 1 if corner.y < 270 else -1)
-		draw_line(corner, corner + Vector2(16 * inward.x, 0), Color(GOLD, .28), 1)
-		draw_line(corner, corner + Vector2(0, 16 * inward.y), Color(GOLD, .28), 1)
-	_hud_shade(Rect2(23, 24, 337, 80))
-	_sun(Vector2(57, 60), 20)
-	_text("SENU", Vector2(98, 40), 16, GOLD, true)
-	_text("/  DISCÍPULO", Vector2(154, 39), 11, MUTED, true)
-	_text("NV %d" % Economy.level(data), Vector2(319, 40), 12, IVORY, true)
 	var health := clampf(float(hero.health) / maxf(1, hero.max_health), 0, 1)
-	var track := Rect2(98, 50, 216, 8)
-	_ribbon(track, Color("332b2b"))
+	if health > 0 and health < .25 and overlay == "": _draw_low_health(health)
+	# Canto superior: o sol guarda o nível e o anel de XP; ao lado, só a vida.
+	_hud_shade(Rect2(28, 32, 222, 48))
+	var sun := Vector2(54, 56)
+	var progress := Economy.level_progress(Economy.xp(data))
+	_sun_badge(sun, clampf(float(progress.x) / maxf(1, progress.y), 0, 1), Economy.level(data))
+	var track := Rect2(90, 50, 150, 9)
+	_ribbon(track.grow(2), Color(INK, .88))
+	_ribbon(track, Color("2c2224"))
+	if _health_trail > health + .002:
+		_ribbon(Rect2(track.position, Vector2(maxf(7, track.size.x * _health_trail), track.size.y)), Color("e2c79c", .8))
 	if health > 0:
 		_ribbon(Rect2(track.position, Vector2(maxf(7, track.size.x * health), track.size.y)), Color("a84442"))
-	draw_line(Vector2(315, 54), Vector2(340, 54), Color(GOLD, .35), 1)
-	_diamond(Vector2(346, 54), 1.5)
-	var progress := Economy.level_progress(Economy.xp(data))
-	draw_rect(Rect2(99, 64, 206, 3), Color("253233"))
-	draw_rect(Rect2(99, 64, 206 * clampf(float(progress.x) / maxf(1, progress.y), 0, 1), 3), Color("9ba995"))
-	_text("%d / %d" % [hero.health, hero.max_health], Vector2(99, 85), 13, IVORY, true)
-	draw_circle(Vector2(211, 81), 3.5, LOOT_COIN)
-	_text(str(Economy.coins(data)), Vector2(220, 85), 11, MUTED)
-	_diamond(Vector2(265, 81), 3)
-	_text("%d NOUS" % data["fragments"], Vector2(276, 85), 11, GOLD)
+		draw_line(track.position + Vector2(4, 1.5), track.position + Vector2(maxf(5, track.size.x * health - 4), 1.5), Color(1, .86, .78, .22), 1)
+	# Números e contadores aparecem quando mudam; no caderno ficam sempre visíveis.
+	var vitals := 1.0 if health < .35 else clampf(_vitals_time / .5, 0, 1)
+	var x := 91.0
+	if vitals > 0:
+		var numbers := "%d / %d" % [hero.health, hero.max_health]
+		_text(numbers, Vector2(x, 78), 12, Color(IVORY, vitals), true)
+		x += font.get_string_size(numbers, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 16
+	var counters := clampf(_counters_time / .5, 0, 1)
+	if counters > 0:
+		draw_circle(Vector2(x + 3, 74), 3.5, Color(LOOT_COIN, counters))
+		_text(str(Economy.coins(data)), Vector2(x + 11, 78), 12, Color(IVORY, counters))
+		x += 22 + font.get_string_size(str(Economy.coins(data)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		_diamond(Vector2(x, 74), 3, Color(GOLD, counters))
+		_text("%d Nous" % data["fragments"], Vector2(x + 8, 78), 12, Color(GOLD, counters))
 	if _loot_time > 0 and overlay == "": _draw_loot_ticker()
 	_draw_balm()
-	_hud_shade(Rect2(650, 25, 285, 39))
-	draw_line(Vector2(655, 25), Vector2(655, 36), Color(GOLD, .8), 1)
-	_diamond(Vector2(655, 42), 4)
-	_diamond(Vector2(655, 42), 1.5)
-	draw_line(Vector2(655, 48), Vector2(655, 58), Color(GOLD, .8), 1)
-	var area := "Porto dos Esquecidos"
-	for room in PortLayout.ROOMS:
-		if room["id"] == game.current_room: area = room["name"]
-	var house_id := str(game.get("inside_house"))
-	if HouseCatalog.HOUSES.has(house_id): area = HouseCatalog.HOUSES[house_id]["name"]
-	if game.get("at_sea") == true or bool(game.get_meta("swimming", false)): area = "Baía das Garças"
-	_text_block(area, Vector2(677, 43), 219, 16, 18, GOLD, true)
+	if _area_time > 0 and overlay == "": _draw_area_banner()
+	# Canto inferior: a arma e o Selo como ícones com recarga em varredura.
 	var weapon = hero.equipped_weapon()
-	_hud_shade(Rect2(28, 458, 273, 58))
-	draw_line(Vector2(33, 459), Vector2(76, 459), Color(GOLD, .65), 1)
-	draw_line(Vector2(33, 459), Vector2(33, 509), Color(GOLD, .65), 1)
-	draw_line(Vector2(33, 509), Vector2(76, 509), Color(GOLD, .65), 1)
-	_diamond(Vector2(28, 454), 2.5)
-	if _weapon_icons.has(weapon.category): draw_texture_rect(_weapon_icons[weapon.category], Rect2(37, 464, 38, 38), false)
-	_fit_text(weapon.display_name, Vector2(89, 477), 203, 14, IVORY, true)
-	var ready: bool = hero.power_cooldown_remaining <= 0
-	if "selo_mercurio" in data["skills"]:
-		_text("Q  Pronto" if ready else "Q  %.1f s" % hero.power_cooldown_remaining, Vector2(89, 500), 11, IVORY if ready else MUTED)
+	var has_seal: bool = "selo_mercurio" in data["skills"]
+	_hud_shade(Rect2(30, 470, 92 if has_seal else 46, 46))
+	var slot := Rect2(30, 470, 46, 46)
+	var total: float = maxf(.01, float(weapon.power_cooldown) * float(hero.power_cooldown_scale))
+	_skill_slot(slot, "Q", hero.power_cooldown_remaining, total)
+	if _weapon_icons.has(weapon.category):
+		var icon_tint := Color.WHITE if hero.power_cooldown_remaining <= 0 else Color(.62, .62, .62)
+		draw_texture_rect(_weapon_icons[weapon.category], slot.grow(-6), false, icon_tint)
+	_slot_cooldown(slot, hero.power_cooldown_remaining, total)
+	_slot_key(slot, "Q")
+	if has_seal:
+		var seal_slot := Rect2(84, 482, 34, 34)
 		var seal_value: Variant = hero.get("seal_cooldown_remaining")
 		var seal_cooldown := float(seal_value) if seal_value != null else 0.0
-		_text("C  Pronto" if seal_cooldown <= 0 else "C  %.1f s" % seal_cooldown, Vector2(197, 500), 11, GOLD)
-	else:
-		_text("PESADA" if weapon.category=="pesada" else ("ADAGAS" if weapon.category == "leve" else "ESPADA"), Vector2(89, 500), 10, GOLD, true)
-		_text("Q  Pronto" if ready else "Q  %.1f s" % hero.power_cooldown_remaining, Vector2(215, 500), 11, IVORY if ready else MUTED)
+		var seal_total := 6.0 if "convergencia_nous" in data["skills"] else 8.0
+		_skill_slot(seal_slot, "C", seal_cooldown, seal_total)
+		_mercury(seal_slot.get_center(), Color(GOLD, 1.0 if seal_cooldown <= 0 else .45))
+		_slot_cooldown(seal_slot, seal_cooldown, seal_total)
+		_slot_key(seal_slot, "C")
+	if _weapon_time > 0 and overlay == "":
+		var fade := clampf(_weapon_time / .6, 0, 1)
+		var name_x := 128.0 if has_seal else 86.0
+		_hud_shade(Rect2(name_x - 4, 486, font.get_string_size(weapon.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 8, 20))
+		_text(weapon.display_name, Vector2(name_x, 501), 14, Color(IVORY, fade), true)
 	if game.nearest != null and is_instance_valid(game.nearest) and not game.respawning and overlay == "": _draw_interaction()
 	if is_instance_valid(game.boss) and game.boss.health > 0 and overlay == "":
 		var active: Variant=game.boss.get("encounter_active")
@@ -897,13 +919,13 @@ func loot_gained(kind: String, amount: int) -> void:
 
 func _draw_loot_ticker() -> void:
 	var fade := clampf(_loot_time / .6, 0, 1)
-	var x := 101.0
+	var x := 91.0
 	if _loot_xp > 0:
 		var gained := "+%d XP" % _loot_xp
-		_text(gained, Vector2(x, 125), 14, Color(LOOT_XP, fade))
+		_text(gained, Vector2(x, 102), 14, Color(LOOT_XP, fade))
 		x += font.get_string_size(gained, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18
 	if _loot_coins > 0:
-		_text("+%d %s" % [_loot_coins, Economy.CURRENCY], Vector2(x, 125), 14, Color(LOOT_COIN, fade))
+		_text("+%d %s" % [_loot_coins, Economy.CURRENCY], Vector2(x, 102), 14, Color(LOOT_COIN, fade))
 
 # Casas (Gustavo, 27/10/2026): nome da casa no painel e Senu na porta, no mapa.
 const HouseCatalog = preload("res://scripts/world/house_catalog.gd")
@@ -941,9 +963,9 @@ func _draw_balm() -> void:
 
 ## A faint feathered wash keeps text readable over bright floor tiles, with no
 ## boxed panels or nested gold borders on the playfield.
-func _hud_shade(rect: Rect2) -> void:
+func _hud_shade(rect: Rect2, opacity: float = 1.0) -> void:
 	for ring in range(8, -1, -1):
-		draw_rect(rect.grow(ring * 1.5), Color(INK, .025))
+		draw_rect(rect.grow(ring * 1.5), Color(INK, .025 * opacity))
 
 func _ribbon(rect: Rect2, color: Color) -> void:
 	var p := rect.position
@@ -955,3 +977,159 @@ func _notice_panel(rect: Rect2) -> void:
 	draw_rect(rect, Color(INK, .92))
 	draw_rect(rect, Color(GOLD, .38), false, 1)
 	draw_line(rect.position + Vector2(1, 4), Vector2(rect.position.x + 1, rect.end.y - 4), GOLD, 1)
+
+
+# HUD hermético compacto (13/12/2026): só vida/nível e arma ficam fixos;
+# números, moedas, Nous, nome do lugar e nome da arma aparecem quando mudam.
+var _health_trail := 1.0
+var _trail_hold := 0.0
+var _last_health := -1
+var _vitals_time := 0.0
+var _counters_time := 0.0
+var _last_coins := -1
+var _last_fragments := -1
+var _area_last := ""
+var _area_time := 0.0
+var _weapon_last := ""
+var _weapon_time := 0.0
+var _ready_flash := 0.0
+var _power_cooling := false
+
+func _tick_hud(delta: float) -> void:
+	if game == null or not is_instance_valid(game.player) or game.get("store") == null: return
+	if overlay in ["intro", "new_journey"]: return
+	var hero = game.player
+	var data: Dictionary = game.store.data
+	var ratio := clampf(float(hero.health) / maxf(1, hero.max_health), 0, 1)
+	if _last_health >= 0 and hero.health != _last_health:
+		_vitals_time = 3.0
+		if hero.health < _last_health: _trail_hold = .45
+	_last_health = hero.health
+	if ratio >= _health_trail: _health_trail = ratio
+	elif _trail_hold > 0: _trail_hold -= delta
+	else: _health_trail = maxf(ratio, _health_trail - delta * .6)
+	var coins := Economy.coins(data)
+	var fragments := int(data.get("fragments", 0))
+	if (_last_coins >= 0 and coins != _last_coins) or (_last_fragments >= 0 and fragments != _last_fragments): _counters_time = 3.5
+	_last_coins = coins
+	_last_fragments = fragments
+	var area := _area_name()
+	if area != _area_last:
+		_area_last = area
+		_area_time = 4.0
+	var weapon = hero.equipped_weapon()
+	if weapon != null and weapon.display_name != _weapon_last:
+		_weapon_last = weapon.display_name
+		_weapon_time = 3.0
+	var cooling: bool = hero.power_cooldown_remaining > 0
+	if _power_cooling and not cooling: _ready_flash = .45
+	_power_cooling = cooling
+	if overlay != "": return
+	for key in ["_vitals_time", "_counters_time", "_area_time", "_weapon_time", "_ready_flash"]:
+		set(key, maxf(0, float(get(key)) - delta))
+
+func _area_name() -> String:
+	var area := "Porto dos Esquecidos"
+	for room in PortLayout.ROOMS:
+		if room["id"] == game.current_room: area = room["name"]
+	var house_id := str(game.get("inside_house"))
+	if HouseCatalog.HOUSES.has(house_id): area = HouseCatalog.HOUSES[house_id]["name"]
+	if game.get("at_sea") == true or bool(game.get_meta("swimming", false)): area = "Baía das Garças"
+	return area
+
+## Sol hermético: o número do nível no centro e o anel de XP que se fecha.
+func _sun_badge(center: Vector2, xp: float, level: int) -> void:
+	draw_circle(center, 24, Color(INK, .55))
+	draw_arc(center, 24, 0, TAU, 48, Color(GOLD, .22), 2, true)
+	if xp > 0: draw_arc(center, 24, -PI * .5, -PI * .5 + TAU * xp, 48, Color("b9c7a9"), 2.5, true)
+	for index in range(8):
+		var direction := Vector2.RIGHT.rotated(index * TAU / 8 + PI / 8)
+		draw_line(center + direction * 12.5, center + direction * (18.0 if index % 2 == 0 else 16.0), Color(GOLD, .85), 1, true)
+	draw_circle(center, 10.5, Color(INK, .9))
+	draw_arc(center, 10.5, 0, TAU, 32, GOLD, 1, true)
+	var label := str(level)
+	var width := title_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	_text(label, center + Vector2(-width * .5, 5), 14, IVORY, true)
+
+func _skill_slot(rect: Rect2, key: String, remaining: float, _total: float) -> void:
+	draw_rect(rect, Color(INK, .78))
+	draw_rect(rect, Color(GOLD, .75 if remaining <= 0 else .35), false, 1)
+	if remaining <= 0 and _ready_flash > 0 and key == "Q":
+		draw_rect(rect.grow(2 + (1.0 - _ready_flash / .45) * 4), Color(GOLD, _ready_flash / .45 * .8), false, 1.5)
+
+## Varredura no sentido horário: a parte escura é o que ainda falta recarregar.
+func _slot_cooldown(rect: Rect2, remaining: float, total: float) -> void:
+	if remaining <= 0: return
+	var frac := clampf(remaining / total, 0, 1)
+	var center := rect.get_center()
+	var points := PackedVector2Array([center])
+	var steps := 24
+	var start := -PI * .5 + TAU * (1.0 - frac)
+	for index in range(steps + 1):
+		var angle := start + TAU * frac * index / steps
+		var direction := Vector2(cos(angle), sin(angle))
+		var reach := minf(rect.size.x * .5 / maxf(.001, absf(direction.x)), rect.size.y * .5 / maxf(.001, absf(direction.y)))
+		points.append(center + direction * reach)
+	if frac > .002: draw_colored_polygon(points, Color(INK, .62))
+	var label := str(ceili(remaining))
+	var point := 15 if rect.size.x > 40 else 12
+	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, point).x
+	_text(label, center + Vector2(-width * .5, point * .35), point, IVORY, true)
+
+func _slot_key(rect: Rect2, key: String) -> void:
+	var badge := Rect2(rect.end - Vector2(13, 13), Vector2(15, 15))
+	draw_rect(badge, Color(INK, .95))
+	draw_rect(badge, Color(GOLD, .6), false, 1)
+	_text(key, badge.position + Vector2(3.5, 12), 11, IVORY)
+
+## Glifo de Mercúrio desenhado à mão para o Selo.
+func _mercury(center: Vector2, color: Color) -> void:
+	draw_arc(center + Vector2(0, -2), 4.5, 0, TAU, 20, color, 1.2, true)
+	draw_arc(center + Vector2(0, -9), 4.5, .2, PI - .2, 14, color, 1.2, true)
+	draw_line(center + Vector2(0, 2.5), center + Vector2(0, 10), color, 1.2, true)
+	draw_line(center + Vector2(-3.5, 7), center + Vector2(3.5, 7), color, 1.2, true)
+
+## Letreiro do lugar ao entrar: surge, fica e se apaga em 4 s.
+func _draw_area_banner() -> void:
+	var alpha := clampf((4.0 - _area_time) / .4, 0, 1) * clampf(_area_time / 1.0, 0, 1)
+	var width := title_font.get_string_size(_area_last, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var left := 480 - width * .5
+	var band := Rect2(left - 70, 58, width + 140, 36)
+	for ring in range(10):
+		var inset := Vector2(ring * 7.0, 0)
+		draw_rect(Rect2(band.position + inset, band.size - inset * 2), Color(INK, .06 * alpha))
+	_text(_area_last, Vector2(left + 1, 86), 26, Color(INK, .7 * alpha), true)
+	_text(_area_last, Vector2(left, 85), 26, Color(GOLD.lightened(.12), alpha), true)
+	for side in [-1, 1]:
+		var edge := Vector2(480 + side * (width * .5 + 14), 76)
+		draw_line(edge, edge + Vector2(side * 34, 0), Color(GOLD, .7 * alpha), 1)
+		_diamond(edge + Vector2(side * 38, 0), 3, Color(GOLD, .9 * alpha))
+
+func _draw_low_health(health: float) -> void:
+	# Faixas sobrepostas: mais densas na borda, somem em direção ao centro.
+	var strength := (1.0 - health / .25) * .5 + .5
+	var pulse := .75 + .25 * sin(_menu_clock * 4.2)
+	var color := Color(.6, .05, .04, .045 * strength * pulse)
+	for ring in range(16):
+		var depth := 4.0 * (ring + 1)
+		draw_rect(Rect2(0, 0, 960, depth), color)
+		draw_rect(Rect2(0, 540 - depth, 960, depth), color)
+		draw_rect(Rect2(0, depth, depth, 540 - depth * 2), color)
+		draw_rect(Rect2(960 - depth, depth, depth, 540 - depth * 2), color)
+
+
+# Virada de folha entre abas do caderno (13/12/2026).
+const PageTurn = preload("res://scripts/ui/notebook_page_turn.gd")
+var _page_turn: Dictionary = {}
+## Capturas de QA desligam a virada para fotografar a página já pousada.
+var page_turn_enabled := true
+
+func _tab_order(mode: String) -> int:
+	if mode == "controls": mode = "settings"
+	for index in range(Notebook.TABS.size()):
+		if Notebook.TABS[index][0] == mode: return index
+	return 0
+
+# Carta das Margens em tela cheia (13/12/2026), aberta por M ou pelo caderno.
+const PortChart = preload("res://scripts/ui/port_chart.gd")
+var _chart_return := ""

@@ -3,6 +3,9 @@ const Story = preload("res://scripts/world/port_story.gd")
 const CloisterLayout = preload("res://scripts/world/cloister_layout.gd")
 const FarIslesLayout = preload("res://scripts/world/far_isles_layout.gd")
 const LifeCatalog = preload("res://scripts/world/port_life_catalog.gd")
+const Art = preload("res://scripts/world/port_art.gd")
+const HouseCatalog = preload("res://scripts/world/house_catalog.gd")
+const BirdCatalog = preload("res://scripts/world/bird_catalog.gd")
 
 # A arquitetura fica fora dos eixos de circulação. Tudo o que tem base pintada é
 # sólido (muros, braseiros e entulho também); só juncos e barcos são atravessáveis.
@@ -24,7 +27,7 @@ const PROPS := [
 	["warehouse", Vector2(20, -3.5), "8a8270"], ["warehouse", Vector2(25, -3.5), "787e70"],
 	["arch", Vector2(27, 1), "998b71"], ["torch", Vector2(24.9, 2), "a29b79"],
 	["pillar", Vector2(17, -4), "8c8f78"], ["torch", Vector2(23.4, -4), "a29b79"],
-	["warehouse", Vector2(30, -.25), "7f8374"], ["warehouse", Vector2(36, -.25), "8d826c"],
+	["warehouse", Vector2(30, -.25), "7f8374"],
 	["crate", Vector2(29.55, 3), "806343"],
 	["barrel", Vector2(36.8, 1), "806343"], ["crate", Vector2(37, 7), "806343"],
 	["torch", Vector2(34, -1), "a29b79"], ["pillar", Vector2(29, 7), "858675"],
@@ -80,6 +83,7 @@ static func populate(parent: Node2D) -> void:
 		parent.add_child(prop)
 		site["placed"].append_array(_ground_of(prop))
 	_populate_districts(parent, site)
+	_populate_land(parent, site)
 
 static func _make(kind: String, tile: Vector2, color: Color, variant: int = 0, mirror: bool = false) -> PortProp:
 	var prop := PortProp.new()
@@ -130,7 +134,7 @@ static func _ground_of(prop: PortProp) -> Array[PackedVector2Array]:
 
 ## Tall facades hang over the floor in front of their base, so they keep this
 ## much more room (in tiles) from a doorway than their footprint alone needs.
-const FACADE_MARGIN := {"warehouse": 1.0, "temple": 1.0, "lighthouse": 1.0, "stall": .5}
+const FACADE_MARGIN := {"warehouse": 1.0, "temple": 1.0, "lighthouse": 1.0, "stall": .5, "grand_temple": 1.0, "grand_warehouse": 1.0, "kit_tenda": .5, "kit_forno": .5}
 
 static func _fits(ground: Array[PackedVector2Array], site: Dictionary, margin: float = 0.0) -> bool:
 	var doorways: Array[Rect2] = []
@@ -186,8 +190,17 @@ static func _populate_districts(parent: Node2D, site: Dictionary) -> void:
 	# Landmarks first, then the larger pieces, then the dressing that fills the gaps.
 	var sideways := [Vector2.ZERO, Vector2(-2.5, 0), Vector2(2.5, 0), Vector2(-5, 0), Vector2(5, 0)]
 	var nudges := [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0)]
-	_district_prop(parent, site, "lighthouse", Vector2(85, 24), Color("747366").lightened(.15))
-	_district_prop(parent, site, "temple", Vector2(5, -34.5), Color("5a625d").lightened(.15))
+	_district_prop(parent, site, "lighthouse", Vector2(85, 24), Color("747366").lightened(.15), 0, [Vector2.ZERO, Vector2(-1, -1), Vector2(-2, -1), Vector2(-1, -2), Vector2(-2, -2), Vector2(-3, -2), Vector2(-2, -3), Vector2(-3, -3)])
+	# Monumentos 3D+2D da ampliação (tools/blender/monumentos_3d2d/): um marco grande
+	# por distrito escolhido. Sem o manifesto, cada um volta à peça v7 equivalente.
+	_district_prop(parent, site, "grand_temple", Vector2(6.8, -32.4), Color("5a625d").lightened(.15), 0, [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1)])
+	# No canto sudoeste do Armazém: a rota principal (y=1 e depois x=35/32) e as
+	# paradas do estivador ficam livres.
+	_district_prop(parent, site, "grand_warehouse", Vector2(30.6, 8.6), Color("8d826c"), 0, [Vector2.ZERO, Vector2(-.2, -.2), Vector2(.2, -.4), Vector2(0, -.6)])
+	_district_prop(parent, site, "grand_arch", Vector2(42.5, 3.2), Color("84775c"), 0, [Vector2.ZERO, Vector2(1, 0), Vector2(2, 0), Vector2(1, .5)], true)
+	# Fora do circuito da aguadeira (18.6,-12.4 → 26.6,-10.4 → 24.4,-16.4).
+	_district_prop(parent, site, "grand_obelisk", Vector2(30.5, -17.5), Color("766c58"), 0, [Vector2.ZERO, Vector2(1, 0), Vector2(0, 1), Vector2(1, 1), Vector2(-1, 0)])
+	_district_prop(parent, site, "grand_obelisk", Vector2(65, 18.5), Color("8b8168"), 0, [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1)])
 	_district_prop(parent, site, "stairs", Vector2(25, -34), Color("707367").lightened(.15))
 	for room in PortLayout.ROOMS.slice(13):
 		if not room.get("generated", true):
@@ -221,6 +234,7 @@ static func _populate_districts(parent: Node2D, site: Dictionary) -> void:
 		if room["id"] in ["pilgrim", "caravan", "salt_road"]:
 			_district_prop(parent, site, "palm", origin + Vector2(1, 7), Color("647b60"))
 	_populate_identity(parent, site)
+	_populate_character(parent, site)
 
 
 ## Identidade de cada lugar (docs/MUNDO_PROPOSTA_2026-10-30.md, Gustavo 30/10/2026):
@@ -261,7 +275,7 @@ const IDENTITY := {
 		["torch", Vector2(59.0, 29.4), "a29b79"], ["torch", Vector2(70.4, 29.4), "a29b79"]],
 	# Cais do Cobre: carga empilhada e cabeços para os navios.
 	"copper_dock": [["crate", Vector2(51.6, 33.6), "806343"], ["barrel", Vector2(52.8, 34.2), "806343"], ["crate", Vector2(53.2, 37.6), "806343"],
-		["bollard", Vector2(42.6, 42.4), "797b65"], ["bollard", Vector2(51.6, 42.4), "797b65"]],
+		["bollard", Vector2(42.6, 42.25), "797b65"], ["bollard", Vector2(51.6, 42.25), "797b65"]],
 	# Limiar das Catacumbas: colunas e entulho longe da subida do Eco.
 	"a02": [["pillar", Vector2(-24.4, 26.4), "74837c"], ["rubble", Vector2(-23.6, 29.4), "5e6d69"], ["torch", Vector2(-20.4, 29.6), "a29b79"],
 		["statue", Vector2(-16.6, 29.4), "71847c"], ["wall", Vector2(-24.6, 23.6), "5c6d6b", true]],
@@ -280,7 +294,7 @@ const IDENTITY := {
 	"wreck": [["boat", Vector2(89.6, 71.8), "86775b"], ["crate", Vector2(83.0, 70.4), "806343"], ["barrel", Vector2(81.6, 68.6), "806343"],
 		["crate", Vector2(74.8, 66.6), "806343"], ["barrel", Vector2(88.2, 68.6), "806343"], ["torch", Vector2(73.2, 64.8), "a29b79"],
 		["palm", Vector2(79.0, 61.8), "556f5a"], ["palm", Vector2(85.2, 63.4), "556f5a"], ["palm", Vector2(76.2, 65.4), "556f5a"],
-		["bollard", Vector2(72.4, 65.6), "797b65"], ["stall", Vector2(80.6, 68.2), "b0a88e"], ["crate", Vector2(81.8, 66.2), "806343"]],
+		["bollard", Vector2(72.4, 65.8), "797b65"], ["stall", Vector2(80.6, 68.2), "b0a88e"], ["crate", Vector2(81.8, 66.2), "806343"]],
 }
 const IDENTITY_NUDGES := [Vector2.ZERO, Vector2(.4, 0), Vector2(-.4, 0), Vector2(0, .4), Vector2(0, -.4)]
 
@@ -299,3 +313,284 @@ static func _populate_identity(parent: Node2D, site: Dictionary) -> void:
 		for entry: Array in IDENTITY[room_id]:
 			var mirror: bool = entry.size() > 3 and entry[3]
 			_district_prop(parent, guarded, entry[0], entry[1], Color(entry[2]), 0, IDENTITY_NUDGES, mirror)
+
+
+## Terra firme entre os distritos (PortLayout.land_tiles): casas, palmeiras, muros
+## caídos e entulho, só de enfeite, com a base toda em terra. Longe da calçada ficam
+## as casas; perto dela e da água, coisas baixas que não tapam o caminho.
+static func _populate_land(parent: Node2D, site: Dictionary) -> void:
+	var land := PortLayout.land_tiles()
+	var walls := PortLayout.wall_tiles()
+	var catalog: Dictionary = site["catalog"]
+	# Distância (em tiles) até o chão dos distritos e até a água.
+	var to_floor := {}
+	var to_water := {}
+	var queue: Array[Vector2i] = []
+	for tile: Vector2i in land:
+		for step in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			if catalog.has(tile + step):
+				to_floor[tile] = 1
+				queue.append(tile)
+				break
+	var head := 0
+	while head < queue.size():
+		var tile := queue[head]
+		head += 1
+		for step in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			var next: Vector2i = tile + step
+			if land.has(next) and not to_floor.has(next):
+				to_floor[next] = int(to_floor[tile]) + 1
+				queue.append(next)
+	for tile: Vector2i in land:
+		for step in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			if not land.has(tile + step) and not catalog.has(tile + step):
+				to_water[tile] = true
+	var tiles: Array = land.keys()
+	tiles.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return [a.y, a.x] < [b.y, b.x])
+	var placed: Array[PackedVector2Array] = []
+	for tile: Vector2i in tiles:
+		var roll := posmod(tile.x * 92821 + tile.y * 68917, 97)
+		var near_floor := int(to_floor.get(tile, 99))
+		var kind := ""
+		var color := Color("8f7c5c")
+		if near_floor <= 1 or walls.has(tile):
+			# Muro baixo em volta do distrito (PortLayout.walls): nada em cima dele.
+			continue
+		elif to_water.has(tile):
+			if roll < 14: kind = "palm" if roll < 9 else "rubble"
+			elif roll < 19 and Art.has_big("kit_papiro_moita"): kind = "kit_papiro_moita"
+			elif roll < 21 and Art.has_big("kit_shaduf"): kind = "kit_shaduf"
+		elif near_floor >= 3:
+			if roll < 16: kind = "warehouse"
+			elif roll < 24: kind = "palm"
+			elif roll < 28: kind = "wall"
+			elif roll < 31: kind = "rubble"
+			elif roll < 33 and Art.has_big("kit_cabeca_soterrada"): kind = "kit_cabeca_soterrada"
+			elif roll < 35 and Art.has_big("kit_poco"): kind = "kit_poco"
+			elif roll < 37 and Art.has_big("kit_carroca"): kind = "kit_carroca"
+		else:
+			if roll < 10: kind = "palm"
+			elif roll < 15: kind = "wall"
+			elif roll < 19: kind = "rubble"
+		if kind == "":
+			continue
+		if kind == "warehouse": color = [Color("8d826c"), Color("7f7464"), Color("968670")][roll % 3]
+		elif kind == "palm": color = Color("6f7a52")
+		var at := Vector2(tile) + Vector2(posmod(roll * 7, 5) - 2, posmod(roll * 3, 5) - 2) * .08
+		var prop := _make(kind, at, color, roll % 2, roll % 4 == 0)
+		var ground := _ground_of(prop)
+		var fits := not ground.is_empty()
+		for polygon in ground:
+			for point in polygon:
+				var under := Vector2i(PortLayout.unproject(point).round())
+				if not land.has(under) or walls.has(under):
+					fits = false
+					break
+			for other in placed:
+				if not Geometry2D.intersect_polygons(polygon, other).is_empty():
+					fits = false
+					break
+			if not fits: break
+		if not fits:
+			prop.free()
+			continue
+		# Enfeite da terra: ninguém anda nela, então não precisa de colisão própria.
+		prop.solid = false
+		parent.add_child(prop)
+		placed.append_array(ground)
+
+
+## Caráter de cada lugar (pedido do Kauã, 14/12/2026): peças 3D+2D do kit de
+## distrito (tools/blender/monumentos_3d2d/kit.py) que dizem o que se fazia ali.
+## Ficam numa faixa junto às bordas de cada sala, com o meio livre para andar;
+## cada uma passa pelo mesmo teste do gerador. Sem a arte instalada, nada muda.
+const CHARACTER := {
+	"hub": ["oferenda", "estela", "papiro_moita", "oferenda"],
+	"p1": ["rede", "cestos", "corda", "anforas"],
+	"market": ["tapete", "cestos", "anforas", "sacos", "tapete", "carroca"],
+	"p2": ["sacos", "anforas", "carroca", "lenha", "sacos"],
+	"p3": ["estela", "oferenda", "esfinge", "estela"],
+	"secret": ["estante", "mesa_escriba", "estante"],
+	"lower_dock": ["rede", "corda", "cestos", "anforas"],
+	"garden": ["papiro_moita", "shaduf", "papiro_moita", "poco"],
+	"p4": ["armas", "lenha", "sacos"],
+	"b1": ["armas", "lenha", "anforas", "armas"],
+	"a02": ["sarcofago", "estela"],
+	"pilgrim": ["oferenda", "estela", "poco", "tapete", "estela"],
+	"bellcourt": ["esfinge", "estela", "oferenda", "esfinge"],
+	"archive": ["estante", "sarcofago", "mesa_escriba", "estante", "estela"],
+	"scriptorium": ["mesa_escriba", "estante", "mesa_escriba", "estela"],
+	"caravan": ["tenda", "carroca", "sacos", "anforas", "poco", "tenda"],
+	"kilns": ["forno", "bigorna", "lenha", "forno", "anforas"],
+	"salt_road": ["sal_monte", "sacos", "carroca", "sal_monte", "tenda"],
+	"beacon": ["lenha", "anforas", "armas", "lenha"],
+	"oracle": ["esfera", "estela", "mesa_escriba", "esfera"],
+	"reservoir": ["shaduf", "papiro_moita", "poco", "papiro_moita"],
+	"copper_dock": ["anforas", "corda", "rede", "sacos", "carroca"],
+	"cistern": ["papiro_moita", "poco", "anforas"],
+	"sluice": ["shaduf", "corda", "papiro_moita"],
+	"buried": ["cabeca_soterrada", "sarcofago", "estela"],
+	"echo_gallery": ["sarcofago", "estela"],
+	"cloister": ["oferenda", "mesa_escriba", "papiro_moita"],
+	"isle": ["papiro_moita", "oferenda", "estela", "cabeca_soterrada"],
+	"ibis": ["papiro_moita", "estela", "cabeca_soterrada"],
+	"wreck": ["rede", "anforas", "corda", "cestos"],
+}
+## Baixas o bastante para pisar por cima: não viram obstáculo.
+const CHARACTER_FLAT := ["tapete", "papiro_moita", "sal_monte"]
+const CHARACTER_STEP := 1.8
+## Peças de destaque não se repetem muito numa mesma sala.
+const CHARACTER_MAX := {"esfinge": 2, "forno": 3, "tenda": 3, "shaduf": 2, "poco": 1, "cabeca_soterrada": 2,
+	"esfera": 2, "carroca": 2, "sarcofago": 4, "estante": 6, "armas": 4, "tapete": 4, "sal_monte": 5, "oferenda": 3, "mesa_escriba": 4,
+	"estela": 5, "lenha": 5, "sacos": 6, "anforas": 6, "papiro_moita": 8, "corda": 5, "cestos": 5, "rede": 4, "bigorna": 3}
+
+static func _populate_character(parent: Node2D, site: Dictionary) -> void:
+	if not Art.has_big("kit_anforas"):
+		return
+	var guarded := site.duplicate()
+	var spawns: Array[Vector2] = []
+	spawns.append_array(site["spawns"])
+	for folk in LifeCatalog.TOWNSFOLK:
+		for stop in folk.get("route", []):
+			spawns.append(stop[0])
+	# Poleiros no chão (garças, íbis) ficam em piso livre.
+	for perch in BirdCatalog.PERCHES:
+		if float(perch.get("alt", 0.0)) == 0.0 and not perch.has("prop"): spawns.append(perch["tile"])
+	guarded["spawns"] = spawns
+	guarded["lanes"] = _lanes()
+	for room in PortLayout.ROOMS:
+		var theme: Array = CHARACTER.get(room["id"], [])
+		if theme.is_empty():
+			continue
+		var rect: Rect2i = room["rect"]
+		var area := Rect2(rect)
+		var budget := clampi(int(area.get_area() / 5.0), 3, 30)
+		var count := 0
+		var used := {}
+		# Ilhas no meio das salas grandes: um grupo de três peças em cada quarto,
+		# deixando livres as duas ruas em cruz pelo centro.
+		if rect.size.x >= 11 and rect.size.y >= 10:
+			for quarter in [Vector2(.27, .3), Vector2(.73, .3), Vector2(.27, .72), Vector2(.73, .72)]:
+				var at: Vector2 = area.position + area.size * quarter
+				var seed: int = posmod(hash(Vector2i(at.round())), theme.size())
+				for member in [Vector2.ZERO, Vector2(.9, .2), Vector2(-.3, .9)]:
+					var name: String = theme[(seed + int(member.x * 3 + member.y * 5)) % theme.size()]
+					if int(used.get(name, 0)) >= int(CHARACTER_MAX.get(name, 99)): continue
+					var before: int = guarded["placed"].size()
+					_character_prop(parent, guarded, "kit_" + name, at + member, seed % 2 == 0, name in CHARACTER_FLAT)
+					if guarded["placed"].size() > before:
+						count += 1
+						used[name] = int(used.get(name, 0)) + 1
+		var y := area.position.y + 1.0
+		while y < area.end.y - 1.0 and count < budget:
+			var x := area.position.x + 1.0
+			while x < area.end.x - 1.0 and count < budget:
+				var edge := minf(minf(x - area.position.x, area.end.x - x), minf(y - area.position.y, area.end.y - y))
+				var roll := posmod(int(x * 31.0 + y * 57.0) + rect.position.x * 7, 11)
+				# Faixa da borda; o meio só recebe o que se pisa (tapetes, moitas).
+				var pick := posmod(hash(Vector2i(roundi(x * 10.0), roundi(y * 10.0))) + count * 7, theme.size())
+				var name: String = theme[pick]
+				for tries in theme.size():
+					if int(used.get(name, 0)) < int(CHARACTER_MAX.get(name, 99)): break
+					pick = (pick + 1) % theme.size()
+					name = theme[pick]
+				var central := name in CHARACTER_FLAT
+				if (edge <= 3.2 or central) and roll < 9 and int(used.get(name, 0)) < int(CHARACTER_MAX.get(name, 99)):
+					var jitter := Vector2(posmod(roll * 5, 7) - 3, posmod(roll * 3, 7) - 3) * .12
+					var before: int = guarded["placed"].size()
+					_character_prop(parent, guarded, "kit_" + name, Vector2(x, y) + jitter, roll % 2 == 1, central)
+					if guarded["placed"].size() > before:
+						count += 1
+						used[name] = int(used.get(name, 0)) + 1
+				x += CHARACTER_STEP
+			y += CHARACTER_STEP
+	site["placed"] = guarded["placed"]
+
+static func _character_prop(parent: Node2D, site: Dictionary, kind: String, tile: Vector2, mirror: bool, flat: bool) -> void:
+	for shift: Vector2 in IDENTITY_NUDGES:
+		var at := tile + shift
+		if site["spots"].any(func(spot: Vector2) -> bool: return at.distance_to(spot) < 1.6):
+			continue
+		if site["spawns"].any(func(spawn: Vector2) -> bool: return at.distance_to(spawn) < 1.2):
+			continue
+		var prop := _make(kind, at, Color.WHITE, 0, mirror)
+		var ground := _ground_of(prop)
+		if not flat and _on_lane(ground, site.get("lanes", [])):
+			prop.free()
+			continue
+		# Entre uma peça sólida e outra sempre cabe Senu (12 px de largura).
+		if not flat and _crowds(ground, site["placed"]):
+			prop.free()
+			continue
+		if not _fits(ground, site, FACADE_MARGIN.get(kind, 0.0) + 1.0) or not _edges_on_floor(ground, site["catalog"]):
+			prop.free()
+			continue
+		if flat:
+			prop.solid = false
+		parent.add_child(prop)
+		site["placed"].append_array(ground)
+		return
+
+
+## Caminhos que precisam ficar livres das peças de ofício: a rota principal e o
+## trajeto de cada morador entre as suas paradas (em tiles de projeto).
+static func _lanes() -> Array:
+	var lanes := []
+	var route: Array = PortLayout.MAIN_ROUTE_WAYPOINTS
+	for index in range(route.size() - 1): lanes.append([route[index], route[index + 1]])
+	for folk in LifeCatalog.TOWNSFOLK:
+		var stops: Array = folk.get("route", [])
+		for index in range(stops.size()):
+			lanes.append([stops[index][0], stops[(index + 1) % stops.size()][0]])
+	# De cada passagem até o meio de cada sala que ela toca: as travessias
+	# continuam abertas mesmo com as ilhas de peças nos quartos.
+	for connector in PortLayout.CONNECTORS:
+		var gap := Rect2(connector["rect"])
+		var mouth := gap.get_center() - Vector2(.5, .5)
+		for room in PortLayout.ROOMS:
+			var area := Rect2(room["rect"]).grow(1.0)
+			if area.intersects(gap):
+				var centre := Rect2(room["rect"]).get_center() - Vector2(.5, .5)
+				lanes.append([mouth, centre])
+		# A porta de cada casa e o ponto onde Senu sai dela.
+	for id in HouseCatalog.HOUSES:
+		var house: Dictionary = HouseCatalog.HOUSES[id]
+		var door := Vector2(house["door"])
+		var outside := Vector2(house["outside"])
+		lanes.append([door + (door - outside).normalized() * .5, outside + (outside - door).normalized() * 1.0])
+	return lanes
+
+const LANE_HALF_WIDTH := 1.1
+
+static func _on_lane(ground: Array[PackedVector2Array], lanes: Array) -> bool:
+	for polygon in ground:
+		var points: Array[Vector2] = []
+		var centre := Vector2.ZERO
+		for point in polygon:
+			var tile := PortLayout.unproject(point)
+			points.append(tile)
+			centre += tile / polygon.size()
+		points.append(centre)
+		for lane in lanes:
+			for tile in points:
+				if tile.distance_to(Geometry2D.get_closest_point_to_segment(tile, lane[0], lane[1])) < LANE_HALF_WIDTH:
+					return true
+	return false
+
+
+## Cada canto e o meio de cada aresta da base sobre um tile de chão (as bases
+## redondas do kit escapam do teste por amostras do gerador).
+static func _edges_on_floor(ground: Array[PackedVector2Array], catalog: Dictionary) -> bool:
+	for polygon in ground:
+		for index in polygon.size():
+			for point in [polygon[index], polygon[index].lerp(polygon[(index + 1) % polygon.size()], .5)]:
+				if not catalog.has(Vector2i(PortLayout.unproject(point).round())): return false
+	return true
+
+
+static func _crowds(ground: Array[PackedVector2Array], placed: Array) -> bool:
+	for polygon in ground:
+		for grown in Geometry2D.offset_polygon(polygon, 9.0):
+			for other: PackedVector2Array in placed:
+				if not Geometry2D.intersect_polygons(grown, other).is_empty(): return true
+	return false

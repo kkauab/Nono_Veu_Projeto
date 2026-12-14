@@ -26,7 +26,7 @@ var _ground_shade: Array[PackedVector2Array] = []
 ## Facades wider than an actor are cut into columns, each sorted at the floor line
 ## of its own art: Senu beside a warehouse wall or under an arch is no longer drawn
 ## behind the whole building.
-const SLICED := ["warehouse", "temple", "arch", "stall", "lighthouse", "wall", "stairs"]
+const SLICED := ["warehouse", "temple", "arch", "stall", "lighthouse", "wall", "stairs", "grand_temple", "grand_warehouse", "grand_arch", "grand_obelisk", "kit_tenda", "kit_forno", "kit_shaduf", "kit_esfinge", "kit_cabeca_soterrada", "kit_estante"]
 ## Reeds sway over the water's edge and boats float: neither has a footprint.
 const PASSABLE := ["reeds", "boat"]
 const SLICE_WIDTH := 4
@@ -51,8 +51,10 @@ class GroundShadow extends Node2D:
 
 func foundation_polygons() -> Array[PackedVector2Array]:
 	# Ground-plane silhouettes follow the painted bases, not the tall facade.
-	var result: Array[PackedVector2Array] = []
-	if kind == "warehouse":
+	var result: Array[PackedVector2Array] = Art.big_foundations(kind)
+	if not result.is_empty():
+		pass
+	elif kind == "warehouse":
 		# The painted crates in front of the tower belong to the solid base.
 		result.append(PackedVector2Array([Vector2(-48, -23), Vector2(-8, -3), Vector2(20, 0), Vector2(50, -12), Vector2(49, -24), Vector2(7, -45)]))
 	elif kind == "stall":
@@ -103,7 +105,7 @@ func _ready() -> void:
 	_foundations = foundation_polygons()
 	for polygon in _foundations:
 		_ground_shade.append_array(Geometry2D.offset_polygon(polygon, 2.0))
-	if (solid or kind == "arch") and not _foundations.is_empty():
+	if (solid or kind in ["arch", "grand_arch"]) and not _foundations.is_empty():
 		_blocks = true
 		var body := StaticBody2D.new()
 		body.collision_layer = 1
@@ -154,8 +156,8 @@ func _slice_art() -> void:
 			end += 1
 		var slice := ArtColumns.new()
 		slice.prop = self
-		slice.from = column - 96
-		slice.to = end - 96
+		slice.from = column - Art.pivot_x(kind)
+		slice.to = end - Art.pivot_x(kind)
 		slice.lowest = lowest
 		# Whole pixels keep the columns of one facade seamless.
 		slice.position = Vector2(-slice.to if mirror else slice.from, roundf(front))
@@ -170,7 +172,9 @@ func _same_slice(first: int, column: int) -> bool:
 		return false
 	var first_overhangs := _ground_line[first] != _art_bottom[first]
 	var overhangs := _ground_line[column] != _art_bottom[column]
-	return overhangs == first_overhangs and absf(_art_bottom[column] - _art_bottom[first]) <= 6
+	# Nas bases redondas (forno, monumentos 3D+2D) a frente desce depressa: fatias
+	# estreitas onde a linha do chão muda mais de 2 px.
+	return overhangs == first_overhangs and absf(_art_bottom[column] - _art_bottom[first]) <= 6 and absf(_ground_line[column] - _ground_line[first]) <= 2.5
 
 func draw_columns(canvas: CanvasItem, from: int, to: int) -> void:
 	canvas.draw_set_transform(-canvas.position, 0, Vector2(-1 if mirror else 1, 1))
@@ -186,7 +190,7 @@ func _hides(offset: Vector2) -> bool:
 	if _ground_line.is_empty():
 		return offset.y < 5 and offset.y > -_height and absf(offset.x) < _width
 	# A sliced facade fades only where its art is really drawn over Senu.
-	var column := int(roundf(-offset.x if mirror else offset.x)) + 96
+	var column := int(roundf(-offset.x if mirror else offset.x)) + Art.pivot_x(kind)
 	if column < 0 or column >= _ground_line.size() or is_nan(_ground_line[column]):
 		return false
 	return offset.y < _ground_line[column] and offset.y - ACTOR_HEIGHT < _art_bottom[column] and offset.y > -_height

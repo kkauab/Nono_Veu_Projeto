@@ -298,7 +298,11 @@ func _physics_process(_delta: float) -> void:
 		use_balm()
 
 func activate(item: PortInteractable) -> bool:
-	if not is_instance_valid(item) or not item.active or player.position.distance_to(item.position) > 44:
+	# A porta das casas é alcançada do ponto de saída, que no Porto 1,5× fica mais longe.
+	if not is_instance_valid(item):
+		return false
+	var reach := 44.0 * (Layout.WORLD_SCALE if item.kind == "door" else 1.0)
+	if not item.active or player.position.distance_to(item.position) > reach:
 		return false
 	if gatekeeper_encounter!=null and gatekeeper_encounter.activate(item):return true
 	match item.kind:

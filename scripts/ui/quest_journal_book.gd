@@ -147,7 +147,7 @@ func _build_row(list: VBoxContainer, entry: Dictionary) -> void:
 	var id: String = entry["id"]
 	var row := Button.new()
 	row.name = "Quest_" + id
-	row.custom_minimum_size = Vector2(0, 76) * _ui_scale
+	row.custom_minimum_size = Vector2(0, 60) * _ui_scale
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	row.tooltip_text = str(entry["name"])
@@ -211,7 +211,8 @@ func select_quest(id: String) -> void:
 		var row: Button = rows[key]
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color(.52, .39, .20, .17) if key == id else Color(0, 0, 0, 0)
-		style.border_color = Color("6c5739") if key == id else Color(.37, .30, .20, .14)
+		# Fita de lacre na margem marca a missão aberta, como no resto do caderno.
+		style.border_color = Color("6f3322") if key == id else Color(.37, .30, .20, .14)
 		style.border_width_left = 3 if key == id else 0
 		style.border_width_bottom = 1
 		row.add_theme_stylebox_override("normal", style)
@@ -239,7 +240,7 @@ func select_quest(id: String) -> void:
 	var body := VBoxContainer.new()
 	body.name = "QuestBody"
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", roundi(12 * _ui_scale))
+	body.add_theme_constant_override("separation", roundi(9 * _ui_scale))
 	detail_scroll.add_child(body)
 	_flow_label(body, entry["name"], 23, INK).name = "QuestTitle"
 	_flow_label(body, str(entry["giver"]).to_upper(), 12, FADED).name = "QuestGiver"

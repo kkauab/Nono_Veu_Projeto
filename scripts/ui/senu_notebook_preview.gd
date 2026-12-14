@@ -2,8 +2,20 @@ extends Node2D
 ## Read-only visual actor. Uses the exact runtime sprite renderer and equipped
 ## weapon, but has no physics body, player group, damage or gameplay callbacks.
 const View = preload("res://scripts/actors/senu_supplied_view.gd")
+## Senu 3D+2D (o mesmo da campanha) quando a chave está ligada; o sprite antigo fica como reserva.
+const View3D = preload("res://scripts/actors/senu_3d2d_view.gd")
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
 var source: SenuPlayer
 var _view := View.new()
+var _view_3d := View3D.new()
+# Campos que o leitor 3D+2D consulta no ator; a prévia não tem combate real.
+var gesture := ""
+var gesture_length := 1.0
+var gesture_time := 0.0
+var _hit_delay := -1.0
+var _second_hit_delay := -1.0
+var _seal_cast_visual := 0.0
+var _combo_step := 1
 var _time := 0.0
 var _tick := 0.0
 var facing := Vector2(.7, 1).normalized()
@@ -31,6 +43,13 @@ var invulnerability_timer := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+func uses_3d2d() -> bool:
+	return Arte3D2D.on("senu") and View3D.available()
+
+## O 3D+2D tem 44 px de altura; o antigo é mais alto no quadro. Escala inteira na janela de 1280.
+func preferred_scale() -> float:
+	return 3.0 if uses_3d2d() else 4.5
 
 func equipped_weapon() -> Resource:
 	return source.equipped_weapon()
@@ -61,6 +80,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if not is_instance_valid(source): return
+	if uses_3d2d() and _draw_3d2d(): return
 	var frame := _view.sample(self)
 	if frame.is_empty(): return
 	# Same runtime body and equipment layers, without painting the world's
@@ -70,3 +90,14 @@ func _draw() -> void:
 	var motion: Dictionary = frame["motion"]
 	View.PixelMotion.draw_frame(self, frame["texture"], frame["offset"], frame["size"], frame["region"], frame["tint"], motion["upper_offset"], motion["middle_offset"])
 	if frame.get("modular_equipment", false) and not behind: _view._draw_equipment(self, frame)
+
+
+## Só o corpo: sem sombra de contato no papel e sem efeitos de corte, que nasceriam fora do caderno.
+func _draw_3d2d() -> bool:
+	var info := _view_3d.sample(self)
+	if str(info["sheet"]).is_empty(): return false
+	var sheet = View3D.sheet(info["sheet"])
+	var cel: Array = sheet.cel(info["clip"], info["direction"], sheet.frame_index(info["clip"], info["time"]))
+	var region: Rect2 = cel[0]
+	draw_texture_rect_region(sheet.atlas, Rect2(cel[1], region.size), region)
+	return true

@@ -227,6 +227,17 @@ func walk_to(tile: Vector2) -> bool:
 		if not arrived:
 			print("WORLD_V6_ROUTE_BLOCKED target=", goal, " actual=", world.player.position, " tile=", PortLayout.unproject(world.player.position))
 			return false
+	# No Porto 1,5× a célula livre mais próxima fica mais longe do alvo: o último
+	# trecho vai direto até ele.
+	for step in range(90):
+		world.hud.show_overlay("")
+		var offset: Vector2 = PortLayout.iso(tile) - world.player.position
+		if offset.length() < 5: break
+		for action in ["move_left", "move_right", "move_up", "move_down"]: Input.action_release(action)
+		if absf(offset.x) > 2: Input.action_press("move_right" if offset.x > 0 else "move_left")
+		if absf(offset.y) > 2: Input.action_press("move_down" if offset.y > 0 else "move_up")
+		physical_steps += 1
+		await physics_frame
 	for action in ["move_left", "move_right", "move_up", "move_down"]: Input.action_release(action)
 	await physics_frame
 	return world.player.position.distance_to(PortLayout.iso(tile)) < 35
