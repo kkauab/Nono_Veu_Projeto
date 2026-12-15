@@ -1,0 +1,10 @@
+{
+  "directions/down.pxo": "e19f65bf658109cd7b32711c03f39b4dd28927e4f5843ae432696c2c1c5529d9",
+  "directions/down_right.pxo": "43924da83fcf1b66a52749c6a03097cdf85d55c97b6d361c19d0df7aad8b7a7e",
+  "directions/right.pxo": "7ad93fbe4b5da167731d2d168f5098dfb79e9f01753cd2ca8b11678ebe940bb8",
+  "directions/up_right.pxo": "715b902a3eba8abc1813605bbac46d1d6c5989b40d138d005bd1b2eb7bf86483",
+  "directions/up.pxo": "bdf14520d192b151ff0311ac70f1d6f1a11b6707c014b1d4e147d9875f1ef60f",
+  "directions/up_left.pxo": "dbfadf63e5394ff402664033658beb1011e6ba22b4f94df39e5b40b438838d33",
+  "directions/left.pxo": "aba8887d31f6f78d95291e56ca32d007778fe718ef85f8a5aff7af4522577385",
+  "directions/down_left.pxo": "e21f4d9fd14315bd7a5c5ef08533a97f5f23f2f86d85ae33b4d97e9f40c7744c"
+}

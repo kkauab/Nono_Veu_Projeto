@@ -73,7 +73,7 @@ func _ready() -> void:
 	player.position = Layout.iso(checkpoints[store.data["checkpoint"]])
 	actors.add_child(player)
 	_apply_upgrades(true)
-	player.weapon_unlocked[1] = DemoSaveStore.WEAPONS[1] in store.data["weapons"]
+	player.configure_weapons(store.data)
 	player.equip_weapon(DemoSaveStore.WEAPONS.find(store.data["equipped"]))
 	player.stats_changed.connect(_stats_changed)
 	player.died.connect(_on_player_died)
@@ -291,12 +291,18 @@ func _physics_process(_delta: float) -> void:
 	if nearest != null:
 		nearest.highlighted = true
 	if Input.is_action_just_pressed("interact") and nearest != null:
-		activate(nearest)
+		var kind := nearest.kind
+		if activate(nearest):
+			_senu_gesture(kind)
 	if Input.is_action_just_pressed("use_item"):
 		use_balm()
 
 func activate(item: PortInteractable) -> bool:
-	if not is_instance_valid(item) or not item.active or player.position.distance_to(item.position) > 44:
+	# A porta das casas é alcançada do ponto de saída, que no Porto 1,5× fica mais longe.
+	if not is_instance_valid(item):
+		return false
+	var reach := 44.0 * (Layout.WORLD_SCALE if item.kind == "door" else 1.0)
+	if not item.active or player.position.distance_to(item.position) > reach:
 		return false
 	if gatekeeper_encounter!=null and gatekeeper_encounter.activate(item):return true
 	match item.kind:
@@ -363,6 +369,18 @@ func activate(item: PortInteractable) -> bool:
 		"gate":
 			hud.toast("O selo se desfez. Siga até as Catacumbas." if store.data["flags"]["boss"] else "O Porteiro Sem Nome sustenta este selo.")
 	return true
+
+## Gesto do Senu 3D+2D depois de uma interação aceita (só desenho; player.gd ignora com --senu-antigo).
+const GESTURE_PICK := ["nous", "daggers", "house_chest", "quest_object", "iri_relic", "isle_net"]
+func _senu_gesture(kind: String) -> void:
+	if kind == "shrine":
+		player.play_gesture("meditar", 1.6)
+	elif kind in GESTURE_PICK:
+		player.play_gesture("pegar", .62)
+	elif kind in ["townsfolk", "vendor", "npc", "isle_npc", "shopkeeper", "questgiver", "door", "boat_moor"]:
+		return
+	else:
+		player.play_gesture("interagir", .55)
 
 func _rest_at_shrine(item: PortInteractable) -> bool:
 	if _enemy_renewal_pending:
@@ -664,8 +682,11 @@ func start_journey() -> void:
 		return
 	_resume_journey()
 
-func _resume_journey() -> void:
+func _resume_journey(after_arrival := false) -> void:
 	hud.show_overlay("")
+	if after_arrival:
+		hud.toast("O caminho dos armazéns segue a leste, depois do mercado. [E] interagir · [Esc] ajuda", Color("d8c9a8"), 6)
+		return
 	hud.toast("Senu desperta à margem da Inversão. [E] interagir · [Esc] ajuda", Color("d8c9a8"), 5)
 
 func _play_opening() -> void:
@@ -691,6 +712,8 @@ func _play_opening() -> void:
 	_opening_player = Opening.new()
 	_opening_player.connect("finished", _opening_finished)
 	_opening_layer.add_child(_opening_player)
+	# The arrival is staged on the Cais dos Esquecidos itself; Senu is handed over there.
+	if _opening_player.has_method("attach_world"): _opening_player.call("attach_world", self)
 	get_tree().paused = true
 	_opening_player.call("begin")
 
@@ -702,12 +725,14 @@ func _opening_finished() -> void:
 	_opening_layer = null
 	world_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	world_container.show()
+	var follow := player.get_node_or_null("IsometricCamera") as Camera2D
+	if follow != null: follow.reset_smoothing()
 	player.controls_enabled = true
 	hud.show()
 	hud.set_process_unhandled_input(true)
 	store.data["flags"]["opening_seen"] = true
 	_save()
-	_resume_journey()
+	_resume_journey(true)
 
 func begin_new_journey() -> void:
 	if not store.archive_progress():

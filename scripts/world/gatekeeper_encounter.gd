@@ -199,6 +199,8 @@ func _on_player_died() -> void:
 func award_victory() -> void:
 	game.store.collect("gatekeeper_reward",2)
 	game.store.collect("gatekeeper_key_spear",0)
+	preload("res://scripts/data/weapon_catalog.gd").normalize_owned(game.store.data)
+	game.player.configure_weapons(game.store.data)
 	_unlock_gate()
 	for item in get_tree().get_nodes_in_group("interactables"):
 		if item.item_id=="gatekeeper_remains":

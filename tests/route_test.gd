@@ -77,9 +77,11 @@ func _run() -> void:
 	if not await walk_tiles([Vector2(36, 28), Vector2(30, 28), Vector2(30, 29), Vector2(30, 31), Vector2(30, 33), Vector2(30, 31), Vector2(30, 29), Vector2(35, 28), Vector2(35, 20), last_route_tile], "Desvio do embarcadouro"):
 		await finish()
 		return
-	if not await follow_main(markers["alavanca_aqueduct"], 43):
+	if not await follow_main(markers["alavanca_aqueduct"], 43 * PortLayout.WORLD_SCALE):
 		await finish()
 		return
+	# No Porto 1,5× o último ponto da rota fica mais longe da alavanca: chega até ela.
+	await walk_to(markers["alavanca_aqueduct"])
 	check(world.activate(find_item("alavanca_aqueduct")), "Jardim abre o segundo atalho pelo lado distante")
 	await physics_frame
 	check(world.aqueduct_gate.opened and world.aqueduct_gate.get_node("Barrier").disabled, "Segundo atalho remove colisão física")
@@ -136,7 +138,7 @@ func _run() -> void:
 		return
 	await drive_to(PortLayout.iso(Vector2(-3, -.5)), 100)
 	check(PortLayout.unproject(world.player.position).x < -5.2, "Grade do Eco fechada segura Senu do lado da galeria")
-	if not await walk_tiles([Vector2(-9, -1)], "Retorno à alavanca do Eco"):
+	if not await walk_tiles([Vector2(-8.7, -1)], "Retorno à alavanca do Eco"):
 		await finish()
 		return
 	check(world.activate(echo_lever) and world.echo_gate.opened and world.store.data["flags"]["echo"], "Alavanca ergue a grade pelo lado das Catacumbas")
@@ -197,7 +199,7 @@ func find_item(id: String) -> PortInteractable:
 	return null
 
 func walk_to(tile: Vector2) -> bool:
-	var arrived := await drive_to(PortLayout.iso(tile), 480)
+	var arrived := await drive_to(PortLayout.iso(tile), int(720 * PortLayout.WORLD_SCALE))
 	if not arrived:
 		print("ROUTE_BLOCKED target=%s actual_tile=%s" % [tile, PortLayout.unproject(world.player.position)])
 	return arrived
@@ -215,7 +217,9 @@ func drive_to(target: Vector2, frames: int) -> bool:
 			Input.action_release(action)
 		if absf(delta.x) > 3:
 			Input.action_press("move_right" if delta.x > 0 else "move_left")
-		if absf(delta.y) > 3:
+		# Ruas isométricas sobem 1 px a cada 2: a tecla vertical vai em quadros
+		# alternados, senão Senu corta a 45° e, no Porto 1,5×, encosta nas paredes.
+		if absf(delta.y) > 3 and (absf(delta.y) * 1.6 > absf(delta.x) or frame % 2 == 0):
 			Input.action_press("move_down" if delta.y > 0 else "move_up")
 		await physics_frame
 	for action in ["move_left", "move_right", "move_up", "move_down"]:

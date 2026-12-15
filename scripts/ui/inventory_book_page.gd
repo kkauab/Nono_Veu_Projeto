@@ -1,7 +1,28 @@
 extends RefCounted
 const Catalog = preload("res://scripts/economy/inventory_catalog.gd")
 const Economy = preload("res://scripts/economy/economy.gd")
+const Style = preload("res://scripts/ui/notebook_style.gd")
 static var _icons := {}
+## Ícones v1: pixel art feita para o inventário (gerador em tools/icones_v1).
+## Itens têm 32 px; armas têm 32 px na casa e 64 px na prévia ampliada.
+const ICONS_V1 := "res://assets/ui/icones_v1/"
+const ICON_FILES := {
+	"khopesh": "armas/khopesh_discipulo_32", "daggers": "armas/adagas_discipulo_32",
+	"balsamo": "itens/balsamo", "mirra": "itens/mirra", "jarro_mirra": "itens/jarro_mirra",
+	"pedra_amolar": "itens/pedra_amolar", "tempera": "itens/tempera", "tenaz": "itens/tenaz",
+	"tempera_khopesh": "itens/tempera_khopesh", "tempera_adagas": "itens/tempera_adagas",
+	"amuleto": "itens/amuleto", "sandalias": "itens/sandalias", "mapa": "itens/mapa", "pena": "itens/pena",
+	"escala": "itens/escala", "cordao": "itens/cordao", "rede": "itens/rede", "fragmento": "itens/fragmento",
+	"selo_voz": "itens/selo_voz", "selo_mare": "itens/selo_mare", "selo_ceu": "itens/selo_ceu",
+	"key_spear": "armas/chave_lanca_32",
+	# Nomes anteriores continuam válidos para quem ainda os usa.
+	"jar": "itens/jarro_mirra", "tool": "itens/tempera", "amulet": "itens/amuleto", "sandals": "itens/sandalias",
+	"map": "itens/mapa", "feather": "itens/pena", "scroll": "itens/escala", "cord": "itens/cordao",
+	"fragment": "itens/fragmento", "seal": "itens/selo_voz"
+}
+const LARGE_ICON_FILES := {"khopesh": "armas/khopesh_discipulo", "daggers": "armas/adagas_discipulo", "key_spear": "armas/chave_lanca"}
+## Armas em 48 px, centradas pelo contorno: enchem a casa do inventário sem ficar num canto.
+const MEDIUM_ICON_FILES := {"khopesh": "armas/khopesh_discipulo_48", "daggers": "armas/adagas_discipulo_48", "key_spear": "armas/chave_lanca_48"}
 
 static func build(book: Control) -> void:
 	var game = book.game
@@ -20,7 +41,7 @@ static func build(book: Control) -> void:
 		var action: Button = book._button(book, category, Rect2(155 + i * 59, 159, 56, 25), func(): _filter(book, category))
 		action.name = "InventoryFilter_" + category
 		action.add_theme_font_size_override("font_size", roundi(10 * book._ui_scale))
-		_skin(action, category == filter, book)
+		Style.skin_button(action, "quiet" if category == filter else "ink")
 	var scroll := ScrollContainer.new()
 	scroll.name = "InventorySlotsScroll"
 	scroll.position = Vector2(155, 195) * book._ui_scale
@@ -52,10 +73,10 @@ static func build(book: Control) -> void:
 		slot.focus_entered.connect(func(): select_item(book, id))
 		_icon(slot, str(entry["icon"]), Rect2(5, 4, 42, 42), book._ui_scale)
 		if int(entry["count"]) > 1:
-			var number: Label = book._label(slot, str(entry["count"]), Rect2(25, 32, 24, 17), 11, Color("e0c489"))
+			var number: Label = book._label(slot, str(entry["count"]), Rect2(25, 32, 24, 17), 11, Style.INK)
 			number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		if bool(entry.get("equipped", false)):
-			book._label(slot, "◆", Rect2(3, 1, 14, 20), 9, Color("e0c489"))
+			book._label(slot, "◆", Rect2(3, 1, 14, 20), 9, Style.SEAL)
 		slots[id] = slot
 		_skin(slot, false, book)
 	book._label(book, "%d óbolos" % Economy.coins(data), Rect2(155, 435, 154, 20), 12, book.FADED)
@@ -91,7 +112,7 @@ static func select_item(book: Control, id: String) -> void:
 		child.queue_free()
 	book._label(detail, str(selected["category"]).to_upper(), Rect2(523, 77, 314, 18), 11, book.FADED)
 	book._label(detail, selected["name"], Rect2(523, 100, 314, 51), 22, book.INK).name = "InventoryItemName"
-	var heirloom: bool=selected["kind"]=="heirloom"
+	var heirloom: bool=selected.get("icon")=="key_spear"
 	_icon(detail, str(selected["icon"]), Rect2(609,151,142,96) if heirloom else Rect2(593,151,174,131), book._ui_scale).name = "InventoryItemPreview"
 	book._label(detail, selected["description"], Rect2(523,255,314,95) if heirloom else Rect2(523,289,314,61), 13 if heirloom else 14, book.INK).name = "InventoryItemDescription"
 	var stats: Array = selected.get("stats", [])
@@ -104,7 +125,7 @@ static func select_item(book: Control, id: String) -> void:
 		equip.name = "InventoryEquip"
 		equip.disabled = equipped
 		equip.add_theme_font_size_override("font_size", roundi(13 * book._ui_scale))
-		_skin(equip, not equipped, book)
+		Style.skin_button(equip, "ink" if equipped else "seal")
 	else:
 		book._label(detail, selected.get("note", ""), Rect2(523, 433, 309, 27), 12, book.FADED)
 
@@ -118,20 +139,22 @@ static func _equip(book: Control, selected: Dictionary) -> void:
 		book.hud._build_controls()
 
 static func _skin(button: Button, selected: bool, book: Control, empty: bool = false) -> void:
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(.31, .24, .14, .12) if empty else Color("17262a")
-	normal.border_color = Color("b7975a") if selected else Color(.34, .26, .16, .48)
-	normal.set_border_width_all(2 if selected else 1)
-	normal.set_corner_radius_all(2)
+	# Casas do inventário: papel mais fundo com moldura de tinta; a escolhida ganha borda de lacre.
+	var normal := Style.box(Color(.31, .24, .14, .06) if empty else Color(.42, .30, .15, .16), Color(.34, .26, .16, .22) if empty else Style.RULE, 1, 1 if empty else 2)
+	if selected:
+		normal.border_color = Style.SEAL
+		normal.set_border_width_all(2)
+		normal.bg_color = Color(.42, .30, .15, .26)
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("disabled", normal)
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.border_color = Color("c9a86e")
+	hover.border_color = Style.SEAL if selected else Color("5e4423")
+	hover.bg_color = Color(.48, .32, .13, .28)
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("focus", hover)
 	button.add_theme_stylebox_override("pressed", hover)
 	button.add_theme_font_override("font", book.hud.title_font)
-	button.add_theme_color_override("font_color", Color("e5d3ab"))
+	button.add_theme_color_override("font_color", Style.INK)
 
 static func _icon(parent: Node, id: String, rect: Rect2, factor: float) -> TextureRect:
 	var view := TextureRect.new()
@@ -141,11 +164,47 @@ static func _icon(parent: Node, id: String, rect: Rect2, factor: float) -> Textu
 	view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	view.texture = icon_texture(id)
+	# A prévia grande usa a arma em 64 px quando ela cabe inteira; a casa, a de 48 px.
+	view.texture = icon_for_side(id, minf(rect.size.x, rect.size.y) * factor)
+	if view.texture != null and view.texture.resource_path.ends_with(".svg"):
+		view.self_modulate = Color(.42, .30, .18)
+	# Na prévia, itens (32 px) e armas (64 px) chegam ao mesmo tamanho: 96 unidades.
+	fit_pixel_icon(view, Rect2(rect.position * factor, rect.size * factor), 96.0 * factor)
 	parent.add_child(view)
 	return view
 
-static func icon_texture(id: String) -> Texture2D:
+## Ícones v1 só crescem em múltiplos inteiros, centrados na área: os pixels
+## ficam todos do mesmo tamanho. Outras texturas mantêm o ajuste proporcional.
+static func fit_pixel_icon(view: TextureRect, area: Rect2, max_side: float = INF) -> void:
+	var texture := view.texture
+	if texture == null or not texture.resource_path.begins_with(ICONS_V1): return
+	var native := Vector2(texture.get_width(), texture.get_height())
+	var room := Vector2(minf(area.size.x, max_side), minf(area.size.y, max_side))
+	var scale := floorf(minf(room.x / native.x, room.y / native.y))
+	if scale < 1.0: return
+	view.stretch_mode = TextureRect.STRETCH_SCALE
+	view.size = native * scale
+	view.position = (area.position + (area.size - view.size) * .5).floor()
+
+## Versão do ícone que melhor preenche um lado de `side` pixels de tela.
+static func icon_for_side(id: String, side: float) -> Texture2D:
+	if side >= 64.0: return icon_texture(id, true)
+	if side >= 48.0 and MEDIUM_ICON_FILES.has(id):
+		var path: String = ICONS_V1 + MEDIUM_ICON_FILES[id] + ".png"
+		if not _icons.has(path) and ResourceLoader.exists(path): _icons[path] = load(path) as Texture2D
+		if _icons.has(path): return _icons[path]
+	return icon_texture(id)
+
+static func icon_texture(id: String, large: bool = false) -> Texture2D:
+	var file: String = str(LARGE_ICON_FILES.get(id, "")) if large else ""
+	if file.is_empty(): file = str(ICON_FILES.get(id, ""))
+	if not file.is_empty():
+		var key := "v1:" + file
+		if _icons.has(key): return _icons[key]
+		var v1_path := ICONS_V1 + file + ".png"
+		if ResourceLoader.exists(v1_path):
+			_icons[key] = load(v1_path) as Texture2D
+			return _icons[key]
 	if _icons.has(id): return _icons[id]
 	if id=="key_spear":
 		_icons[id]=load("res://assets/ui/gatekeeper_key_spear.png") as Texture2D

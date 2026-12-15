@@ -46,8 +46,9 @@ const TOWNSFOLK := [
 	{"id": "peregrina_santuario", "look": "peregrina", "title": "Peregrina", "speed": 26.0, "route": [[Vector2(-2.4, -2.2), "pray", 14.0], [Vector2(.2, 1.5), "idle", 5.0], [Vector2(.8, -2.6), "idle", 4.0]],
 		"lines": ["Venho rezar aqui todo dia. Não sei a quem. O santuário parece saber.", "A Primeira Palavra... eu a sabia de cor. Agora só lembro que era curta."]},
 	# Cais dos Esquecidos.
-	{"id": "pescador_cais", "look": "remador", "title": "Pescador do cais", "speed": 28.0, "route": [[Vector2(8.6, 2.2), "fish", 22.0, -1], [Vector2(7.2, -.4), "idle", 4.0]],
-		"lines": ["Os peixes mordem a isca e esquecem. Eu puxo a linha e esqueço também.", "Hori pesca mais adiante. Ele ainda lembra do irmão; eu já não lembro de ter um."]},
+	{"id": "pescador_cais", "look": "remador", "title": "Djedi, pescador do cais", "speed": 28.0, "route": [[Vector2(8.6, 2.2), "fish", 22.0, -1], [Vector2(7.2, -.4), "idle", 4.0]],
+		# Djedi, o pescador da abertura: o nó de Senu e o irmão que esqueceu o caminho.
+		"lines": ["Tem um nó nesta rede que não lembro de ter dado. Não tenho coragem de desatar.", "Meu irmão ainda sabe o caminho até este cais. Quero estar aqui quando ele aparecer."]},
 	{"id": "marinheiro_cais", "look": "marinheiro", "title": "Marinheiro sem navio", "speed": 34.0, "route": [[Vector2(6.4, .6), "idle", 3.0], [Vector2(14.6, .4), "chat", 5.0], [Vector2(11, -1.6), "go"]],
 		"lines": ["Desembarquei hoje... ou ontem? O mar apaga os dias como apaga pegadas.", "Tinha um navio. Ou o navio me tinha. Agora tenho este cais."]},
 	# Mercado das Cinzas.

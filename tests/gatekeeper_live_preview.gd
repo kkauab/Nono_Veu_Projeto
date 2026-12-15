@@ -133,7 +133,7 @@ func _run() -> void:
 		game.gatekeeper_encounter._process(1./30)
 		await _frame()
 		if frame==30:root.get_texture().get_image().save_png(OUT+"passagem_livre.png")
-	game.hud.set("_book_inventory_selected","gatekeeper_key_spear")
+	game.hud.set("_book_inventory_selected","p01_chave_lanca_porteiro")
 	game.hud.set("_book_inventory_filter","Armas")
 	game.hud.show_overlay("inventory")
 	await _capture("recompensa_inventario")

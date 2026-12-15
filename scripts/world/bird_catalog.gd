@@ -111,7 +111,7 @@ const PERCHES := [
 
 	# --- ALTURAS SAGRADAS (Falcão de Hórus: pontas dos obeliscos e cúpula do farol) ---
 	{"id": "hub_obelisk", "district": "hub", "tile": Vector2(-5, -4), "prop": "pillar", "alt": 66.0, "species": ["falcon"], "facing": -1.0},
-	{"id": "beacon_pinnacle", "district": "beacon", "tile": Vector2(85, 24), "prop": "lighthouse", "alt": 130.0, "species": ["falcon"], "facing": 1.0},
+	{"id": "beacon_pinnacle", "district": "beacon", "tile": Vector2(83, 22), "prop": "lighthouse", "alt": 130.0, "species": ["falcon"], "facing": 1.0},
 	{"id": "oracle_obelisk", "district": "oracle", "tile": Vector2(75, 28), "prop": "pillar", "alt": 66.0, "species": ["falcon"], "facing": 1.0},
 	{"id": "bellcourt_obelisk", "district": "bellcourt", "tile": Vector2(17, -35), "prop": "pillar", "alt": 66.0, "species": ["falcon"], "facing": 1.0},
 	# Telhado do templo do Claustro (topo da arte a 105 px) e arco do braseiro de sinal do Farol.

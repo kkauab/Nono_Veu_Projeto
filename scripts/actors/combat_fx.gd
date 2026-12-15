@@ -4,6 +4,7 @@ extends Node2D
 ## os avisos sonoros dos inimigos vêm da observação dos seus estados.
 
 const Sfx = preload("res://scripts/audio/sfx.gd")
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
 
 enum Kind { SPARK, ASH, DUST, RING, STAR, STONE }
 signal ground_impacted(at: Vector2, strength: float)
@@ -25,6 +26,7 @@ void fragment() {
 
 static var _base_time_scale := 1.0
 static var _hitstop_until := 0
+static var _local_until := 0
 
 var _particles: Array[Dictionary] = []
 var _flashes := {}
@@ -107,7 +109,7 @@ func enemy_hit(enemy: Node2D, heavy: bool, killed: bool, quick: bool = false) ->
 	# Dourado: aparece tanto no clarão branco do alvo quanto no piso.
 	var spark := Color("ffc861")
 	if killed:
-		hitstop(.26 if boss else .1)
+		hitstop(.26 if boss else .1, [get_parent(), enemy])
 		shake(.8 if boss else .45, direction)
 		flash(enemy, .09)
 		_play_hit("hit_kill", contact, 3.0 if boss else 0.0, .85 if boss else 1.0)
@@ -116,7 +118,7 @@ func enemy_hit(enemy: Node2D, heavy: bool, killed: bool, quick: bool = false) ->
 		_ring(enemy.global_position, 6.0, 30.0 if boss else 22.0, .32, Color("d9c9a3"))
 		_dust(enemy.global_position, 6)
 	elif heavy:
-		hitstop(.075)
+		hitstop(.075, [get_parent(), enemy])
 		shake(.32, direction)
 		flash(enemy, .07)
 		_play_hit("hit_heavy", contact)
@@ -124,7 +126,7 @@ func enemy_hit(enemy: Node2D, heavy: bool, killed: bool, quick: bool = false) ->
 		_veil_fragments(contact, 4)
 		_dust(enemy.global_position, 4)
 	else:
-		hitstop(.028 if quick else .045)
+		hitstop(.028 if quick else .045, [get_parent(), enemy])
 		shake(.16, direction)
 		flash(enemy, .05)
 		_play_hit("hit_light", contact, -1.5 if quick else 0.0, 1.08 if quick else 1.0)
@@ -139,7 +141,7 @@ func parry(from_position: Vector2) -> void:
 	var origin := _owner_position()
 	var direction := (from_position - origin).normalized()
 	var contact := origin + direction * 9.0 + Vector2(0, -16)
-	hitstop(.11)
+	hitstop(.11, _involved(from_position))
 	shake(.3, -direction)
 	Sfx.play(self, "parry", contact)
 	_burst(contact, direction, 14, Color("ffe7a3"), 1.1, 1.9)
@@ -153,7 +155,7 @@ func player_hurt(from_position: Vector2, fatal: bool) -> void:
 	var origin := _owner_position()
 	var direction := (origin - from_position).normalized()
 	var contact := origin + Vector2(0, -15)
-	hitstop(.2 if fatal else .07)
+	hitstop(.2 if fatal else .07, _involved(from_position))
 	shake(.85 if fatal else .5, direction)
 	Sfx.play(self, "death" if fatal else "hurt", origin)
 	_burst(contact, direction, 8, Color("d6806a"), .8)
@@ -177,6 +179,14 @@ func power(power_id: String) -> void:
 	else:
 		Sfx.play(self, "power_riposte", origin)
 		_ring(origin, 8.0, 46.0, .3, Color("e8bd75"))
+
+func resonance(at: Vector2,radius: float,seconds: float,source_id: int) -> void:
+	ground_impact(at,.8,Vector2.RIGHT,source_id)
+	var first:=_particles.size()
+	_ring(at,0,radius,seconds,Color("dfc38c",.85))
+	for i in range(first,_particles.size()):_particles[i]["source_id"]=source_id
+	var pool=Sfx.pool_for(self)
+	if pool!=null:pool.play_stream(preload("res://assets/audio/sfx/gatekeeper_bell.wav"),at,-12,1.15,"SFX")
 
 ## Reuses the approved death/loot visual language for discoveries, without
 ## hitstop, camera shake, combat damage or reward logic.
@@ -214,7 +224,7 @@ func ground_impact(at: Vector2, strength: float = 1.0, direction: Vector2 = Vect
 			_rng.randf_range(.22,.38),Color("514a3d",.65),3.0 if index%2 else 4.0)
 	_ring(at, 3, 14 + force * 9, .18 + force * .04, Color("b6a17b", .6))
 	if force >= .8:
-		hitstop(.025 + force * .025)
+		hitstop(.025 + force * .025, [get_parent()])
 		shake(.10 + force * .12, direction)
 		_play_hit("hit_heavy", at, -2.0, .9)
 	if source_id!=0:
@@ -235,10 +245,23 @@ func clear_source(source_id: int) -> void:
 
 # --- ferramentas ---------------------------------------------------------------
 
-func hitstop(seconds: float) -> void:
+## Com o Senu 3D+2D (chave "senu"), o hitstop é local: só os `involved` que têm `freeze` param
+## (Senu e o inimigo do golpe); o tempo do jogo segue. Sem a chave, o mundo todo desacelera como antes.
+static func local_hitstop() -> bool:
+	return Arte3D2D.on("senu")
+
+
+func hitstop(seconds: float, involved: Array = []) -> void:
 	if not hitstop_enabled or seconds <= 0.0:
 		return
 	var now := Time.get_ticks_usec()
+	if local_hitstop():
+		for node in involved:
+			if is_instance_valid(node) and "freeze" in node:
+				node.freeze = maxf(float(node.freeze), seconds)
+		_hitstop_until = maxi(_hitstop_until, now + int(seconds * 1000000.0))
+		_local_until = _hitstop_until
+		return
 	if _hitstop_until == 0:
 		_base_time_scale = Engine.time_scale
 	_hitstop_until = maxi(_hitstop_until, now + int(seconds * 1000000.0))
@@ -249,6 +272,10 @@ static func end_hitstop() -> void:
 	if _hitstop_until == 0:
 		return
 	_hitstop_until = 0
+	if _local_until > 0:
+		# O hitstop local não mexeu no tempo do jogo.
+		_local_until = 0
+		return
 	Engine.time_scale = _base_time_scale
 
 
@@ -281,6 +308,16 @@ func _restore_flash(id: int) -> void:
 	if is_instance_valid(entry[0]) and (entry[0] as CanvasItem).material == _flash_material:
 		(entry[0] as CanvasItem).material = entry[1]
 	_flashes.erase(id)
+
+
+## Senu e os inimigos colados ao ponto do golpe (aparo, dano recebido).
+func _involved(from_position: Vector2) -> Array:
+	var out: Array = [get_parent()]
+	if is_inside_tree():
+		for enemy in get_tree().get_nodes_in_group("enemies"):
+			if enemy is Node2D and (enemy as Node2D).global_position.distance_to(from_position) < 24.0:
+				out.append(enemy)
+	return out
 
 
 func _owner_position() -> Vector2:

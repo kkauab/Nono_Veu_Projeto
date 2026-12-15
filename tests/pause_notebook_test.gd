@@ -18,14 +18,11 @@ func _run() -> void:
 	var hud: Control = world.hud
 	var book: Control = hud.get_node("PauseNotebook")
 	_check(paused and book.page == "pause", "Pause opens the Senu page of the notebook")
-	_check(book.get_node("SenuPreview").source == world.player, "Character preview uses the real player's sprite model and equipment")
+	_check(book.get_node_or_null("SenuPreview") == null and book.get_node_or_null("SenuAction_attack") == null, "The character page shows no Senu figure or preview actions")
 	var old_state := JSON.stringify(world.store.data)
 	var old_position: Vector2 = world.player.position
 	var old_health: int = world.player.health
-	book.get_node("SenuAction_attack").pressed.emit()
-	book.get_node("SenuAction_dodge").pressed.emit()
-	book.get_node("SenuAction_parry").pressed.emit()
-	_check(world.player.position == old_position and world.player.health == old_health and JSON.stringify(world.store.data) == old_state, "Preview actions cannot move Senu, deal damage or change progress")
+	_check(world.player.position == old_position and world.player.health == old_health and JSON.stringify(world.store.data) == old_state, "Opening the character page cannot move Senu, deal damage or change progress")
 	_check(book.get_node_or_null("NotebookTab_controls") == null and book.get_node_or_null("NotebookTab_save") == null, "Controls and saving are not top-level pause options")
 	for page in ["journal", "map", "tree", "inventory", "settings", "exit"]:
 		book.get_node("NotebookTab_" + page).pressed.emit()

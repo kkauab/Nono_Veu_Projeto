@@ -10,16 +10,19 @@ const Journal = preload("res://scripts/ui/quest_journal_book.gd")
 const Inventory = preload("res://scripts/ui/inventory_book_page.gd")
 const Skills = preload("res://scripts/ui/skill_book_page.gd")
 const MapPage = preload("res://scripts/ui/notebook_map_page.gd")
-const SenuPreview = preload("res://scripts/ui/senu_notebook_preview.gd")
 const Economy = preload("res://scripts/economy/economy.gd")
 const Catalog = preload("res://scripts/economy/shop_catalog.gd")
 const FramePacing = preload("res://scripts/core/frame_pacing.gd")
+const Style = preload("res://scripts/ui/notebook_style.gd")
+## Fitas em pixel art (15/12/2026), no mesmo traço dos ícones v1; o SVG antigo fica de reserva.
+const TAB_ICONS := {"pause": "senu", "journal": "missoes", "map": "mapa", "tree": "emanacoes", "inventory": "inventario", "settings": "configuracoes", "exit": "sair"}
+const TAB_ICON_PATH := "res://assets/ui/icones_v1/caderno/aba_%s.png"
+const TABS := [["pause", "Senu", "diamond"], ["journal", "Missões", "journal"], ["map", "Mapa", "map"], ["tree", "Emanações", "tree"], ["inventory", "Inventário", "inventory"], ["settings", "Configurações", "settings"], ["exit", "Sair", "exit"]]
 var hud: Control
 var game: Node2D
 var page := "pause"
 var _ui_scale := 1.0
 var _serif: Font
-var _preview: Node2D
 var _entry_focus: Button
 
 func configure(owner_hud: Control, mode: String) -> void:
@@ -37,8 +40,12 @@ func configure(owner_hud: Control, mode: String) -> void:
 	_build_tabs()
 	var close := _button(self, "Esc  ·  Fechar caderno", Rect2(742, 506, 157, 27), hud._back)
 	close.name = "NotebookClose"
-	close.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	# Fora do papel: texto claro sobre o fundo escuro, sem moldura de tinta.
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		close.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	close.add_theme_color_override("font_color", Color("d4bd8f"))
+	for state in ["font_hover_color", "font_focus_color", "font_pressed_color"]:
+		close.add_theme_color_override(state, Color("fff0c8"))
 	match page:
 		"pause": _character_page()
 		"journal":
@@ -69,46 +76,58 @@ func _focus_entry() -> void:
 	if is_instance_valid(_entry_focus) and _entry_focus.is_inside_tree(): _entry_focus.grab_focus()
 
 func _build_tabs() -> void:
-	var tabs := [["pause", "Senu", "diamond"], ["journal", "Missões", "journal"], ["map", "Mapa", "map"], ["tree", "Emanações", "tree"], ["inventory", "Inventário", "inventory"], ["settings", "Configurações", "settings"], ["exit", "Sair", "exit"]]
-	for index in range(tabs.size()):
-		var tab: Array = tabs[index]
+	# Fitas de marcador presas sob a capa (desenhadas em _draw); o botão é só a área de toque.
+	for index in range(TABS.size()):
+		var tab: Array = TABS[index]
 		var target: String = tab[0]
-		var active: bool = target == page or (page == "controls" and target == "settings")
-		var button := _button(self, "", Rect2(35, 69 + index * 55, 49, 49), func(): hud.show_overlay(target))
+		var active: bool = _tab_active(target)
+		var button := _button(self, "", Rect2(20, 69 + index * 55, 62, 49), func(): hud.show_overlay(target))
 		button.name = "NotebookTab_" + target
 		button.tooltip_text = tab[1]
-		var path := "res://assets/ui/hud_" + str(tab[2]) + ".svg"
+		var pixel_path: String = TAB_ICON_PATH % TAB_ICONS.get(target, "")
+		var path := pixel_path if ResourceLoader.exists(pixel_path) else "res://assets/ui/hud_" + str(tab[2]) + ".svg"
 		if ResourceLoader.exists(path):
 			button.icon = load(path) as Texture2D
 			button.expand_icon = true
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			button.add_theme_constant_override("icon_max_width", roundi(25 * _ui_scale))
-		var style := _style(Color("8d6e43") if active else Color("142226"), Color("b39761"))
-		button.add_theme_stylebox_override("normal", style)
+			button.add_theme_constant_override("icon_max_width", tab_icon_width(button.icon, _ui_scale) if path == pixel_path else roundi(22 * _ui_scale))
+		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		var light := Color("fff1cf") if active else Color(1, .9, .72, .62)
+		button.add_theme_color_override("icon_normal_color", light)
+		button.add_theme_color_override("icon_hover_color", Color("fff6de"))
+		button.add_theme_color_override("icon_focus_color", Color("fff6de"))
+		button.add_theme_color_override("icon_pressed_color", Color("fff6de"))
+		button.mouse_entered.connect(queue_redraw)
+		button.mouse_exited.connect(queue_redraw)
+
+## Largura da fita em pixels de tela: múltiplo inteiro do ícone, para os pixels não borrarem.
+static func tab_icon_width(icon: Texture2D, ui_scale: float) -> int:
+	return icon.get_width() * int(maxf(1.0, floorf(18.0 * ui_scale / icon.get_width() + .001)))
+
+func _tab_active(target: String) -> bool:
+	return target == page or (page == "controls" and target == "settings")
 
 func _character_page() -> void:
 	_label(self, "SENU", Rect2(155, 82, 292, 52), 36, INK)
 	_label(self, "D I S C Í P U L O", Rect2(157, 133, 260, 24), 11, FADED)
-	_label(self, "“Entre ruínas e silêncios, ainda caminho.”", Rect2(157, 183, 115, 113), 15, FADED)
-	_preview = SenuPreview.new()
-	_preview.name = "SenuPreview"
-	_preview.source = game.player
-	_preview.position = Vector2(353, 415) * _ui_scale
-	_preview.scale = Vector2.ONE * 4.5 * _ui_scale
-	add_child(_preview)
+	# Sem figura do Senu nesta página (pedido do Kauã, 13/12/2026): o texto ocupa a folha.
+	_label(self, "“Entre ruínas e silêncios, ainda caminho.”", Rect2(157, 192, 290, 70), 16, FADED).name = "CharacterQuote"
 	_label(self, "ATRIBUTOS", Rect2(157, 304, 116, 20), 11, FADED)
 	var hero = game.player
 	var damage: int = hero.equipped_weapon().damage + hero.damage_bonus
 	var stats := [["Vida máxima", str(hero.max_health)], ["Dano", str(damage)], ["Velocidade", "%.0f" % hero.move_speed], ["Proteção", "15%" if hero.has_skill("pele_alabastro") else "0%"]]
 	for i in range(stats.size()):
-		_label(self, stats[i][0], Rect2(157, 331 + i * 24, 88, 24), 12, INK)
-		_label(self, stats[i][1], Rect2(247, 331 + i * 24, 35, 24), 12, FADED)
+		_label(self, stats[i][0], Rect2(157, 331 + i * 24, 180, 24), 12, INK).name = "CharacterStatName_%d" % i
+		var value := _label(self, stats[i][1], Rect2(377, 331 + i * 24, 70, 24), 12, INK)
+		value.name = "CharacterStatValue_%d" % i
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	# Paragraphs determine their own height. Longer text scrolls inside the
 	# narrative area instead of covering the next heading or action buttons.
 	var narrative := ScrollContainer.new()
 	narrative.name = "CharacterNarrativeScroll"
 	narrative.position = Vector2(523, 80) * _ui_scale
-	narrative.size = Vector2(314, 260) * _ui_scale
+	narrative.size = Vector2(314, 296) * _ui_scale
 	narrative.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_theme_scroll(narrative)
 	add_child(narrative)
@@ -121,18 +140,17 @@ func _character_page() -> void:
 	_flow_label(paragraphs, "Um jovem discípulo chega ao Porto dos Esquecidos em busca de Iri. Entre nomes perdidos e memórias encobertas, Senu segue os vestígios da irmã e procura uma passagem para o norte.", 17, INK).name = "CharacterHistory"
 	_flow_label(paragraphs, "ESTILO DE COMBATE", 12, FADED).custom_minimum_size.y = 21 * _ui_scale
 	_flow_label(paragraphs, "Passos atentos, esquivas e aparos abrem espaço para a lâmina. A arma e as Emanações definem suas possibilidades.", 16, INK).name = "CharacterCombatStyle"
-	for index in range(3):
-		var action: String = ["attack", "dodge", "parry"][index]
-		_button(self, ["Ataque", "Esquiva", "Aparar"][index], Rect2(523 + index * 106, 351, 98, 27), func(): _preview.demonstrate(action)).name = "SenuAction_" + action
-	_label(self, "EQUIPAMENTO ATUAL", Rect2(523, 391, 310, 21), 12, FADED)
+	_label(self, "EQUIPAMENTO ATUAL", Rect2(523, 391, 310, 21), 12, FADED).name = "CharacterEquipmentHeading"
 	var weapon = hero.equipped_weapon()
 	var equipped_icon := _icon("", Rect2(526, 420, 42, 42))
-	equipped_icon.texture = Inventory.icon_texture("daggers" if weapon.category == "leve" else "khopesh")
+	equipped_icon.texture = Inventory.icon_for_side("key_spear" if weapon.category=="pesada" else ("daggers" if weapon.category == "leve" else "khopesh"), 42 * _ui_scale)
 	equipped_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	Inventory.fit_pixel_icon(equipped_icon, Rect2(Vector2(526, 420) * _ui_scale, Vector2(42, 42) * _ui_scale))
 	_label(self, weapon.display_name, Rect2(585, 418, 245, 31), 17, INK)
 	_label(self, "Nível %d  ·  %d óbolos  ·  %d Nous" % [Economy.level(game.store.data), Economy.coins(game.store.data), game.store.data["fragments"]], Rect2(585, 442, 247, 22), 11, FADED)
 	_entry_focus = _button(self, "Continuar jornada", Rect2(157, 430, 177, 28), func(): hud.show_overlay(""))
 	_entry_focus.name = "NotebookResume"
+	Style.skin_button(_entry_focus, "seal")
 
 func _settings_page() -> void:
 	_heading("Configurações", "Os detalhes da travessia")
@@ -170,7 +188,7 @@ func _exit_page() -> void:
 	_label(self, "Ao sair, mudanças feitas desde a última torre não serão mantidas na próxima partida.", Rect2(155, 308, 292, 115), 17, FADED)
 	_label(self, "SAIR DO JOGO", Rect2(523, 87, 309, 28), 18, INK)
 	_label(self, "Você pode continuar explorando e procurar uma torre antes de encerrar.", Rect2(523, 141, 308, 95), 18, INK)
-	_button(self, "Continuar jornada", Rect2(523, 294, 307, 39), func(): hud.show_overlay(""))
+	Style.skin_button(_button(self, "Continuar jornada", Rect2(523, 294, 307, 39), func(): hud.show_overlay("")), "seal")
 	_button(self, "Sair do jogo", Rect2(523, 350, 307, 39), func():
 		if game.has_method("quit_without_save"): game.quit_without_save()
 		else: game.save_and_quit()).name = "NotebookQuit"
@@ -224,11 +242,7 @@ func _button(parent: Node, text: String, rect: Rect2, callback: Callable) -> But
 	button.text = text
 	button.add_theme_font_override("font", _serif)
 	button.add_theme_font_size_override("font_size", roundi(15 * _ui_scale))
-	button.add_theme_color_override("font_color", Color("ead6ac"))
-	button.add_theme_color_override("font_disabled_color", Color("8e7e64"))
-	button.add_theme_color_override("font_hover_color", Color("fff0c8"))
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		button.add_theme_stylebox_override(state, _style(Color("283234") if state not in ["hover", "focus"] else Color("4b4938"), GOLD))
+	Style.skin_button(button, "ink")
 	button.pressed.connect(callback)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	parent.add_child(button)
@@ -251,12 +265,37 @@ func _theme_scroll(scroll: ScrollContainer) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * _ui_scale)
-	draw_rect(Rect2(0, 0, 960, 540), Color("09181e"))
+	# O mundo pausado continua visível ao fundo, escurecido, com vinheta nas bordas.
+	draw_rect(Rect2(0, 0, 960, 540), Color(.02, .045, .055, .78))
+	for step in range(10):
+		var inset := float(step) * 9.0
+		var shade := Color(0, 0, 0, .045)
+		draw_rect(Rect2(inset, inset, 960 - inset * 2, 540 - inset * 2), shade, false, 9)
+	# Fitas atrás da capa: só a ponta aparece à esquerda do livro.
+	var hovered := ""
+	for child in get_children():
+		if child is Button and str(child.name).begins_with("NotebookTab_") and (child as Button).is_hovered():
+			hovered = str(child.name).trim_prefix("NotebookTab_")
+	for index in range(TABS.size()):
+		var target: String = TABS[index][0]
+		var active := _tab_active(target)
+		var tip := 14.0 if active else (22.0 if target == hovered else 28.0)
+		Style.draw_ribbon(self, tip, 112, 69 + index * 55 + 5, 39, Style.RIBBONS.get(target, GOLD), active or target == hovered)
 	draw_texture_rect(BOOK_IMAGE, BOOK_RECT, false)
-	for at in [Vector2(18, 17), Vector2(942, 17), Vector2(18, 522), Vector2(942, 522)]:
-		var inward := Vector2(1 if at.x < 480 else -1, 1 if at.y < 270 else -1)
-		draw_line(at, at + Vector2(inward.x * 90, 0), Color(GOLD, .4), 1)
-		draw_line(at, at + Vector2(0, inward.y * 27), Color(GOLD, .4), 1)
 	if page in ["pause", "settings", "controls", "exit"]:
-		for line in [[Vector2(155, 175), Vector2(447, 175)], [Vector2(523, 107), Vector2(832, 107)]]:
-			draw_line(line[0], line[1], Color(FADED, .35), 1)
+		Style.draw_divider(self, Vector2(155, 175), Vector2(447, 175))
+		Style.draw_divider(self, Vector2(523, 107), Vector2(832, 107))
+	if page == "pause":
+		# Linhas pontilhadas ligam cada atributo ao seu valor, como num registro.
+		for i in range(4):
+			var name_label := get_node_or_null("CharacterStatName_%d" % i) as Label
+			var value_label := get_node_or_null("CharacterStatValue_%d" % i) as Label
+			if name_label == null or value_label == null: continue
+			var size_px := name_label.get_theme_font_size("font_size")
+			var start := 157.0 + _serif.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x / _ui_scale + 5.0
+			var finish := 447.0 - _serif.get_string_size(value_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x / _ui_scale - 5.0
+			var y := 331.0 + i * 24 + 12.0
+			var x := start
+			while x < finish:
+				draw_rect(Rect2(x, y, 1, 1), Color(FADED, .7))
+				x += 4.0

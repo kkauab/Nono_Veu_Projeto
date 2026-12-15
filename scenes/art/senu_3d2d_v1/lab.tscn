@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/art/senu_3d2d_v1/lab.gd" id="1"]
+
+[node name="Senu3D2DLab" type="Node"]
+script = ExtResource("1")

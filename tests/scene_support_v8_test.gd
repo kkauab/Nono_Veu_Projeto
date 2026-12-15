@@ -21,6 +21,8 @@ func _run() -> void:
 	var architecture := 0
 	for node in stage.get_children():
 		if not node is PortProp: continue
+		# Sem colisão: enfeites da terra firme fora dos muros e peças rasas (tapete, papiro, sal).
+		if not node.solid: continue
 		var polygons: Array[PackedVector2Array] = node.foundation_polygons()
 		if polygons.is_empty(): continue
 		architecture += 1

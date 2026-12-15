@@ -73,6 +73,8 @@ func _run() -> void:
 	target.position = Vector2(12,0)
 	enemy.facing = Vector2.RIGHT
 	enemy._begin_windup()
+	# Esta sequência de poses é a de um golpe só; o combo do guarda (enemy_tempo.gd) é coberto em enemy_tempo_test.
+	enemy._combo_left = 0
 	check(pose(enemy)==9, "Attack anticipation begins with the raised-weapon pose")
 	enemy.state_timer = enemy._windup_length*.3
 	check(pose(enemy)==10, "The second windup pose loads the weapon before the hit")
@@ -82,11 +84,11 @@ func _run() -> void:
 	check(target.contacts==1 and pose(enemy)==11, "The real damage event coincides with the authored contact pose")
 	enemy._physics_process(.11)
 	check(target.contacts==1 and pose(enemy)==12, "The follow-through does not apply a second hit")
-	enemy._physics_process(.12)
+	enemy._physics_process(enemy._strike_length - .11)
 	check(enemy.state==VeilEnemy.State.RECOVER and pose(enemy)==12, "Recovery starts from the end of the swing")
-	enemy._physics_process(.25)
+	enemy._physics_process(enemy._recovery_length * .32)
 	check(pose(enemy)==13, "Recovery visibly brings the weapon back")
-	enemy._physics_process(.35)
+	enemy._physics_process(enemy._recovery_length * .45)
 	check(pose(enemy)==15, "Late recovery settles into the separate guarded stance")
 	enemy.receive_hit(1,Vector2.LEFT)
 	check(pose(enemy)==14, "Taking damage selects a real recoil frame rather than resizing the body")

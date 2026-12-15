@@ -7,6 +7,7 @@ extends CharacterBody2D
 
 const SeaArt = preload("res://scripts/world/sea_art.gd")
 const Sfx = preload("res://scripts/audio/sfx.gd")
+const SenuRemo = preload("res://scripts/world/senu_remo_view.gd")
 ## Mesma escala vertical do movimento de Senu (player.gd).
 const ISO_Y := .70
 const CRUISE := 118.0
@@ -44,6 +45,8 @@ var rowing := false
 var stroke := 0.0
 var _clock := 0.0
 var _draw_tick := 0.0
+## Giro da proa (rad/s, suavizado): escolhe a remada de um lado só no Senu 3D+2D.
+var turn := 0.0
 
 
 func _ready() -> void:
@@ -85,8 +88,11 @@ func drive(input: Vector2, sprint: bool, delta: float) -> void:
 	if inside != global_position:
 		global_position = inside
 		velocity = Vector2.ZERO
+	var before_heading := heading
 	if velocity.length() > 6.0:
 		heading = rotate_toward(heading, ground_angle(velocity), TURN_RATE * delta)
+	if delta > 0.0:
+		turn = lerpf(turn, angle_difference(before_heading, heading) / delta, minf(1.0, delta * 10.0))
 	rowing = pulling
 	if rowing:
 		var before := stroke
@@ -156,6 +162,12 @@ func _draw() -> void:
 	draw_colored_polygon(hull, Color(.01, .05, .06, .32))
 	hull.append(hull[0])
 	draw_polyline(hull, Color(.83, .93, .88, .22 + (.12 if rowing else 0.0)), 1.0)
+	# Senu 3D+2D remando (casco do boat_v4 por camadas); sem o atlas ou com --remo-antigo, o quadro antigo.
+	if rider != null and SenuRemo.available():
+		var pose := SenuRemo.pick(rowing, stroke, turn, _clock)
+		if SenuRemo.draw(self, direction(), pose[0], pose[1], Vector2(0, bob) + shake):
+			_draw_hull()
+			return
 	if SeaArt.draw_frame(self, "boat_v4", "boat_%02d" % direction(), frame(), Vector2(0, bob) + shake):
 		_draw_hull()
 		return

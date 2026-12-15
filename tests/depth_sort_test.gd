@@ -105,7 +105,8 @@ func _check_facade(prop: PortProp) -> void:
 				var actor := prop.to_global(a.lerp(b, step / 4.0) + normal * CLEARANCE)
 				if not _drawn_over(actor, spans).is_empty():
 					in_front = false
-					print("DEPTH_COVERED %s actor=%s" % [where, PortLayout.unproject(actor)])
+					print("DEPTH_COVERED %s actor=%s local=%s mirror=%s" % [where, PortLayout.unproject(actor), actor - prop.global_position, prop.mirror])
+					for span in _drawn_over(actor, spans): print("   span x=%.0f..%.0f sort=%.1f lowest=%.1f" % [span[1] - prop.global_position.x, span[2] - prop.global_position.x, span[0].global_position.y - prop.global_position.y, span[3] - prop.global_position.y])
 				if prop._hides(actor - prop.global_position):
 					faded = true
 	check(in_front, "Senu against the front of %s is drawn in front of it" % where)

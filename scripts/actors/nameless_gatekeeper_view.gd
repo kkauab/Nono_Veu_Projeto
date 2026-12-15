@@ -23,7 +23,89 @@ static func live_data() -> Dictionary:
 	if _live_texture!=null:_live_data=parsed
 	return _live_data
 
+## ---- Porteiro 3D+2D na campanha (chave "porteiro" de arte_3d2d.gd; `--porteiro-antigo` volta ao live v9).
+## Só desenho: os tempos, contatos, fases e colisão continuam em gatekeeper_attack_data/nameless_gatekeeper.
+## Cada golpe é reamostrado para o `contato` do manifesto cair no contato do JSON e o `fim` no fim do golpe.
+const Arte3D2D=preload("res://scripts/core/arte_3d2d.gd")
+const AttackData=preload("res://scripts/actors/gatekeeper_attack_data.gd")
+const P3_MANIFEST:="res://assets/sprites/porteiro_3d2d_v1/porteiro_3d2d_v1_partes.json"
+const P3_DIRS:={"right":0,"down_right":1,"down":2,"down_left":3,"left":4,"up_left":5,"up":6,"up_right":7}
+## Clipes narrativos do encontro -> clipe 3D+2D [nome, modo]: "t" tempo corrido, "0" primeiro quadro, "meio" até a metade.
+const P3_NARRATIVE:={"kneel":["intro","0"],"rise":["intro","t"],"despair":["transition","meio"],"idle_exhausted":["idle","t"],"walk_settle":["settle","t"]}
+static var _p3: Dictionary={}
+static var _p3_textures: Array=[]
+
+static func use_3d2d() -> bool:
+	return Arte3D2D.on("porteiro") and not p3_data().is_empty()
+
+static func p3_data() -> Dictionary:
+	if not _p3.is_empty():return _p3
+	if not FileAccess.file_exists(P3_MANIFEST):return {}
+	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string(P3_MANIFEST))
+	if not parsed is Dictionary:return {}
+	var textures: Array=[]
+	for part in parsed["partes"]:
+		var texture:=load("res://assets/sprites/porteiro_3d2d_v1/"+str(part["arquivo"])) as Texture2D
+		if texture==null:return {}
+		textures.append(texture)
+	_p3_textures=textures
+	_p3=parsed
+	return _p3
+
+## Clipe e tempo do 3D+2D para um estado do Porteiro; [] se não houver.
+static func p3_clip(clip: String,elapsed: float,distance: float,moving: bool) -> Array:
+	var clips: Dictionary=p3_data().get("clipes",{})
+	var selected:="idle" if clip=="walk" and not moving else clip
+	if selected.begins_with("settle_"):selected="walk_settle"
+	if selected=="walk":
+		var stride:=float(live_data().get("walk_stride",22.0))
+		return ["walk",fposmod(distance,stride)/stride*float(clips["walk"]["duracao"])]
+	if P3_NARRATIVE.has(selected):
+		var rule: Array=P3_NARRATIVE[selected]
+		var length:=float(clips[rule[0]]["duracao"])
+		match str(rule[1]):
+			"0":return [rule[0],0.0]
+			"meio":return [rule[0],minf(elapsed,length*.5)]
+		return [rule[0],elapsed]
+	if not clips.has(selected):return []
+	var definition:=AttackData.definition(selected)
+	if definition.is_empty() or not clips[selected]["eventos"].has("contato"):return [selected,elapsed]
+	var contact:=float(clips[selected]["eventos"]["contato"])
+	var end:=float(clips[selected]["eventos"]["fim"])
+	var game_contact:=AttackData.contact_time(definition)
+	var game_end:=AttackData.duration(definition)
+	if elapsed<=game_contact:return [selected,elapsed/maxf(.001,game_contact)*contact]
+	return [selected,lerpf(contact,end,clampf((elapsed-game_contact)/maxf(.001,game_end-game_contact),0,1))]
+
+static func sample_3d2d(clip: String,direction: String,elapsed: float=0,distance: float=0,moving: bool=false) -> Dictionary:
+	var pick:=p3_clip(clip,elapsed,distance,moving)
+	if pick.is_empty():return {}
+	var info: Dictionary=_p3["clipes"][pick[0]]
+	var ticks: Array=info["ticks"]
+	var total:=0
+	for tick in ticks:total+=int(tick)
+	var at:=int(floor(float(pick[1])*24.0+.01))  # eventos do manifesto têm 4 casas: 1.0833 s = tique 26
+	at=posmod(at,total) if bool(info["loop"]) else mini(at,total-1)
+	var index:=0
+	var acc:=0
+	for i in ticks.size():
+		acc+=int(ticks[i])
+		if at<acc:
+			index=i
+			break
+	var row: Array=info["direcoes"][str(P3_DIRS.get(direction,1))][index]
+	var contact_at:=float(info["eventos"].get("contato",-1.0))
+	var start:=0
+	for i in index:start+=int(ticks[i])
+	var contact_tick:=int(round(contact_at*24.0))
+	return {"frame":index,"pose":index,"clip":clip,"direction":direction,"texture":_p3_textures[int(row[6])],
+		"region":Rect2(row[0],row[1],row[2],row[3]),"offset":Vector2(row[4],row[5]),"size":Vector2(row[2],row[3]),
+		"contact_pose":contact_at>=0 and contact_tick>=start and contact_tick<start+int(ticks[index]),"arte":"3d2d","clipe_3d2d":pick[0],"tempo_3d2d":pick[1]}
+
 static func sample_live(clip: String,direction: String,elapsed: float=0,distance: float=0,moving: bool=false) -> Dictionary:
+	if use_3d2d():
+		var frame:=sample_3d2d(clip,direction,elapsed,distance,moving)
+		if not frame.is_empty():return frame
 	var data:=live_data()
 	if data.is_empty():return {}
 	var selected:="idle" if clip=="walk" and not moving else clip
