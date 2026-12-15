@@ -58,6 +58,16 @@ var _title_backdrop: TextureRect
 var _menu_clock := 0.0
 var _redraw_tick := 0.0
 var _weapon_icons: Dictionary = {}
+## Ícones v1 do HUD (15/12/2026): pixel art desenhada em escala inteira, ver docs/ICONES_V1.md.
+const ICONS_V1 := "res://assets/ui/icones_v1/"
+const HUD_ICONS := ["sol", "sol_xp", "obolo", "nous", "balsamo_cheio", "balsamo_vazio", "selo_mercurio", "moldura_arma", "moldura_selo", "tecla"]
+## Ícone da arma por categoria: o v1 primeiro, o desenho anterior se o v1 faltar.
+const WEAPON_ICONS := {
+	"espada": ["armas/khopesh_discipulo_48", "res://assets/ui/weapon_khopesh.svg"],
+	"leve": ["armas/adagas_discipulo_48", "res://assets/ui/weapon_daggers.svg"],
+	"pesada": ["armas/chave_lanca_48", "res://assets/ui/gatekeeper_key_spear.png"]
+}
+var _hud_icons: Dictionary = {}
 var _next_asset_check := 0.0
 var _selected_quest := ""
 var _book_inventory_selected := ""
@@ -92,10 +102,13 @@ func _ready() -> void:
 	sea_material.shader = preload("res://assets/shaders/menu_title_v8.gdshader")
 	_title_backdrop.material = sea_material
 	add_child(_title_backdrop)
-	for category in ["espada", "leve"]:
-		var path := "res://assets/ui/weapon_daggers.svg" if category == "leve" else "res://assets/ui/weapon_khopesh.svg"
+	for category in WEAPON_ICONS:
+		var path: String = ICONS_V1 + WEAPON_ICONS[category][0] + ".png"
+		if not ResourceLoader.exists(path): path = WEAPON_ICONS[category][1]
 		if ResourceLoader.exists(path): _weapon_icons[category] = load(path) as Texture2D
-	_weapon_icons["pesada"]=load("res://assets/ui/gatekeeper_key_spear.png") as Texture2D
+	for icon in HUD_ICONS:
+		var icon_path: String = ICONS_V1 + "hud/" + icon + ".png"
+		if ResourceLoader.exists(icon_path): _hud_icons[icon] = load(icon_path) as Texture2D
 	_read_preferences()
 	_geometry()
 
@@ -593,10 +606,12 @@ func _draw_gameplay() -> void:
 		x += font.get_string_size(numbers, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 16
 	var counters := clampf(_counters_time / .5, 0, 1)
 	if counters > 0:
-		draw_circle(Vector2(x + 3, 74), 3.5, Color(LOOT_COIN, counters))
-		_text(str(Economy.coins(data)), Vector2(x + 11, 78), 12, Color(IVORY, counters))
-		x += 22 + font.get_string_size(str(Economy.coins(data)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		_diamond(Vector2(x, 74), 3, Color(GOLD, counters))
+		if not _pixel_icon("obolo", Vector2(x + 4, 73.5), 10.5, Color(1, 1, 1, counters)):
+			draw_circle(Vector2(x + 3, 74), 3.5, Color(LOOT_COIN, counters))
+		_text(str(Economy.coins(data)), Vector2(x + 12, 78), 12, Color(IVORY, counters))
+		x += 23 + font.get_string_size(str(Economy.coins(data)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		if not _pixel_icon("nous", Vector2(x + 1, 73), 12, Color(1, 1, 1, counters)):
+			_diamond(Vector2(x, 74), 3, Color(GOLD, counters))
 		_text("%d Nous" % data["fragments"], Vector2(x + 8, 78), 12, Color(GOLD, counters))
 	if _loot_time > 0 and overlay == "": _draw_loot_ticker()
 	_draw_balm()
@@ -610,7 +625,9 @@ func _draw_gameplay() -> void:
 	_skill_slot(slot, "Q", hero.power_cooldown_remaining, total)
 	if _weapon_icons.has(weapon.category):
 		var icon_tint := Color.WHITE if hero.power_cooldown_remaining <= 0 else Color(.62, .62, .62)
-		draw_texture_rect(_weapon_icons[weapon.category], slot.grow(-6), false, icon_tint)
+		var weapon_icon: Texture2D = _weapon_icons[weapon.category]
+		if weapon_icon.resource_path.begins_with(ICONS_V1): _pixel_texture(weapon_icon, slot.get_center(), 34, icon_tint)
+		else: draw_texture_rect(weapon_icon, slot.grow(-6), false, icon_tint)
 	_slot_cooldown(slot, hero.power_cooldown_remaining, total)
 	_slot_key(slot, "Q")
 	if has_seal:
@@ -619,7 +636,8 @@ func _draw_gameplay() -> void:
 		var seal_cooldown := float(seal_value) if seal_value != null else 0.0
 		var seal_total := 6.0 if "convergencia_nous" in data["skills"] else 8.0
 		_skill_slot(seal_slot, "C", seal_cooldown, seal_total)
-		_mercury(seal_slot.get_center(), Color(GOLD, 1.0 if seal_cooldown <= 0 else .45))
+		if not _pixel_icon("selo_mercurio", seal_slot.get_center(), 24, Color.WHITE if seal_cooldown <= 0 else Color(.55, .55, .55)):
+			_mercury(seal_slot.get_center(), Color(GOLD, 1.0 if seal_cooldown <= 0 else .45))
 		_slot_cooldown(seal_slot, seal_cooldown, seal_total)
 		_slot_key(seal_slot, "C")
 	if _weapon_time > 0 and overlay == "":
@@ -955,11 +973,12 @@ func _draw_balm() -> void:
 	_hud_shade(Rect2(30, 420, 34 + room * 18, 30))
 	for slot in range(room):
 		var center := Vector2(40 + slot * 18, 439)
+		if _pixel_icon("balsamo_cheio" if slot < full else "balsamo_vazio", center + Vector2(0, -3), 13.5): continue
 		var tint := Color("b47a4a") if slot < full else Color("2b3a38")
 		draw_circle(center, 6, tint.darkened(.35))
 		draw_circle(center, 4.5, tint)
 		draw_rect(Rect2(center + Vector2(-2, -11), Vector2(4, 5)), tint.darkened(.2))
-	_text("R", Vector2(36 + room * 18, 444), 15, IVORY)
+	_key_badge(Vector2(42 + room * 18, 436), "R")
 
 ## A faint feathered wash keeps text readable over bright floor tiles, with no
 ## boxed panels or nested gold borders on the playfield.
@@ -1039,27 +1058,43 @@ func _area_name() -> String:
 
 ## Sol hermético: o número do nível no centro e o anel de XP que se fecha.
 func _sun_badge(center: Vector2, xp: float, level: int) -> void:
-	draw_circle(center, 24, Color(INK, .55))
-	draw_arc(center, 24, 0, TAU, 48, Color(GOLD, .22), 2, true)
-	if xp > 0: draw_arc(center, 24, -PI * .5, -PI * .5 + TAU * xp, 48, Color("b9c7a9"), 2.5, true)
-	for index in range(8):
-		var direction := Vector2.RIGHT.rotated(index * TAU / 8 + PI / 8)
-		draw_line(center + direction * 12.5, center + direction * (18.0 if index % 2 == 0 else 16.0), Color(GOLD, .85), 1, true)
-	draw_circle(center, 10.5, Color(INK, .9))
-	draw_arc(center, 10.5, 0, TAU, 32, GOLD, 1, true)
+	if _hud_icons.has("sol"): _pixel_sun(center, xp)
+	else:
+		draw_circle(center, 24, Color(INK, .55))
+		draw_arc(center, 24, 0, TAU, 48, Color(GOLD, .22), 2, true)
+		if xp > 0: draw_arc(center, 24, -PI * .5, -PI * .5 + TAU * xp, 48, Color("b9c7a9"), 2.5, true)
+		for index in range(8):
+			var direction := Vector2.RIGHT.rotated(index * TAU / 8 + PI / 8)
+			draw_line(center + direction * 12.5, center + direction * (18.0 if index % 2 == 0 else 16.0), Color(GOLD, .85), 1, true)
+		draw_circle(center, 10.5, Color(INK, .9))
+		draw_arc(center, 10.5, 0, TAU, 32, GOLD, 1, true)
 	var label := str(level)
 	var width := title_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	_text(label, center + Vector2(-width * .5, 5), 14, IVORY, true)
 
 func _skill_slot(rect: Rect2, key: String, remaining: float, _total: float) -> void:
-	draw_rect(rect, Color(INK, .78))
-	draw_rect(rect, Color(GOLD, .75 if remaining <= 0 else .35), false, 1)
+	var frame := "moldura_arma" if rect.size.x > 40 else "moldura_selo"
+	if not _pixel_icon(frame, rect.get_center(), rect.size.x, Color.WHITE if remaining <= 0 else Color(.62, .62, .62)):
+		draw_rect(rect, Color(INK, .78))
+		draw_rect(rect, Color(GOLD, .75 if remaining <= 0 else .35), false, 1)
 	if remaining <= 0 and _ready_flash > 0 and key == "Q":
-		draw_rect(rect.grow(2 + (1.0 - _ready_flash / .45) * 4), Color(GOLD, _ready_flash / .45 * .8), false, 1.5)
+		var glow := 1.0 - _ready_flash / .45
+		var frame_icon: Texture2D = _hud_icons.get(frame)
+		if frame_icon == null: draw_rect(rect.grow(2 + glow * 4), Color(GOLD, _ready_flash / .45 * .8), false, 1.5)
+		else:
+			# Brilho de "pronta" em pixels inteiros, abrindo a partir da moldura de bronze.
+			var whole := pixel_scale(_factor, frame_icon.get_size(), rect.size.x)
+			var box := frame_icon.get_size() * whole
+			var edge := Rect2((_offset + rect.get_center() * _factor - box * .5).floor(), box).grow(roundf(1 + glow * 5) * whole)
+			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+			draw_rect(edge, Color(GOLD, _ready_flash / .45 * .8), false, 2 * whole)
+			draw_set_transform(_offset, 0, Vector2.ONE * _factor)
 
 ## Varredura no sentido horário: a parte escura é o que ainda falta recarregar.
 func _slot_cooldown(rect: Rect2, remaining: float, total: float) -> void:
 	if remaining <= 0: return
+	# Com a moldura de bronze, a varredura escurece só o fundo, não o metal.
+	if _hud_icons.has("moldura_arma"): rect = rect.grow(-3.5)
 	var frac := clampf(remaining / total, 0, 1)
 	var center := rect.get_center()
 	var points := PackedVector2Array([center])
@@ -1077,10 +1112,55 @@ func _slot_cooldown(rect: Rect2, remaining: float, total: float) -> void:
 	_text(label, center + Vector2(-width * .5, point * .35), point, IVORY, true)
 
 func _slot_key(rect: Rect2, key: String) -> void:
-	var badge := Rect2(rect.end - Vector2(13, 13), Vector2(15, 15))
-	draw_rect(badge, Color(INK, .95))
-	draw_rect(badge, Color(GOLD, .6), false, 1)
-	_text(key, badge.position + Vector2(3.5, 12), 11, IVORY)
+	_key_badge(rect.end - Vector2(5.5, 5.5), key)
+
+## Placa da tecla: bronze em pixel art (v1) ou o quadrado de tinta anterior.
+func _key_badge(center: Vector2, key: String) -> void:
+	var badge := Rect2(center - Vector2(7.5, 7.5), Vector2(15, 15))
+	if not _pixel_icon("tecla", center, 15):
+		draw_rect(badge, Color(INK, .95))
+		draw_rect(badge, Color(GOLD, .6), false, 1)
+	var width := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	_text(key, Vector2(center.x - width * .5, badge.position.y + 12), 11, IVORY)
+
+## Escala inteira de um ícone v1: a mais perto de `room` unidades do HUD, nunca abaixo de 1.
+static func pixel_scale(factor: float, native: Vector2, room: float) -> float:
+	return maxf(1.0, roundf(room * factor / maxf(1.0, maxf(native.x, native.y))))
+
+## Desenha um ícone v1 do HUD centrado em `center` (unidades do HUD), em pixels de tela.
+## Devolve false quando o arquivo não existe, para o desenho anterior assumir.
+func _pixel_icon(icon: String, center: Vector2, room: float, tint: Color = Color.WHITE) -> bool:
+	var texture: Texture2D = _hud_icons.get(icon)
+	if texture == null: return false
+	_pixel_texture(texture, center, room, tint)
+	return true
+
+func _pixel_texture(texture: Texture2D, center: Vector2, room: float, tint: Color = Color.WHITE) -> void:
+	var box := texture.get_size() * pixel_scale(_factor, texture.get_size(), room)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_texture_rect(texture, Rect2((_offset + center * _factor - box * .5).floor(), box), false, tint)
+	draw_set_transform(_offset, 0, Vector2.ONE * _factor)
+
+## Sol v1: a face em pixel art e o anel de XP recortado, em fatias, da textura do anel aceso.
+func _pixel_sun(center: Vector2, xp: float) -> void:
+	var face: Texture2D = _hud_icons["sol"]
+	var box := face.get_size() * pixel_scale(_factor, face.get_size(), 48)
+	var origin := (_offset + center * _factor - box * .5).floor()
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_texture_rect(face, Rect2(origin, box), false)
+	var ring: Texture2D = _hud_icons.get("sol_xp")
+	if ring != null and xp >= 1: draw_texture_rect(ring, Rect2(origin, box), false)
+	elif ring != null and xp > 0:
+		var middle := origin + box * .5
+		var steps := maxi(1, ceili(48 * xp))
+		var white := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE])
+		var last := middle + Vector2.UP * box.x
+		for index in range(1, steps + 1):
+			var angle := -PI * .5 + TAU * xp * index / steps
+			var point := middle + Vector2(cos(angle), sin(angle)) * box.x
+			draw_primitive(PackedVector2Array([middle, last, point]), white, PackedVector2Array([Vector2(.5, .5), (last - origin) / box, (point - origin) / box]), ring)
+			last = point
+	draw_set_transform(_offset, 0, Vector2.ONE * _factor)
 
 ## Glifo de Mercúrio desenhado à mão para o Selo.
 func _mercury(center: Vector2, color: Color) -> void:

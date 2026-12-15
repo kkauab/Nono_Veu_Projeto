@@ -14,6 +14,9 @@ const Economy = preload("res://scripts/economy/economy.gd")
 const Catalog = preload("res://scripts/economy/shop_catalog.gd")
 const FramePacing = preload("res://scripts/core/frame_pacing.gd")
 const Style = preload("res://scripts/ui/notebook_style.gd")
+## Fitas em pixel art (15/12/2026), no mesmo traço dos ícones v1; o SVG antigo fica de reserva.
+const TAB_ICONS := {"pause": "senu", "journal": "missoes", "map": "mapa", "tree": "emanacoes", "inventory": "inventario", "settings": "configuracoes", "exit": "sair"}
+const TAB_ICON_PATH := "res://assets/ui/icones_v1/caderno/aba_%s.png"
 const TABS := [["pause", "Senu", "diamond"], ["journal", "Missões", "journal"], ["map", "Mapa", "map"], ["tree", "Emanações", "tree"], ["inventory", "Inventário", "inventory"], ["settings", "Configurações", "settings"], ["exit", "Sair", "exit"]]
 var hud: Control
 var game: Node2D
@@ -81,12 +84,13 @@ func _build_tabs() -> void:
 		var button := _button(self, "", Rect2(20, 69 + index * 55, 62, 49), func(): hud.show_overlay(target))
 		button.name = "NotebookTab_" + target
 		button.tooltip_text = tab[1]
-		var path := "res://assets/ui/hud_" + str(tab[2]) + ".svg"
+		var pixel_path: String = TAB_ICON_PATH % TAB_ICONS.get(target, "")
+		var path := pixel_path if ResourceLoader.exists(pixel_path) else "res://assets/ui/hud_" + str(tab[2]) + ".svg"
 		if ResourceLoader.exists(path):
 			button.icon = load(path) as Texture2D
 			button.expand_icon = true
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			button.add_theme_constant_override("icon_max_width", roundi(22 * _ui_scale))
+			button.add_theme_constant_override("icon_max_width", tab_icon_width(button.icon, _ui_scale) if path == pixel_path else roundi(22 * _ui_scale))
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		var light := Color("fff1cf") if active else Color(1, .9, .72, .62)
@@ -96,6 +100,10 @@ func _build_tabs() -> void:
 		button.add_theme_color_override("icon_pressed_color", Color("fff6de"))
 		button.mouse_entered.connect(queue_redraw)
 		button.mouse_exited.connect(queue_redraw)
+
+## Largura da fita em pixels de tela: múltiplo inteiro do ícone, para os pixels não borrarem.
+static func tab_icon_width(icon: Texture2D, ui_scale: float) -> int:
+	return icon.get_width() * int(maxf(1.0, floorf(18.0 * ui_scale / icon.get_width() + .001)))
 
 func _tab_active(target: String) -> bool:
 	return target == page or (page == "controls" and target == "settings")
@@ -135,8 +143,9 @@ func _character_page() -> void:
 	_label(self, "EQUIPAMENTO ATUAL", Rect2(523, 391, 310, 21), 12, FADED).name = "CharacterEquipmentHeading"
 	var weapon = hero.equipped_weapon()
 	var equipped_icon := _icon("", Rect2(526, 420, 42, 42))
-	equipped_icon.texture = Inventory.icon_texture("key_spear" if weapon.category=="pesada" else ("daggers" if weapon.category == "leve" else "khopesh"))
+	equipped_icon.texture = Inventory.icon_for_side("key_spear" if weapon.category=="pesada" else ("daggers" if weapon.category == "leve" else "khopesh"), 42 * _ui_scale)
 	equipped_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	Inventory.fit_pixel_icon(equipped_icon, Rect2(Vector2(526, 420) * _ui_scale, Vector2(42, 42) * _ui_scale))
 	_label(self, weapon.display_name, Rect2(585, 418, 245, 31), 17, INK)
 	_label(self, "Nível %d  ·  %d óbolos  ·  %d Nous" % [Economy.level(game.store.data), Economy.coins(game.store.data), game.store.data["fragments"]], Rect2(585, 442, 247, 22), 11, FADED)
 	_entry_focus = _button(self, "Continuar jornada", Rect2(157, 430, 177, 28), func(): hud.show_overlay(""))

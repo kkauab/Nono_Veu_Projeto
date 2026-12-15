@@ -23,6 +23,7 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 ## Interface e progressão
 - A pausa inteira é um caderno; página inicial mostra Senu. Inventário usa slots selecionáveis e prévia com descrição/estatísticas reais. Controles ficam dentro de Configurações; saída não oferece salvar. Ver [caderno v8](CADERNO_PAUSA_V8.md).
 - A árvore contém 13 nós; seleção mostra detalhes e aprender exige pressão contínua de 1,5 s. Cancelar não cobra; concluir compra uma única vez após validar saldo/requisitos.
+- **Ícones v1 (15/12/2026, Kauã):** inventário e árvore usam pixel art desenhada para a interface (`assets/ui/icones_v1/`), não mais recortes do sprite da mão de Senu nem SVGs. Cada objeto tem ícone próprio; os ícones só crescem em múltiplos inteiros. Ver [ícones v1](ICONES_V1.md).
 - Só a interação com torres grava a jornada. Coletas, compras, missões, habilidades e puzzles atualizam a sessão; sair/fechar não salva. Descanso bem-sucedido restaura vida/cargas e renova inimigos comuns, preservando chefes vencidos no estado ancorado.
 - Nova jornada arquiva o último progresso em disco e mantém o slot anterior até sua primeira torre. Preservar IDs e migração de saves; nunca converter alterações não salvas em backup persistente. Ver [persistência](SALVAR_NAS_TORRES.md).
 
@@ -66,3 +67,11 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 - **Descoberta sem interferência (13/12/2026, Kauã):** mapas e menus não mostram porcentagem de completude nem marcam segredos ou lugares não visitados; só o que Senu já viu (ou o que o jogador comprou, como o mapa da loja).
 - **Porto 1,5× (13/12/2026, Kauã):** o mundo cresce por `PortLayout.WORLD_SCALE` sem reescrever coordenadas; construções e atores mantêm o tamanho e os interiores ficam na escala antiga. Monumentos grandes são 3D+2D envelhecidos (pedra gasta, areia, paleta v7), peças próprias por distrito; o v7 continua para as peças genéricas. Detalhes em [MAPA_AMPLIADO.md](MAPA_AMPLIADO.md).
 - **Porto em terra firme (14/12/2026, Kauã):** nada de lajes sobre o mar. Distritos cercados por muro baixo em terra; o mar só na costa, na bacia do porto interno e no canal do Cais do Cobre; tanques pequenos ficam água. Detalhes em [MAPA_AMPLIADO.md](MAPA_AMPLIADO.md).
+
+## Plano de expansão — aprovado por Kauã em 15/12/2026
+- Seis fases, cada uma testada sozinha antes da seguinte: 1) arte (ícones v1, aplicada); 2) torre; 3) famílias de armas; 4) inscrições, forja e tipos de dano; 5) árvore maior e Ren; 6) próximos mapas. Fases 2 a 6 ainda não aplicadas.
+- Oito mapas, um por véu planetário (Lua/Porto, Mercúrio, Vênus, Sol, Marte, Júpiter, Saturno, O Oitavo e o Nono). Cada mapa dá 5 Fragmentos de Nous e guarda mais 1 secreto atrás de uma habilidade de alma: cerca de 40, ou 48 com os secretos. A árvore cresce para 73 nós (sefirah 2 Nous, folha e caminho 1).
+- Habilidades de alma abrem caminhos escondidos com inimigos próprios; Ren vem primeiro, no Porto. Tipos de dano: fogo de Sekhmet, sombra de Apep, água de Hapi e mente de Thoth.
+- Árvore, forja (+1 a +4) e troca de build (Banho de Maria, paga em óbolos) só funcionam na torre. Ao morrer, Senu deixa no chão os Nous e os óbolos não gastos; morrer de novo antes de buscá-los perde tudo. A morte grava só essa sombra no save, exceção pedida à regra das torres, para que fechar o jogo não desfaça a perda.
+- Invocações de companheiro fantasma (Sahu) chegam mais tarde; as primeiras são Sabu, Nakht, Merit e o guarda do Porto. A época é uma mescla do Egito hermético; o Reverso explica os anacronismos (Árvore da Vida, Tábua de Esmeralda).
+

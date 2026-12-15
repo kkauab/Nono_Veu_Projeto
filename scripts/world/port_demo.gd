@@ -682,8 +682,11 @@ func start_journey() -> void:
 		return
 	_resume_journey()
 
-func _resume_journey() -> void:
+func _resume_journey(after_arrival := false) -> void:
 	hud.show_overlay("")
+	if after_arrival:
+		hud.toast("O caminho dos armazéns segue a leste, depois do mercado. [E] interagir · [Esc] ajuda", Color("d8c9a8"), 6)
+		return
 	hud.toast("Senu desperta à margem da Inversão. [E] interagir · [Esc] ajuda", Color("d8c9a8"), 5)
 
 func _play_opening() -> void:
@@ -709,6 +712,8 @@ func _play_opening() -> void:
 	_opening_player = Opening.new()
 	_opening_player.connect("finished", _opening_finished)
 	_opening_layer.add_child(_opening_player)
+	# The arrival is staged on the Cais dos Esquecidos itself; Senu is handed over there.
+	if _opening_player.has_method("attach_world"): _opening_player.call("attach_world", self)
 	get_tree().paused = true
 	_opening_player.call("begin")
 
@@ -720,12 +725,14 @@ func _opening_finished() -> void:
 	_opening_layer = null
 	world_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	world_container.show()
+	var follow := player.get_node_or_null("IsometricCamera") as Camera2D
+	if follow != null: follow.reset_smoothing()
 	player.controls_enabled = true
 	hud.show()
 	hud.set_process_unhandled_input(true)
 	store.data["flags"]["opening_seen"] = true
 	_save()
-	_resume_journey()
+	_resume_journey(true)
 
 func begin_new_journey() -> void:
 	if not store.archive_progress():

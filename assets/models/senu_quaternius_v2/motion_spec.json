@@ -1,0 +1,118 @@
+{
+  "author": "Quaternius",
+  "asset": "Senu costume on Quaternius humanoid",
+  "edition": "Standard CC0",
+  "sources": [
+    "Modular Character Outfits - Fantasy",
+    "Universal Base Characters",
+    "Universal Animation Library"
+  ],
+  "head": "derived from free Superhero Male head/neck; same named humanoid joints",
+  "stride_px": {
+    "walk": 36.4859,
+    "run": 79.6262
+  },
+  "scale": 1.1235906906369055,
+  "bones": 67,
+  "clips": {
+    "idle": 1,
+    "walk": 1,
+    "run": 1,
+    "spear_idle": 1,
+    "spear_walk": 1,
+    "spear_run": 1,
+    "khopesh_light": 0.43,
+    "khopesh_heavy": 0.7525,
+    "khopesh_power": 0.72,
+    "daggers_heavy": 0.5075,
+    "daggers_light": 0.29,
+    "dodge": 0.32,
+    "daggers_power": 0.448,
+    "hurt": 0.3,
+    "death": 1.2,
+    "parry": 0.25,
+    "spear_light": 0.9,
+    "spear_heavy": 1.34,
+    "spear_power": 1.5,
+    "spear_dodge": 0.32,
+    "stop_walk_00": 0.2,
+    "spear_stop_walk_00": 0.2,
+    "stop_walk_01": 0.2,
+    "spear_stop_walk_01": 0.2,
+    "stop_walk_02": 0.2,
+    "spear_stop_walk_02": 0.2,
+    "stop_walk_03": 0.2,
+    "spear_stop_walk_03": 0.2,
+    "stop_walk_04": 0.2,
+    "spear_stop_walk_04": 0.2,
+    "stop_walk_05": 0.2,
+    "spear_stop_walk_05": 0.2,
+    "stop_walk_06": 0.2,
+    "spear_stop_walk_06": 0.2,
+    "stop_walk_07": 0.2,
+    "spear_stop_walk_07": 0.2,
+    "stop_run_00": 0.2,
+    "spear_stop_run_00": 0.2,
+    "stop_run_01": 0.2,
+    "spear_stop_run_01": 0.2,
+    "stop_run_02": 0.2,
+    "spear_stop_run_02": 0.2,
+    "stop_run_03": 0.2,
+    "spear_stop_run_03": 0.2,
+    "stop_run_04": 0.2,
+    "spear_stop_run_04": 0.2,
+    "stop_run_05": 0.2,
+    "spear_stop_run_05": 0.2,
+    "stop_run_06": 0.2,
+    "spear_stop_run_06": 0.2,
+    "stop_run_07": 0.2,
+    "spear_stop_run_07": 0.2
+  },
+  "weapon": "project khopesh attached to hand_r; not part of Quaternius license",
+  "stride_measurement": "Median backward foot velocity during the lowest 15 percent of its vertical excursion, scaled to native pixels. Approximate, without runtime foot IK.",
+  "contacts": {
+    "khopesh_light": [
+      0.12
+    ],
+    "khopesh_heavy": [
+      0.24
+    ],
+    "khopesh_power": [
+      0.15
+    ],
+    "daggers_heavy": [
+      0.24
+    ],
+    "daggers_light": [
+      0.075,
+      0.17
+    ],
+    "spear_light": [
+      0.34
+    ],
+    "spear_heavy": [
+      0.62
+    ],
+    "spear_power": [
+      0.72
+    ]
+  },
+  "directions": [
+    "right",
+    "down_right",
+    "down",
+    "down_left",
+    "left",
+    "up_left",
+    "up",
+    "up_right"
+  ],
+  "stop_phases": 8,
+  "approved_locomotion_source": "quaternius_fantasy_v1/ranger.blend",
+  "weapons": [
+    "khopesh",
+    "daggers",
+    "spear"
+  ],
+  "costume": "project Senu v2 hair/band/scarf/cape on Ranger body, green cloth recoloured linen"
+}

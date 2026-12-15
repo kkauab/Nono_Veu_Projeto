@@ -5,10 +5,18 @@ extends RefCounted
 
 const Shop = preload("res://scripts/economy/shop_catalog.gd")
 const Economy = preload("res://scripts/economy/economy.gd")
+const Inventory = preload("res://scripts/ui/inventory_book_page.gd")
+const InventoryCatalog = preload("res://scripts/economy/inventory_catalog.gd")
 const FIRST_ROW := 182.0
 const ROW_STEP := 88.0
 const ROW_HEIGHT := 80.0
 const WARN := Color("d9ad8a")
+## Com o ícone v1 do item (15/12/2026), o texto da linha começa depois dele.
+const TEXT_X := 156.0
+const ICON_CENTER := Vector2(120, 40)
+
+static func item_icon(id: String) -> Texture2D:
+	return Inventory.icon_texture(str(InventoryCatalog.ITEM_ICONS.get(id, id)))
 
 static func build(hud: Control, game: Node) -> void:
 	var data: Dictionary = game.store.data
@@ -21,7 +29,8 @@ static func build(hud: Control, game: Node) -> void:
 		var id: String = items[index]
 		var item: Dictionary = Shop.ITEMS[id]
 		var top := FIRST_ROW + index * ROW_STEP
-		hud._label(item["description"], Rect2(106, top + 32, 520, 44), 14, hud.MUTED)
+		var text_x := TEXT_X if item_icon(id) != null else 106.0
+		hud._label(item["description"], Rect2(text_x, top + 32, 626 - text_x, 44), 14, hud.MUTED)
 		var blocker := Shop.blocker(data, id)
 		var caption := "Esgotado" if blocker == "Esgotado" else "Comprar · %d" % int(item["price"])
 		var button: Button = hud._button(caption, Rect2(650, top + 16, 204, 40), func():
@@ -33,8 +42,9 @@ static func build(hud: Control, game: Node) -> void:
 
 static func draw(hud: Control, game: Node) -> void:
 	var data: Dictionary = game.store.data
-	hud.draw_circle(Vector2(714, 146), 6, hud.LOOT_COIN.darkened(.35))
-	hud.draw_circle(Vector2(714, 146), 4, hud.LOOT_COIN)
+	if not hud._pixel_icon("obolo", Vector2(714, 146), 10.5):
+		hud.draw_circle(Vector2(714, 146), 6, hud.LOOT_COIN.darkened(.35))
+		hud.draw_circle(Vector2(714, 146), 4, hud.LOOT_COIN)
 	hud._text("%d %s" % [Economy.coins(data), Economy.CURRENCY], Vector2(728, 152), 17, hud.LOOT_COIN)
 	var items: Array = Shop.SHOPS.get(hud.shop_id, [])
 	for index in range(items.size()):
@@ -42,5 +52,8 @@ static func draw(hud: Control, game: Node) -> void:
 		var item: Dictionary = Shop.ITEMS[id]
 		var top := FIRST_ROW + index * ROW_STEP
 		hud._frame(Rect2(86, top, 788, ROW_HEIGHT), true, .65)
-		hud._fit_text(item["name"], Vector2(106, top + 26), 420, 20, hud.IVORY, true)
+		var icon := item_icon(id)
+		if icon != null: hud._pixel_texture(icon, Vector2(0, top) + ICON_CENTER, 48)
+		var text_x := TEXT_X if icon != null else 106.0
+		hud._fit_text(item["name"], Vector2(text_x, top + 26), 556 - text_x, 20, hud.IVORY, true)
 		hud._text("%d/%d" % [Shop.owned(data, id), int(item["limit"])], Vector2(580, top + 26), 14, hud.GOLD)

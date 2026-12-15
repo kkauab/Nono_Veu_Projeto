@@ -94,8 +94,8 @@ def _cape(rig):
             a = r * COLS + k
             faces.append((a, a + 1, a + 1 + COLS, a + COLS))
             trim.append(r == len(rows_z) - 2)
-    obj = _skinned(CAPE_PREFIX + "_Capa", verts, faces, weights, rig, _material("Senu_manto_petroleo", CAPE_RGB))
-    obj.data.materials.append(_material("Senu_manto_debrum", TRIM_RGB))
+    obj = _skinned(CAPE_PREFIX + "_Capa", verts, faces, weights, rig, _material("Senu_manto_petroleo", FC.CAPE_RGB))
+    obj.data.materials.append(_material("Senu_manto_debrum", FC.TRIM_RGB))
     for poly, is_trim in zip(obj.data.polygons, trim):
         poly.material_index = 1 if is_trim else 0
     obj.modifiers.new("Espessura", "SOLIDIFY").thickness = 0.016
@@ -115,7 +115,7 @@ def _collar(rig):
             side = "clavicle_l" if x > 0.06 else "clavicle_r" if x < -0.06 else None
             weights.append({"spine_03": 0.75, side: 0.25} if side else {"spine_03": 0.85, "neck_01": 0.15})
     faces = [(i, (i + 1) % seg, seg + (i + 1) % seg, seg + i) for i in range(seg)]
-    obj = _skinned("Senu_Xale", verts, faces, weights, rig, _material("Senu_xale_petroleo", CAPE_RGB))
+    obj = _skinned("Senu_Xale", verts, faces, weights, rig, _material("Senu_xale_petroleo", FC.CAPE_RGB))
     obj.modifiers.new("Espessura", "SOLIDIFY").thickness = 0.02
 
 

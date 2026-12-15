@@ -47,11 +47,35 @@ func _run() -> void:
 	for icon in ["khopesh", "daggers", "jar", "tool", "chest", "map", "scroll", "cord", "fragment", "seal"]:
 		var texture := Page.icon_texture(icon)
 		_check(texture != null and texture.get_width() > 0, icon + " has a real game sprite or an existing HUD symbol")
-	var sword := Page.icon_texture("khopesh") as AtlasTexture
-	var daggers := Page.icon_texture("daggers") as AtlasTexture
-	_check(sword != null and sword.atlas.resource_path == "res://assets/sprites/senu_shared_v6.png", "The sword preview reuses Senu's actual isolated equipment cel")
-	_check(daggers != null and daggers.atlas.resource_path == "res://assets/sprites/senu_shared_v6.png", "The dagger preview reuses Senu's actual isolated equipment cel")
-	_check(sword.region.size.x <= 384 and sword.region.size.y <= 384 and not sword.region.intersects(daggers.region), "Weapon previews crop only their distinct native alpha bounds")
+	# Ícones v1: cada objeto tem o seu, em 32 px; as armas também têm 64 px na prévia.
+	for icon in ["khopesh", "daggers", "balsamo", "mirra", "jarro_mirra", "pedra_amolar", "tempera", "tempera_khopesh", "tempera_adagas", "tenaz", "amuleto", "sandalias", "mapa", "pena", "escala", "cordao", "rede", "fragmento", "selo_voz", "selo_mare", "selo_ceu"]:
+		var v1 := Page.icon_texture(icon)
+		_check(v1 != null and v1.resource_path.begins_with(Page.ICONS_V1) and v1.get_width() == 32 and v1.get_height() == 32, icon + " uses its own 32 px v1 icon")
+	for icon in ["khopesh", "daggers"]:
+		var large := Page.icon_texture(icon, true)
+		_check(large != null and large.resource_path.begins_with(Page.ICONS_V1) and large.get_width() == 64, icon + " has a 64 px preview")
+	_check(Page.icon_texture("key_spear").resource_path == "res://assets/ui/icones_v1/armas/chave_lanca_32.png" and Page.icon_texture("key_spear", true).resource_path == "res://assets/ui/icones_v1/armas/chave_lanca.png", "The key-spear uses its v1 pixel icon, larger in the preview")
+	var shown: Array[String] = []
+	for entry in Catalog.entries({"weapons": ["e01_khopesh_discipulo"], "equipped": "e01_khopesh_discipulo", "purchases": {"jarro_balsamo": 1, "mirra": 1, "pedra_amolar": 1, "tempera_khopesh": 1, "mapa_rotas": 1, "amuleto_cornalina": 1, "sandalias_caravana": 1, "pena_bennu": 1}, "items": {}, "collected": ["quest_mirra", "quest_tenaz", "quest_escala", "fisher_knot", "isle_net"], "fragments": 2, "skills": [], "xp": 0, "coins": 0, "flags": {"seal_bells": true, "seal_water": true, "seal_stars": true}}, Weapons):
+		shown.append(str(entry["icon"]))
+		_check(Page.icon_texture(str(entry["icon"])) != null, str(entry["id"]) + " resolves its catalog icon")
+	for icon in ["balsamo", "mirra", "pedra_amolar", "tempera_khopesh", "mapa", "amuleto", "sandalias", "pena", "jarro_mirra", "tenaz", "escala", "cordao", "rede", "selo_voz", "selo_mare", "selo_ceu", "fragmento"]:
+		_check(icon in shown, "The catalog assigns the " + icon + " icon")
+	var holder := Control.new()
+	var slot_icon := Page._icon(holder, "balsamo", Rect2(5, 4, 42, 42), 4.0 / 3.0)
+	_check(slot_icon.size == Vector2(32, 32) and slot_icon.position == Vector2(18, 17), "At 1280x720 a slot shows the 32 px icon at 1x, centred")
+	var slot_weapon := Page._icon(holder, "khopesh", Rect2(5, 4, 42, 42), 4.0 / 3.0)
+	_check(slot_weapon.texture.resource_path.ends_with("khopesh_discipulo_48.png") and slot_weapon.size == Vector2(48, 48), "At 1280x720 a weapon slot shows the centred 48 px weapon at 1x")
+	for icon in ["khopesh", "daggers", "key_spear"]:
+		var medium := Page.icon_for_side(icon, 56)
+		_check(medium != null and medium.get_width() == 48 and medium.get_height() == 48, icon + " has a centred 48 px slot icon")
+	var wide_icon := Page._icon(holder, "balsamo", Rect2(5, 4, 42, 42), 2.0)
+	_check(wide_icon.size == Vector2(64, 64), "At 1920x1080 the same slot doubles the icon by whole pixels")
+	var preview := Page._icon(holder, "khopesh", Rect2(593, 151, 174, 131), 4.0 / 3.0)
+	_check(preview.texture.get_width() == 64 and preview.size == Vector2(128, 128), "The detail preview shows the 64 px weapon at 2x")
+	var item_preview := Page._icon(holder, "balsamo", Rect2(593, 151, 174, 131), 4.0 / 3.0)
+	_check(item_preview.size == preview.size, "Item and weapon previews have the same displayed size")
+	holder.free()
 	print("INVENTORY BOOK checks=%d failures=%d %s" % [checks, failures.size(), failures])
 	quit(0 if failures.is_empty() else 1)
 

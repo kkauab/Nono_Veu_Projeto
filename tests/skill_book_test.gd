@@ -1,6 +1,7 @@
 extends SceneTree
 const Page = preload("res://scripts/ui/skill_book_page.gd")
 const Store = preload("res://scripts/save/save_store.gd")
+const Catalog = preload("res://scripts/progression/skill_catalog.gd")
 var checks := 0
 var failures: Array[String] = []
 
@@ -98,6 +99,12 @@ func _run() -> void:
 	_check(not page.holding and book.game.buy_calls == 1, "Leaving the page cancels without learning off screen")
 	page.free()
 	book.free()
+	for id in Catalog.ORDER:
+		for state in ["aprendida", "disponivel", "bloqueada"]:
+			var medal := Page.medal_texture(str(Catalog.NODES[id]["branch_id"]), state)
+			_check(medal != null and medal.get_width() == 40 and medal.get_height() == 40, "%s has a 40 px %s medallion" % [id, state])
+	_check(Page.node_state(true, false) == "aprendida" and Page.node_state(false, true) == "disponivel" and Page.node_state(false, false) == "bloqueada", "Node state names match the medallion files")
+	_check(Page.medal_scale(4.0 / 3.0) == 1.0 and Page.medal_scale(2.0) == 1.0 and Page.medal_scale(8.0 / 3.0) == 2.0, "Medallions scale by whole pixels and stay apart at every resolution")
 	await process_frame
 	print("SKILL BOOK checks=%d failures=%d %s" % [checks, failures.size(), failures])
 	quit(0 if failures.is_empty() else 1)

@@ -9,12 +9,18 @@ const DAGGERS = preload("res://resources/weapons/daggers.tres")
 const KEY_SPEAR = preload("res://resources/weapons/gatekeeper_key_spear.tres")
 const WeaponCatalog=preload("res://scripts/data/weapon_catalog.gd")
 const FILTERS := ["Todos", "Armas", "Itens", "Fragmentos", "Chaves"]
+## Cada objeto tem o próprio ícone v1 (assets/ui/icones_v1/itens); ver inventory_book_page.gd.
+const ITEM_ICONS := {
+	"jarro_balsamo": "balsamo", "mirra": "mirra", "pedra_amolar": "pedra_amolar",
+	"tempera_khopesh": "tempera_khopesh", "tempera_adagas": "tempera_adagas", "mapa_rotas": "mapa",
+	"amuleto_cornalina": "amuleto", "sandalias_caravana": "sandalias", "pena_bennu": "pena"
+}
 const QUEST_OBJECTS := {
-	"quest_mirra": ["Jarro de mirra", "Merit espera este jarro recuperado no Jardim Inundado.", "quest_done_merit", "jar"],
-	"quest_tenaz": ["Tenaz marcada", "A espiral no cabo pertence à ferramenta perdida de Nakht.", "quest_done_nakht", "tool"],
-	"quest_escala": ["Escala da guarda", "O rolo conserva os nomes do turno de Tarek. Leve-o à Casa da Guarda.", "quest_done_tarek", "scroll"],
-	"fisher_knot": ["Cordão dos irmãos", "Um nó capaz de devolver a Sabu a lembrança do irmão.", "fisher_knot_shown", "cord"],
-	"isle_net": ["Rede de Hori", "Uma rede antiga recuperada na Ilha do Bennu. Hori ainda pode reconhecer os nós.", "isle_net_done", "cord"]
+	"quest_mirra": ["Jarro de mirra", "Merit espera este jarro recuperado no Jardim Inundado.", "quest_done_merit", "jarro_mirra"],
+	"quest_tenaz": ["Tenaz marcada", "A espiral no cabo pertence à ferramenta perdida de Nakht.", "quest_done_nakht", "tenaz"],
+	"quest_escala": ["Escala da guarda", "O rolo conserva os nomes do turno de Tarek. Leve-o à Casa da Guarda.", "quest_done_tarek", "escala"],
+	"fisher_knot": ["Cordão dos irmãos", "Um nó capaz de devolver a Sabu a lembrança do irmão.", "fisher_knot_shown", "cordao"],
+	"isle_net": ["Rede de Hori", "Uma rede antiga recuperada na Ilha do Bennu. Hori ainda pode reconhecer os nós.", "isle_net_done", "rede"]
 }
 
 static func entries(data: Dictionary, weapons: Array = []) -> Array[Dictionary]:
@@ -49,6 +55,7 @@ static func entries(data: Dictionary, weapons: Array = []) -> Array[Dictionary]:
 		elif id == "pena_bennu":
 			icon = "feather"
 			stats = ["Capacidade de bálsamo: +1", "Recompensa da Ilha do Bennu"]
+		icon = str(ITEM_ICONS.get(id, icon))
 		result.append({"id": id, "name": item["name"], "description": item["description"], "category": "Itens", "kind": "upgrade", "icon": icon, "count": count, "stats": stats, "note": "Melhoria ativa"})
 	var collected: Array = data.get("collected", [])
 	for id in QUEST_OBJECTS:
@@ -56,12 +63,12 @@ static func entries(data: Dictionary, weapons: Array = []) -> Array[Dictionary]:
 		if id not in collected or item[2] in collected: continue
 		result.append({"id": id, "name": item[0], "description": item[1], "category": "Chaves", "kind": "quest", "icon": item[3], "count": 1, "stats": ["Objeto de missão", "Permanece até ser entregue"], "note": "Leve-o ao morador indicado"})
 	var flags: Dictionary = data.get("flags", {})
-	for pair in [["seal_bells", "Selo da Voz"], ["seal_water", "Selo da Maré"], ["seal_stars", "Selo do Céu"]]:
+	for pair in [["seal_bells", "Selo da Voz", "selo_voz"], ["seal_water", "Selo da Maré", "selo_mare"], ["seal_stars", "Selo do Céu", "selo_ceu"]]:
 		if not bool(flags.get(pair[0], false)): continue
-		result.append({"id": pair[0], "name": pair[1], "description": "Uma lembrança despertada. Integra a passagem das Três Lembranças.", "category": "Chaves", "kind": "key", "icon": "seal", "count": 1, "stats": ["Selo despertado", "Acesso à Porta das Três Lembranças"], "note": "Registrado na travessia"})
+		result.append({"id": pair[0], "name": pair[1], "description": "Uma lembrança despertada. Integra a passagem das Três Lembranças.", "category": "Chaves", "kind": "key", "icon": pair[2], "count": 1, "stats": ["Selo despertado", "Acesso à Porta das Três Lembranças"], "note": "Registrado na travessia"})
 	var fragments := int(data.get("fragments", 0))
 	if fragments > 0:
-		result.append({"id": "nous", "name": "Fragmentos de Nous", "description": "Lembranças da exploração que podem despertar capacidades na Árvore das Emanações.", "category": "Fragmentos", "kind": "resource", "icon": "fragment", "count": fragments, "stats": ["Disponíveis: %d" % fragments, "Usados para aprender emanações"], "note": "Consulte a Árvore das Emanações"})
+		result.append({"id": "nous", "name": "Fragmentos de Nous", "description": "Lembranças da exploração que podem despertar capacidades na Árvore das Emanações.", "category": "Fragmentos", "kind": "resource", "icon": "fragmento", "count": fragments, "stats": ["Disponíveis: %d" % fragments, "Usados para aprender emanações"], "note": "Consulte a Árvore das Emanações"})
 	return result
 
 static func filtered(items: Array[Dictionary], category: String) -> Array[Dictionary]:

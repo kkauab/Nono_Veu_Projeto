@@ -41,3 +41,12 @@ Durante a exploração, só dois grupos ficam fixos na tela; o resto aparece qua
 - **Embaixo à esquerda:** a arma é um ícone com tecla Q e recarga em varredura com segundos. O Selo de Mercúrio (C) ganha o próprio ícone. O nome da arma aparece por 3 s ao trocar, e um brilho avisa quando a recarga termina. Os bálsamos continuam acima.
 - **Perigo:** abaixo de 25% de vida, as bordas da tela pulsam em vermelho.
 - As cantoneiras douradas dos quatro cantos foram removidas.
+
+## Ícones v1 no HUD (15/12/2026)
+
+O HUD passou a usar a mesma pixel art do inventário e da árvore, desenhada em pixels de tela e escala inteira (`docs/ICONES_V1.md`).
+
+- **Sol:** face de ouro com centro de lápis para o número do nível. O anel de XP é uma faixa verde-sálvia recortada da textura `sol_xp`, que se fecha no sentido horário.
+- **Arma e Selo:** molduras de bronze chanfradas com fundo de tinta. A arma usa o ícone de 48 px centrado pelo contorno (Khopesh, Adagas ou Chave-Lança) e o Selo, a medalha de Mercúrio. Na recarga, moldura e ícone ficam acinzentados e a varredura escurece só o fundo; quando a arma fica pronta, um brilho de ouro em pixels inteiros abre a partir da moldura.
+- **Contadores e bálsamos:** óbolo e cristal de Nous ao lado dos números; cada carga de bálsamo é um jarro, cheio ou vazio. As teclas Q, C e R ficam em placas de bronze.
+- **Loja:** cada linha mostra o ícone do item, e o saldo leva o óbolo.
