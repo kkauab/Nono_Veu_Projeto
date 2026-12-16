@@ -120,7 +120,7 @@ const WATER_HOLES := [Rect2i(32, 3, 2, 2), Rect2i(30, 23, 3, 3), Rect2i(15, 22, 
 ## que passaram a abrir (Gustavo, 15/12/2026): estavam em (24, -3) e (19, -3). O santuário
 ## da Primeira Palavra (hub, hub_shrine) ficava diante da porta da sacristia, em (-3, -3).
 const MARKERS := {
-	"hub_spawn": Vector2(-1, -1), "hub": Vector2(-1.9, -3), "hub_shrine": Vector2(-1.9, -3),
+	"hub_spawn": Vector2(-1, -1), "hub": Vector2(-2, -3), "hub_shrine": Vector2(-2, -3),
 	"s1": Vector2(7, 20), "market_rest": Vector2(23, -3), "inscricao": Vector2(-3, 0),
 	"adagas": Vector2(42, 26), "alavanca": Vector2(5, 20), "alavanca_aqueduct": Vector2(18, 24),
 	"selo": Vector2(-12, 25), "nous_cais": Vector2(14, -1), "nous_patio": Vector2(36, 27),

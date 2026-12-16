@@ -25,7 +25,8 @@ func _init() -> void:
 
 
 func _run() -> void:
-	create_timer(240.0).timeout.connect(_on_timeout)
+	# O teste visita todas as casas: o limite cresce com elas (eram 4; hoje são 9).
+	create_timer(120.0 + 60.0 * Catalog.HOUSES.size()).timeout.connect(_on_timeout)
 	capture = "--capture-views" in OS.get_cmdline_user_args()
 	_test_math()
 	_test_bindings()
