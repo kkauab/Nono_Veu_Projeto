@@ -29,6 +29,7 @@ func _ready() -> void:
 	_draw_tick = fposmod(position.x * .013 + position.y * .007, .1)
 	time = fposmod(absf(position.x * .017 + position.y * .011), 6.0)
 	_footprint = footprint()
+	if kind == "shrine": Totem.attach(self)
 	if _footprint.is_empty():
 		return
 	_ground_shade = Geometry2D.offset_polygon(_footprint, 2.0)
@@ -58,6 +59,8 @@ func footprint() -> PackedVector2Array:
 			base = PackedVector2Array([Vector2(-9, 0), Vector2(0, -4), Vector2(9, 0), Vector2(0, 4)])
 		"npc":
 			base = PackedVector2Array([Vector2(-6, 0), Vector2(0, -3), Vector2(6, 0), Vector2(0, 3)])
+		"shrine" when Totem.available():
+			base = Totem.footprint()
 		_:
 			if STANDS.has(kind):
 				base = Art.footprint(STANDS[kind][0])
@@ -129,6 +132,7 @@ func _draw() -> void:
 			draw_line(Vector2(4, -18), Vector2(4, -7), Color("dbcfaa"), 1)
 			draw_rect(Rect2(3, -7, 3, 3), teal if opened else gold)
 		"shrine":
+			if Totem.draw(self, time, touching): return
 			if not _base("pillar", .58):
 				draw_rect(Rect2(-8, -27, 16, 25), Color("69786f"))
 			draw_line(Vector2(0, -26), Vector2(0, -14), gold, 1)
@@ -246,3 +250,16 @@ func _draw_figure() -> void:
 	draw_set_transform(Vector2.ZERO, 0, Vector2(-1 if figure == "brother" else 1, 1))
 	draw_texture_rect_region(_fisherman, Rect2(-64, -112, 128, 128), Rect2(frame % 4 * 128, frame / 4 * 128, 128, 128), tint)
 	draw_set_transform(Vector2.ZERO)
+
+# --- Fase 2 (15/12/2026): totem da torre 3D+2D (scripts/world/tower_totem.gd) ---
+const Totem = preload("res://scripts/world/tower_totem.gd")
+## Senu está com a mão na pedra (menu da torre aberto).
+var touching := false
+
+## Onde Senu fica para tocar o totem, vindo de `from`.
+func stand_point(from: Vector2) -> Dictionary:
+	return Totem.stand_point(self, from)
+
+## Os lugares possíveis, do preferido ao último recurso.
+func stand_points(from: Vector2) -> Array:
+	return Totem.stand_points(self, from)

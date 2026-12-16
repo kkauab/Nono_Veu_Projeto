@@ -26,15 +26,17 @@ func _run() -> void:
 	world.store.data["skills"] = []
 	world._apply_upgrades(true)
 	var original_damage: int = world.player.damage_bonus
+	# A árvore só ensina meditando numa torre (fase 2): o caderno é aberto com Senu na torre.
+	world.tower_item = get_nodes_in_group("interactables").filter(func(n): return n.kind == "shrine")[0]
 	world.hud.show_overlay("tree")
 	await process_frame
 	await process_frame
-	var page = world.hud.find_child("SkillBookPage", true, false)
-	_check(page != null and paused, "The actual tree overlay opens the paused notebook skill page")
+	var page = world.hud.find_child("EmanationsScreen", true, false)
+	_check(page != null and paused, "The actual tree overlay opens the paused Emanations screen")
 	if page == null:
 		_finish()
 		return
-	_check(page.nodes.size() == 13, "The real notebook exposes all 13 catalog nodes")
+	_check(page.nodes.size() == 13, "The real screen exposes all 13 catalog nodes")
 	await _click(page.nodes["vontade"])
 	_check(page.selected_id == "vontade" and world.store.data["skills"].is_empty(), "Clicking the real node selects without buying")
 	page.hold_button.pressed.emit()
@@ -54,7 +56,7 @@ func _run() -> void:
 	await create_timer(.25).timeout
 	_check(world.store.data["fragments"] == 4 and world.store.data["skills"].count("vontade") == 1, "Keeping the input held cannot repeat the purchase")
 	await _mouse(at, false)
-	_check(not FileAccess.file_exists(world.store.path), "Learning through the notebook does not write a tower save")
+	_check(not FileAccess.file_exists(world.store.path), "Learning on the tree screen does not write a tower save")
 	await _click(page.nodes["materia"])
 	at = page.hold_button.get_global_rect().get_center()
 	await _mouse(at, true)
@@ -63,24 +65,24 @@ func _run() -> void:
 	await process_frame
 	await create_timer(1.6).timeout
 	await _mouse(at, false)
-	_check(not "materia" in world.store.data["skills"] and world.store.data["fragments"] == 4, "Leaving the notebook page cancels the pending GUI purchase")
+	_check(not "materia" in world.store.data["skills"] and world.store.data["fragments"] == 4, "Leaving the tree screen cancels the pending GUI purchase")
 	world.hud.show_overlay("tree")
 	await process_frame
 	await process_frame
-	page = world.hud.find_child("SkillBookPage", true, false)
+	page = world.hud.find_child("EmanationsScreen", true, false)
 	page.select_skill("materia")
-	page.hold_button.grab_focus()
-	await _key(KEY_SPACE, true)
+	await _key(KEY_E, true)
 	await create_timer(.3).timeout
-	_check(page.holding and page.hold_progress > 0, "Space starts the focused hold button without requiring a mouse")
-	await _key(KEY_SPACE, false)
-	_check(not page.holding and not "materia" in world.store.data["skills"], "Releasing Space also cancels the purchase")
-	page.select_skill("intelecto")
-	page.hold_button.grab_focus()
-	await _key(KEY_ENTER, true)
+	_check(page.holding and page.hold_progress > 0, "Holding E starts the hold without requiring a mouse")
+	await _key(KEY_E, false)
+	_check(not page.holding and not "materia" in world.store.data["skills"], "Releasing E also cancels the purchase")
+	await _key(KEY_RIGHT, true)
+	await _key(KEY_RIGHT, false)
+	_check(page.selected_id == "intelecto", "Arrow keys move the selection between nodes")
+	await _key(KEY_E, true)
 	await create_timer(1.7).timeout
-	await _key(KEY_ENTER, false)
-	_check("intelecto" in world.store.data["skills"] and world.store.data["fragments"] == 2, "Enter can complete one real purchase at the correct cost")
+	await _key(KEY_E, false)
+	_check("intelecto" in world.store.data["skills"] and world.store.data["fragments"] == 2, "Holding E completes one real purchase at the correct cost")
 	_check(is_equal_approx(world.player.power_cooldown_scale, .8), "The keyboard purchase applies its real cooldown effect")
 	page.select_skill("lamina_ascendente")
 	_check(page.hold_button.disabled, "An unavailable real node explains its prerequisite state and disables confirmation")

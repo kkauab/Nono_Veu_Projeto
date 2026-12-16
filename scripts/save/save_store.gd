@@ -24,7 +24,7 @@ func _init(save_path: String = "user://progress.json") -> void:
 	data = fresh_data()
 
 static func fresh_data() -> Dictionary:
-	return {"version": VERSION, "world_revision": 3, "fragments": 0, "collected": [], "skills": [], "weapons": [WEAPONS[0]], "equipped": WEAPONS[0], "defeated": [], "visited": [], "checkpoint": "hub", "flags": {"shortcut": false, "boss": false, "complete": false, "aqueduct": false, "memory_market": false, "memory_dock": false, "seal_bells": false, "seal_water": false, "seal_stars": false, "bells_clue": false, "water_clue": false, "stars_clue": false, "memory_pilgrim": false, "memory_copper": false, "opening_seen": false, "echo": false, "sea_route": false}, "puzzles": {"bells": [], "water": 0, "water_sources": [false, false], "stars": [0, 0, 0]}, "xp": 0, "coins": 0, "purchases": {}, "items": {}}
+	return {"version": VERSION, "world_revision": 3, "fragments": 0, "collected": [], "skills": [], "weapons": [WEAPONS[0]], "equipped": WEAPONS[0], "defeated": [], "visited": [], "checkpoint": "hub", "flags": {"shortcut": false, "boss": false, "complete": false, "aqueduct": false, "memory_market": false, "memory_dock": false, "seal_bells": false, "seal_water": false, "seal_stars": false, "bells_clue": false, "water_clue": false, "stars_clue": false, "memory_pilgrim": false, "memory_copper": false, "opening_seen": false, "echo": false, "sea_route": false}, "puzzles": {"bells": [], "water": 0, "water_sources": [false, false], "stars": [0, 0, 0]}, "xp": 0, "coins": 0, "purchases": {}, "items": {}, "forge": {}, "respecs": 0, "shade": null}
 
 func load_progress() -> bool:
 	for candidate in [path, path + ".bak"]:
@@ -56,6 +56,8 @@ func load_progress() -> bool:
 		for shelf in ["purchases", "items"]:
 			if not data.has(shelf):
 				data[shelf] = {}
+		# Fase 2 (torre): forja, banhos e sombra são opcionais; saves antigos recebem o padrão.
+		TowerServices.normalize(data)
 		data["world_revision"] = 3.0
 		loaded_existing = true
 		return true
@@ -85,6 +87,12 @@ func _valid(value: Variant) -> bool:
 			if not (amount is float or amount is int) or float(amount) != floorf(float(amount)) or amount < 0 or amount > 999999:
 				return false
 	if (value.has("purchases") or value.has("items")) and not ShopCatalog.valid_state(value.get("purchases", {}), value.get("items", {})):
+		return false
+	if value.has("forge") and not TowerServices.valid_forge(value["forge"]):
+		return false
+	if value.has("respecs") and not TowerServices.valid_respecs(value["respecs"]):
+		return false
+	if value.has("shade") and not TowerServices.valid_shade(value["shade"]):
 		return false
 	if value.get("checkpoint") not in CHECKPOINTS or value.get("equipped") not in WEAPONS:
 		return false
@@ -177,4 +185,63 @@ func purchase(skill_id: String) -> bool:
 	var definition: Dictionary = SKILLS[skill_id]
 	data["fragments"] -= definition["cost"]
 	data["skills"].append(skill_id)
+	return true
+
+# --- Fase 2 (15/12/2026): torre e sombra de Senu (docs/SALVAR_NAS_TORRES.md) ---
+const TowerServices = preload("res://scripts/progression/tower_services.gd")
+## Única exceção à regra das torres: a morte e a coleta da sombra mudam no disco só estes campos.
+const SHADE_FIELDS := ["fragments", "coins", "shade"]
+
+## O último registro gravado (arquivo ou .bak, como load_progress), sem tocar em `data`.
+## Vazio quando não há jornada gravada.
+func read_anchored() -> Dictionary:
+	for candidate in [path, path + ".bak"]:
+		if not FileAccess.file_exists(candidate):
+			continue
+		var parser := JSON.new()
+		if parser.parse(FileAccess.get_file_as_string(candidate)) != OK:
+			continue
+		if _valid(parser.data):
+			return parser.data
+	return {}
+
+## Lê o registro gravado, deixa `change` alterar só {fragments, coins, shade} e grava de forma
+## atômica (tmp + .bak, como save_progress). Os valores vêm do disco, nunca da sessão: morrer de
+## propósito e fechar o jogo não duplica Nous. Devolve o registro gravado, ou {} (nada gravado
+## antes, ou falha; last_error diz o motivo).
+func rewrite_shade_fields(change: Callable) -> Dictionary:
+	last_error = ""
+	var record := read_anchored()
+	if record.is_empty():
+		return {}
+	var fields := {"fragments": record["fragments"], "coins": record.get("coins", 0), "shade": record.get("shade")}
+	change.call(fields)
+	for key in SHADE_FIELDS:
+		record[key] = fields[key]
+	if not _valid(record):
+		last_error = "A sombra não pôde ser gravada."
+		return {}
+	return record if _write_record(record) else {}
+
+func _write_record(record: Dictionary) -> bool:
+	var absolute := ProjectSettings.globalize_path(path)
+	if DirAccess.make_dir_recursive_absolute(absolute.get_base_dir()) != OK:
+		last_error = "Não foi possível criar a pasta do salvamento."
+		return false
+	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	if file == null:
+		last_error = "Não foi possível escrever o salvamento."
+		return false
+	file.store_string(JSON.stringify(record, "\t"))
+	file.flush()
+	file.close()
+	if FileAccess.file_exists(path):
+		if FileAccess.file_exists(path + ".bak"):
+			DirAccess.remove_absolute(absolute + ".bak")
+		if DirAccess.rename_absolute(absolute, absolute + ".bak") != OK:
+			last_error = "Não foi possível preservar o backup."
+			return false
+	if DirAccess.rename_absolute(absolute + ".tmp", absolute) != OK:
+		last_error = "Falha ao concluir o salvamento; o backup foi preservado."
+		return false
 	return true

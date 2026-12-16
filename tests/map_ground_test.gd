@@ -87,7 +87,8 @@ func _ground(props: Array, stands: Array) -> void:
 		var centre := Vector2.ZERO
 		for point in ground[0]: centre += point / ground[0].size()
 		check(_blocked_by(node, centre), "%s: a colisão cobre o meio da base pintada" % name)
-		if node.kind not in ["bollard", "rubble", "iri_relic", "iri_mark", "npc"]:
+		# O totem da torre (fase 2) tem o pivô no centro da base: Senu o rodeia e toca por qualquer lado.
+		if node.kind not in ["bollard", "rubble", "iri_relic", "iri_mark", "npc", "shrine"]:
 			# The pivot is the front corner of a painted base: nothing invisible in front.
 			check(not _blocked_by(node, node.position + Vector2(0, 3)), "%s: nenhuma parede invisível na frente da base" % name)
 	for first in range(standing.size()):
@@ -158,12 +159,14 @@ func _passages(pieces: Array) -> void:
 		# Gateway arches take part of a doorway; more than that is a blocked passage.
 		check(open >= floor_samples * .45, "Passagem %s em %s: %d de %d pontos livres" % [connector["room"], rect, open, floor_samples])
 	for waypoint: Vector2 in PortLayout.MAIN_ROUTE_WAYPOINTS:
-		check(_reaches(reached, PortLayout.iso(waypoint), 14), "Rota principal passa por %s" % waypoint)
+		check(_reaches(reached, _route_goal(PortLayout.iso(waypoint)), 14), "Rota principal passa por %s" % waypoint)
 	for item in world.actors.get_children():
 		# Quem anda pelo Porto não tem "frente" fixa; os vendedores, sim.
 		if item is PortInteractable and item.active and item.kind != "townsfolk" and _reaches(open_floor, item.position, 40):
 			# Bases lie behind the pivot: the spot just in front is where the player stops.
-			check(_reaches(reached, item.position + Vector2(0, 13), 9), "Dá para parar na frente de %s %s" % [item.kind, item.item_id])
+			var front: Vector2 = item.position + Vector2(0, 13)
+			if item.kind == "shrine" and item.has_method("stand_point"): front = item.stand_point(item.position + Vector2(0, 40))["at"]
+			check(_reaches(reached, front, 9), "Dá para parar na frente de %s %s" % [item.kind, item.item_id])
 
 func _probes(polygon: PackedVector2Array) -> Array[Vector2]:
 	# Corners and edge midpoints, a pixel and a half inside, and the centre.
@@ -175,6 +178,13 @@ func _probes(polygon: PackedVector2Array) -> Array[Vector2]:
 		probes.append(corner)
 		probes.append(corner.lerp(polygon[(index + 1) % polygon.size()].move_toward(centre, 1.5), .5))
 	return probes
+
+## Um ponto da rota sobre o totem da torre vale pelo lugar onde Senu o toca.
+func _route_goal(point: Vector2) -> Vector2:
+	for item in world.actors.get_children():
+		if item is PortInteractable and item.kind == "shrine" and item.has_method("stand_point") and item.position.distance_to(point) < 4.0:
+			return item.stand_point(item.position + Vector2(0, 40))["at"]
+	return point
 
 func _blocked_by(node: Node, point: Vector2) -> bool:
 	var query := PhysicsPointQueryParameters2D.new()

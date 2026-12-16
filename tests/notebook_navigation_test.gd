@@ -21,7 +21,8 @@ func _run() -> void:
 	hud.show_overlay("")
 	await _key(KEY_N)
 	_check(hud.overlay == "journal" and paused, "N opens missions and pauses the world")
-	for target in ["pause", "map", "tree", "inventory", "settings", "exit", "journal"]:
+	_check(hud.get_node("PauseNotebook").get_node_or_null("NotebookTab_tree") == null, "The tree is no longer a notebook tab (it has its own screen)")
+	for target in ["pause", "map", "inventory", "settings", "exit", "journal"]:
 		var book: Control = hud.get_node("PauseNotebook")
 		await _click(book.get_node("NotebookTab_" + target))
 		_check(hud.overlay == target and paused, "A real click reaches " + target + " from the notebook")

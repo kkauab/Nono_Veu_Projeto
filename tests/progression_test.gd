@@ -140,6 +140,8 @@ func _test_world_events() -> void:
 		_check(bool(world.call("activate", pickup)), "world interaction collects " + pickup_id)
 		_check(not bool(world.call("activate", pickup)), "world interaction rejects duplicate " + pickup_id)
 	_check(store.data["fragments"] == 3, "world pickup rewards are not duplicated")
+	_check(not bool(world.call("buy_skill", "materia")), "the tree only teaches while meditating at a tower")
+	world.set("tower_item", _find_item(world, "hub"))
 	_check(bool(world.call("buy_skill", "materia")), "real skill purchase applies body upgrade")
 	_check(player.max_health == 120, "body node modifies actual player maximum health")
 	_check(not bool(world.call("buy_skill", "materia")), "real skill purchase cannot be repeated")
@@ -147,6 +149,7 @@ func _test_world_events() -> void:
 	_check(bool(world.call("buy_skill", "vontade")), "real skill purchase applies combat upgrade")
 	_check(player.damage_bonus == 4, "combat node modifies actual player damage bonus")
 	_check(not bool(world.call("buy_skill", "intelecto")), "world rejects skill beyond remaining balance")
+	world.set("tower_item", null)
 	var daggers: PortInteractable = _find_item(world, "adagas")
 	_check(daggers != null, "alternative weapon exists in world")
 	if daggers != null:
@@ -167,13 +170,15 @@ func _test_world_events() -> void:
 	if shrine != null:
 		player.position = shrine.position
 		_check(bool(world.call("activate", shrine)), "meditation chooses named checkpoint")
+		world.get("hud").show_overlay("")
 		player.position = Vector2(999999, -888888)
 		player.invulnerability_timer = 0.0
 		player.receive_hit(player.max_health + 1, player.position + Vector2.LEFT)
 		await create_timer(1.65).timeout
 		var anchors: Dictionary = world.get("checkpoints")
 		_check(player.position.is_equal_approx(Layout.iso(anchors["s1"])), "death returns to safe checkpoint instead of arbitrary previous coordinates")
-		_check(store.data["fragments"] == 1, "death preserves remaining exploration currency")
+		var shade: Variant = store.data["shade"]
+		_check(store.data["fragments"] == 0 and shade is Dictionary and int(shade["fragments"]) == 1, "death leaves the remaining Nous in Senu's shade")
 	var boss: VeilEnemy = world.get("boss")
 	_check(is_instance_valid(boss), "actual boss exists before defeat")
 	if is_instance_valid(boss):

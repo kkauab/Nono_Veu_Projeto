@@ -29,7 +29,7 @@ func _run() -> void:
 		root.size = dimensions
 		await process_frame
 		world.hud._geometry()
-		for page in ["pause", "settings", "controls", "exit", "journal", "map", "inventory", "tree"]:
+		for page in ["pause", "settings", "controls", "exit", "journal", "map", "inventory"]:
 			world.hud.show_overlay(page)
 			await process_frame
 			await process_frame
@@ -55,12 +55,6 @@ func _run() -> void:
 					chart.select_room(room["id"])
 					await process_frame
 					_check_text(book, str(dimensions.x) + " map " + str(room["id"]))
-			elif page == "tree":
-				var graph: Control = book.get_node("SkillBookPage")
-				for id in Skills.ORDER:
-					graph.select_skill(id)
-					await process_frame
-					_check_text(book, str(dimensions.x) + " tree " + id)
 			else:
 				_check_text(book, str(dimensions.x) + " " + page)
 				if page == "pause":

@@ -37,7 +37,7 @@ func _run() -> void:
 	var pickup := _item(world, "nous_cais")
 	world.player.position = pickup.position
 	_check(world.activate(pickup), "A real unique pickup updates the session")
-	_check(world.buy_skill("vontade"), "A skill is learned and applied in memory")
+	_check(not world.buy_skill("vontade") and world.store.data["fragments"] == 11, "Outside a tower the tree only shows; nothing is learned")
 	_check(world.buy_item("jarro_balsamo"), "A shop item is bought and applied in memory")
 	Quests.talk(world, "merit")
 	world.hud.show_overlay("")
@@ -57,6 +57,12 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	_check(FileAccess.file_exists(world.store.path), "The tower actually creates the save file")
+	_check(world.hud.overlay == "tower", "Meditating opens the tower menu")
+	var first_file := FileAccess.get_file_as_string(world.store.path)
+	_check(world.buy_skill("vontade"), "A skill is learned while meditating at the tower")
+	_check(FileAccess.get_file_as_string(world.store.path) == first_file, "Learning waits for the rise to be anchored")
+	world.hud.show_overlay("")
+	_check(world.tower_item == null and not world.has_unsaved_progress(), "Rising from the tower anchors what changed")
 	_check(world.player.health == world.player.max_health and world.store.data["items"]["balsamo"] == 1, "Tower rest still restores life and consumables")
 	var renewed := _enemy(world, enemy_id)
 	_check(renewed != null and not renewed.dead and enemy_id not in world.store.data["defeated"], "Tower saving renews common enemies and their reward cycle")
@@ -66,13 +72,23 @@ func _run() -> void:
 	var stored := SaveStore.new(path)
 	_check(stored.load_progress() and "vontade" in stored.data["skills"] and "quest_started_merit" in stored.data["collected"], "The tower includes learned skills, discoveries and accepted quests")
 	world.store.collect("unanchored_discovery", 1)
-	_check(world.buy_skill("materia") and world.buy_item("mirra"), "Further skills and purchases continue to function before the next tower")
+	_check(not world.buy_skill("materia") and world.buy_item("mirra"), "Away from the tower the tree stays closed; purchases continue before the next tower")
 	world.collect_loot("coin", 5)
 	world._flush_loot_save()
 	renewed.receive_hit(9999, renewed.position)
 	await process_frame
 	_check(FileAccess.get_file_as_string(path) == anchored, "Further purchases, combat, coins and discoveries leave the last tower file byte-for-byte unchanged")
 	_check(world.has_unsaved_progress(), "Further changes remain unanchored")
+	var before_death: Dictionary = JSON.parse_string(anchored)
+	world.player.invulnerability_timer = 0.0
+	world.player.receive_hit(world.player.max_health + 999, world.player.position + Vector2.LEFT)
+	await create_timer(1.7).timeout
+	var after_death: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var only_shade := after_death["shade"] is Dictionary and int(after_death["shade"]["fragments"]) == int(before_death["fragments"]) and int(after_death["shade"]["coins"]) == int(before_death["coins"]) and int(after_death["fragments"]) == 0 and int(after_death["coins"]) == 0
+	for key in after_death:
+		if key not in ["fragments", "coins", "shade"] and after_death[key] != before_death[key]: only_shade = false
+	_check(only_shade, "Death writes only the shade (Nous and obols from the anchored record)")
+	anchored = FileAccess.get_file_as_string(path)
 	world.quit_without_save()
 	world.save_and_quit()
 	world._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)

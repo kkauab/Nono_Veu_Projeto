@@ -30,6 +30,8 @@ func _run() -> void:
 	check(InputMap.has_action("cast_seal"), "C action is installed by the real game")
 	check(not player.try_seal(), "New journey has no free spell before learning it")
 	world.store.data["fragments"] = 28
+	check(not world.can_learn_skills(), "Away from a tower the tree only shows")
+	world.tower_item = get_nodes_in_group("interactables").filter(func(n): return n.kind == "shrine")[0]  # Meditando numa torre.
 	check(not world.buy_skill("convergencia_nous"), "Final ability is blocked before prerequisites")
 	check(world.store.data["fragments"] == 28, "Blocked world purchase spends no Nous")
 	player.health = 70
