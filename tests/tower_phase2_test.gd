@@ -125,7 +125,7 @@ func _world_flow() -> void:
 	await process_frame
 	_check(FileAccess.file_exists(path) and world.hud.overlay == "tower" and world.tower_item == shrine, "A torre grava e abre o menu")
 	var panel := _find(world.hud, "TowerPanel")
-	_check(panel != null and panel.rows().map(func(r): return r[0]) == ["arvore", "forja", "banho", "levantar"], "Menu traz Árvore, Forja, Banho de Maria e Levantar")
+	_check(panel != null and panel.rows().map(func(r): return r[0]) == ["arvore", "forja", "banho", "inscricao", "levantar"], "Menu traz Árvore, Forja, Banho de Maria, Inscrição (fase 4) e Levantar")
 	_check(panel != null and panel.title() == "Torre do Cais", "Menu mostra o nome da torre")
 	_check(_find(panel, "Opcao_levantar") is Button, "Opções também respondem ao clique")
 	_check(shrine.touching and world.player.process_mode == Node.PROCESS_MODE_ALWAYS and not world.player.controls_enabled, "Senu fica com a mão no totem, animado com o mundo pausado")

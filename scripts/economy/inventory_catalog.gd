@@ -8,6 +8,10 @@ const KHOPESH = preload("res://resources/weapons/khopesh.tres")
 const DAGGERS = preload("res://resources/weapons/daggers.tres")
 const KEY_SPEAR = preload("res://resources/weapons/gatekeeper_key_spear.tres")
 const WeaponCatalog=preload("res://scripts/data/weapon_catalog.gd")
+## Fase 3: nome, ícone e dano conforme o estágio da família da arma.
+const Families = preload("res://scripts/progression/weapon_families.gd")
+## Fase 4: glifos aprendidos e o tipo de dano de cada arma.
+const Inscriptions = preload("res://scripts/progression/weapon_inscriptions.gd")
 const FILTERS := ["Todos", "Armas", "Itens", "Fragmentos", "Chaves"]
 ## Cada objeto tem o próprio ícone v1 (assets/ui/icones_v1/itens); ver inventory_book_page.gd.
 const ITEM_ICONS := {
@@ -32,7 +36,8 @@ static func entries(data: Dictionary, weapons: Array = []) -> Array[Dictionary]:
 		result.append(_weapon(data, weapon, index))
 	for id in Shop.ITEMS:
 		var count := Shop.owned(data, id)
-		if count <= 0: continue
+		# Os glifos do Nakht entram abaixo, junto dos outros glifos aprendidos.
+		if count <= 0 or Shop.ITEMS[id].has("glyph"): continue
 		var item: Dictionary = Shop.ITEMS[id]
 		var icon := "jar"
 		var stats: Array[String] = ["Quantidade adquirida: %d" % count]
@@ -57,6 +62,12 @@ static func entries(data: Dictionary, weapons: Array = []) -> Array[Dictionary]:
 			stats = ["Capacidade de bálsamo: +1", "Recompensa da Ilha do Bennu"]
 		icon = str(ITEM_ICONS.get(id, icon))
 		result.append({"id": id, "name": item["name"], "description": item["description"], "category": "Itens", "kind": "upgrade", "icon": icon, "count": count, "stats": stats, "note": "Melhoria ativa"})
+	for glyph in Inscriptions.known_list(data):
+		var carriers: Array[String] = []
+		for weapon_id in WeaponCatalog.IDS:
+			if Inscriptions.inscription(data, weapon_id) == glyph: carriers.append(Families.display_name(data, WeaponCatalog.DEFINITIONS[WeaponCatalog.IDS.find(weapon_id)]))
+		result.append({"id": "glifo_" + glyph, "name": "Glifo · " + Inscriptions.glyph_name(glyph), "description": Inscriptions.describe(glyph), "category": "Itens", "kind": "glyph", "icon": "glifo_" + glyph, "count": 1,
+			"stats": ["Gravado em: " + (", ".join(carriers) if not carriers.is_empty() else "nenhuma arma"), "Grave ou troque na Forja de uma torre"], "note": "Glifo de inscrição"})
 	var collected: Array = data.get("collected", [])
 	for id in QUEST_OBJECTS:
 		var item: Array = QUEST_OBJECTS[id]
@@ -80,7 +91,9 @@ static func filtered(items: Array[Dictionary], category: String) -> Array[Dictio
 
 static func _weapon(data: Dictionary, weapon: Resource, index: int) -> Dictionary:
 	var effects := Skills.effects(data.get("skills", []))
-	var bonus := int(effects["damage_bonus"]) + Economy.damage_bonus(Economy.level(data)) + Shop.damage_bonus(data, str(weapon.id))
+	var bonus := int(effects["damage_bonus"]) + Economy.damage_bonus(Economy.level(data)) + Shop.damage_bonus(data, str(weapon.id)) + Families.damage_bonus(data, str(weapon.id))
 	var cooldown := float(weapon.power_cooldown) * float(effects["power_cooldown_scale"])
 	var stats: Array[String] = ["Dano por golpe: %d" % (int(weapon.damage) + bonus), "Intervalo entre golpes: %.2f s" % float(weapon.attack_interval), "Alcance: %d px" % int(weapon.range_px)]
-	return {"id": weapon.id, "name": weapon.display_name, "description": weapon.description, "category": "Armas", "kind": "weapon", "icon": "key_spear" if weapon.category=="pesada" else ("daggers" if weapon.category == "leve" else "khopesh"), "count": 1, "weapon_index": index, "stats": stats, "damage": int(weapon.damage) + bonus, "interval": weapon.attack_interval, "range": weapon.range_px, "power": "%s · %.1f s" % [weapon.power_name, cooldown], "equipped": str(data.get("equipped", "")) == str(weapon.id)}
+	var glyph := Inscriptions.inscription(data, str(weapon.id))
+	if glyph != "": stats.append("Inscrição: " + Inscriptions.glyph_name(glyph))
+	return {"id": weapon.id, "name": Families.display_name(data, weapon), "description": weapon.description, "category": "Armas", "kind": "weapon", "icon": Families.icon_key(data, str(weapon.id)), "count": 1, "weapon_index": index, "stats": stats, "damage": int(weapon.damage) + bonus, "interval": weapon.attack_interval, "range": weapon.range_px, "power": "%s · %.1f s" % [weapon.power_name, cooldown], "equipped": str(data.get("equipped", "")) == str(weapon.id)}

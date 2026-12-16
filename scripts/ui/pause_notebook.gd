@@ -131,7 +131,7 @@ func _character_page() -> void:
 	_label(self, "EQUIPAMENTO ATUAL", Rect2(523, 391, 310, 21), 12, FADED).name = "CharacterEquipmentHeading"
 	var weapon = hero.equipped_weapon()
 	var equipped_icon := _icon("", Rect2(526, 420, 42, 42))
-	equipped_icon.texture = Inventory.icon_for_side("key_spear" if weapon.category=="pesada" else ("daggers" if weapon.category == "leve" else "khopesh"), 42 * _ui_scale)
+	equipped_icon.texture = Inventory.icon_for_side(Families.icon_key(game.store.data, str(weapon.id)), 42 * _ui_scale)
 	equipped_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	Inventory.fit_pixel_icon(equipped_icon, Rect2(Vector2(526, 420) * _ui_scale, Vector2(42, 42) * _ui_scale))
 	_label(self, weapon.display_name, Rect2(585, 418, 245, 31), 17, INK)
@@ -290,6 +290,7 @@ func _draw() -> void:
 
 # --- Ficha de status (15/12/2026): três blocos em tinta, dados reais (senu_sheet.gd) ---
 const Sheet = preload("res://scripts/progression/senu_sheet.gd")
+const Families = preload("res://scripts/progression/weapon_families.gd")
 const SHEET_TOP := 131.0
 const SHEET_BOTTOM := 424.0
 

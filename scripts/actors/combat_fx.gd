@@ -90,6 +90,11 @@ func _physics_process(_delta: float) -> void:
 
 # --- eventos do combate --------------------------------------------------------
 
+## Cor do estágio da arma na mão (famílias de armas, fase 3); transparente = cores padrão.
+var stage_accent: Color = Color(0, 0, 0, 0)
+## Cor do glifo da arma (fase 4); nos acertos tem prioridade sobre a do estágio.
+var glyph_accent: Color = Color(0, 0, 0, 0)
+
 func swing(category: String, heavy: bool) -> void:
 	if not is_inside_tree():
 		return
@@ -107,7 +112,7 @@ func enemy_hit(enemy: Node2D, heavy: bool, killed: bool, quick: bool = false) ->
 		direction = Vector2.RIGHT
 	var contact := enemy.global_position + Vector2(0, -20.0 if boss else -15.0) - direction * 4.0
 	# Dourado: aparece tanto no clarão branco do alvo quanto no piso.
-	var spark := Color("ffc861")
+	var spark := glyph_accent if glyph_accent.a > 0.0 else (stage_accent if stage_accent.a > 0.0 else Color("ffc861"))
 	if killed:
 		hitstop(.26 if boss else .1, [get_parent(), enemy])
 		shake(.8 if boss else .45, direction)
@@ -175,10 +180,10 @@ func power(power_id: String) -> void:
 	var origin := _owner_position()
 	if power_id == "passo_sombra":
 		Sfx.play(self, "power_shadow", origin)
-		_veil_fragments(origin + Vector2(0, -12), 10, Color("aaa9f0"))
+		_veil_fragments(origin + Vector2(0, -12), 10, stage_accent if stage_accent.a > 0.0 else Color("aaa9f0"))
 	else:
 		Sfx.play(self, "power_riposte", origin)
-		_ring(origin, 8.0, 46.0, .3, Color("e8bd75"))
+		_ring(origin, 8.0, 46.0, .3, stage_accent if stage_accent.a > 0.0 else Color("e8bd75"))
 
 func resonance(at: Vector2,radius: float,seconds: float,source_id: int) -> void:
 	ground_impact(at,.8,Vector2.RIGHT,source_id)

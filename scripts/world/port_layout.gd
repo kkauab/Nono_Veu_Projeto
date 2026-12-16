@@ -136,7 +136,9 @@ const MARKERS := {
 	"nous_beacon": Vector2(85, 13), "nous_reservoir": Vector2(60, 39), "nous_buried": Vector2(-10, 42),
 	"memory_pilgrim": Vector2(30, -17), "memory_copper": Vector2(48, 40),
 	"capture_bells": Vector2(25, -28), "capture_oracle": Vector2(80, 35), "capture_cistern": Vector2(20, 39), "capture_caravan": Vector2(47, 3),
-	"alavanca_eco": Vector2(-8, -1), "capture_echo": Vector2(-9, 1)
+	"alavanca_eco": Vector2(-8, -1), "capture_echo": Vector2(-9, 1),
+	# Fase 4 (Gustavo, 15/12/2026): estela do glifo de Thoth no Arquivo dos Nomes Velados.
+	"glifo_thoth": Vector2(9, -33)
 }
 const GATES := {
 	"shortcut": {"a": Vector2(-.5, 3.5), "b": Vector2(2.5, 3.5)},

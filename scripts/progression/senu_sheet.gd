@@ -11,10 +11,14 @@ const Economy = preload("res://scripts/economy/economy.gd")
 const Shop = preload("res://scripts/economy/shop_catalog.gd")
 const Skills = preload("res://scripts/progression/skill_catalog.gd")
 const Tower = preload("res://scripts/progression/tower_services.gd")
+const Families = preload("res://scripts/progression/weapon_families.gd")
 
 const BRANCHES := {"vontade": "Vontade", "materia": "Matéria", "intelecto": "Intelecto"}
 ## Campos previstos para fases futuras: aparecem quando a arma (ou o save) trouxer o dado.
-const FUTURE_WEAPON_FIELDS := [["family", "Família"], ["inscription", "Inscrição"], ["damage_type", "Tipo de dano"]]
+## Família (fase 3), inscrição e tipo de dano (fase 4) já têm dados próprios: ver weapon(),
+## weapon_families.gd e weapon_inscriptions.gd.
+const FUTURE_WEAPON_FIELDS := []
+const Inscriptions = preload("res://scripts/progression/weapon_inscriptions.gd")
 
 static func sections(player: Node, data: Dictionary) -> Array:
 	var result := [body(player, data), weapon(player, data), build(data)]
@@ -51,7 +55,7 @@ static func body(player: Node, data: Dictionary) -> Dictionary:
 static func weapon_title(player: Node, data: Dictionary) -> String:
 	var definition = player.equipped_weapon()
 	var level := Tower.forge_level(data, definition.id)
-	return definition.display_name + (" +%d" % level if level > 0 else "")
+	return Families.display_name(data, definition) + (" +%d" % level if level > 0 else "")
 
 static func weapon(player: Node, data: Dictionary) -> Dictionary:
 	var definition = player.equipped_weapon()
@@ -61,8 +65,23 @@ static func weapon(player: Node, data: Dictionary) -> Dictionary:
 	rows.append(["Poder", definition.power_name, "recarga %s s" % _num(definition.power_cooldown * float(player.power_cooldown_scale))])
 	var effects := Skills.effects(data.get("skills", []))
 	var bonus := _parts([["forja", Tower.forge_bonus(data, definition.id)], ["nível", Economy.damage_bonus(Economy.level(data))],
-		["árvore", int(effects["damage_bonus"])], ["têmperas", Shop.damage_bonus(data, definition.id)]])
+		["árvore", int(effects["damage_bonus"])], ["têmperas", Shop.damage_bonus(data, definition.id)], ["estágio", Families.damage_bonus(data, definition.id)]])
 	if bonus != "": rows.append(["Bônus de dano", "+%d" % (player.damage_bonus), bonus])
+	# Fase 3: família da arma, estágio, domínio e o que o estágio já trouxe.
+	var family := Families.family_name(definition.id)
+	if family != "":
+		var index := Families.stage(data, definition.id)
+		rows.append(["Família", family, "estágio %s de %d" % [Families.roman(index), Families.stage_count(definition.id)]])
+		var bar := Families.progress(data, definition.id)
+		if bar.y > 0:
+			rows.append(["Domínio", "%d / %d" % [bar.x, bar.y], "pleno · eleve na Forja de uma torre" if bar.x >= bar.y else "acertos com esta arma"])
+		# Uma linha só, com o ganho mais recente do estágio (o poder no III, a técnica no II).
+		var stage := Families.stage_def(definition.id, index)
+		var gain := str(stage.get("power", stage.get("technique", "")))
+		if gain != "": rows.append(["Estágio " + Families.roman(index), gain, ""])
+	# Fase 4: o glifo gravado dá o tipo de dano (uma linha só: a ficha tem altura fixa).
+	var glyph := Inscriptions.inscription(data, definition.id)
+	rows.append(["Inscrição", Inscriptions.glyph_name(glyph) if glyph != "" else "nenhuma", Inscriptions.matchup(glyph) if glyph != "" else "dano comum · grave um glifo na torre"])
 	for field in FUTURE_WEAPON_FIELDS:
 		var value: Variant = definition.get(field[0])
 		if value != null and str(value) != "": rows.append([field[1], str(value), ""])
@@ -128,7 +147,7 @@ static func attributes(game: Node, skills: Array) -> Array:
 	var definition = player.equipped_weapon()
 	var equipped := str(data.get("equipped", definition.id))
 	var health := 100 + int(effects["health_bonus"]) + Economy.health_bonus(level) + Shop.health_bonus(data)
-	var bonus := int(effects["damage_bonus"]) + Economy.damage_bonus(level) + Shop.damage_bonus(data, equipped) + Tower.forge_bonus(data, equipped)
+	var bonus := int(effects["damage_bonus"]) + Economy.damage_bonus(level) + Shop.damage_bonus(data, equipped) + Tower.forge_bonus(data, equipped) + Families.damage_bonus(data, equipped)
 	# Bases da esquiva antes das lojas/árvore (port_demo guarda na primeira aplicação).
 	var stored_cooldown: Variant = game.get("_base_dodge_cooldown")
 	var stored_guard: Variant = game.get("_base_dodge_invulnerability")

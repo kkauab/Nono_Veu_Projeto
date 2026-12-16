@@ -5,6 +5,8 @@ signal stats_changed
 signal died
 signal combat_feedback(text: String, color: Color)
 signal attack_resolved(attacker: Node, result: int)
+## Um golpe da arma na mão acertou um inimigo (domínio das famílias de armas, fase 3).
+signal enemy_struck(weapon_id: String)
 enum AttackResult { EVADED, HIT, PARRIED, PERFECT_PARRY }
 
 const ISO_Y: float = 0.70
@@ -23,6 +25,8 @@ const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
 const INPUT_BUFFER := .14
 const CombatFx = preload("res://scripts/actors/combat_fx.gd")
 const MercurySeal = preload("res://scripts/actors/mercury_projectile.gd")
+const Families = preload("res://scripts/progression/weapon_families.gd")
+const Inscriptions = preload("res://scripts/progression/weapon_inscriptions.gd")
 
 @export var move_speed: float = 80.0
 @export var sprint_multiplier: float = 1.70
@@ -39,6 +43,12 @@ var weapon_index: int = 0
 var weapons: Array[WeaponDefinition] = WeaponCatalog.DEFINITIONS.duplicate()
 var weapon_unlocked: Array[bool] = [true, false, false]
 var damage_bonus: int = 0
+## Estágio de cada família de arma {weapon_id: 0..2}, lido do save em configure_weapons.
+var weapon_stage: Dictionary = {}
+## Glifo gravado em cada arma {weapon_id: "sekhmet"...} (fase 4), lido do save em configure_weapons.
+var weapon_glyph: Dictionary = {}
+## Fraquezas e resistências já avisadas nesta sessão (arquétipo:glifo).
+var _glyph_notes: Dictionary = {}
 var power_cooldown_scale: float = 1.0
 var controls_enabled: bool = true
 var facing: Vector2 = Vector2.RIGHT
@@ -242,7 +252,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2(_dodge_direction.x, _dodge_direction.y * ISO_Y) * dodge_speed * step_fraction
 		if _dodge_timer <= 0.0 and _shadow_finish:
 			_shadow_finish = false
-			_damage_nearby(24 + damage_bonus, 39.0, TAU, _dodge_direction, true)
+			_damage_nearby(24 + roundi(_stage_value("echo_damage")) + damage_bonus, 39.0 + _stage_value("echo_reach"), TAU, _dodge_direction, true)
 			_power_visual = 0.23
 	else:
 		var movement := Vector2.ZERO
@@ -312,12 +322,16 @@ func equip_weapon(index: int) -> bool:
 	_riposte_timer = 0.0
 	_counter_attack_bonus = 0
 	power_cooldown_remaining = _power_cooldowns[weapon_index]
+	_refresh_stage_fx()
 	stats_changed.emit()
 	queue_redraw()
 	return true
 
 func configure_weapons(data: Dictionary) -> void:
 	for i in range(weapons.size()):weapon_unlocked[i]=WeaponCatalog.owns(data,weapons[i].id)
+	weapon_stage = Families.stages(data)
+	weapon_glyph = Inscriptions.all(data)
+	_refresh_stage_fx()
 
 func cycle_weapon() -> bool:
 	for step in range(1,weapons.size()):
@@ -425,19 +439,19 @@ func try_power(use_mouse: bool = false) -> bool:
 	_fx.power(weapon.power_id)
 	if weapon.power_id == "passo_sombra":
 		_dodge_direction = facing
-		_dodge_timer = dodge_duration * 1.40
+		_dodge_timer = dodge_duration * (1.40 + _stage_value("shadow_length"))
 		invulnerability_timer = shadow_invulnerability
 		_shadow_finish = true
 		_begin_phase_dodge()
-		_damage_nearby(12 + damage_bonus, 33.0, TAU, facing, false)
+		_damage_nearby(12 + roundi(_stage_value("shadow_damage")) + damage_bonus, 33.0, TAU, facing, false)
 		combat_feedback.emit("PASSO DE SOMBRA", Color("aaa9f0"))
 	else:
 		_attack_direction = facing
-		_attack_range = 58.0
+		_attack_range = 58.0 + _stage_value("power_reach")
 		_attack_arc = deg_to_rad(175.0)
-		_attack_damage = 36 + damage_bonus
+		_attack_damage = 36 + roundi(_stage_value("power_damage")) + damage_bonus
 		if _riposte_timer > 0.0:
-			_attack_damage = 62 + damage_bonus
+			_attack_damage = 62 + roundi(_stage_value("riposte_damage")) + damage_bonus
 			_riposte_timer = 0.0
 			combat_feedback.emit("RIPOSTA PERFEITA", Color("ffe0a2"))
 		else:
@@ -509,10 +523,10 @@ func receive_attack(damage: int, from_position: Vector2, attacker: Node=null, al
 		return AttackResult.EVADED
 	var incoming: Vector2 = _metric(from_position - global_position).normalized()
 	if allow_parry and parry_timer > 0.0 and facing.dot(incoming) >= -0.1:
-		var precise:=parry_window-parry_timer<=.10
+		var precise:=parry_window-parry_timer<=.10+_stage_value("precise_window")
 		parry_timer = 0.0
 		invulnerability_timer = 0.34
-		_riposte_timer = 2.80
+		_riposte_timer = 2.80 + _stage_value("riposte_window")
 		if has_skill("contra_ataque_agil"):
 			dodge_cooldown_remaining = 0.0
 			_counter_timer = 2.80
@@ -691,9 +705,38 @@ func _damage_enemy(body: Node2D,amount: int,stagger: bool,origin: Vector2) -> bo
 	if not is_instance_valid(body) or not body.has_method("receive_hit") or bool(body.get("dead")):return false
 	var query:=PhysicsRayQueryParameters2D.create(origin,body.global_position,1)
 	if not get_world_2d().direct_space_state.intersect_ray(query).is_empty():return false
+	# Fase 4: o glifo da arma muda o dano conforme o tipo de inimigo e soma um efeito.
+	var glyph: String = str(weapon_glyph.get(equipped_weapon().id, ""))
+	if glyph != "":
+		amount = Inscriptions.scaled(amount, glyph, body)
+		stagger = Inscriptions.mind_stagger(glyph, body) or stagger
+		_note_affinity(body, glyph)
 	body.call("receive_hit",amount,origin,stagger)
 	_fx.enemy_hit(body,stagger,bool(body.get("dead")),equipped_weapon().category=="leve")
+	if glyph != "": Inscriptions.after_hit(self, body, glyph, amount)
+	enemy_struck.emit(equipped_weapon().id)
 	return true
+
+## Avisa uma vez por sessão quando o glifo acerta uma fraqueza ou uma resistência.
+func _note_affinity(body: Node, glyph: String) -> void:
+	var kind := Inscriptions.foe_kind(body)
+	var scale := Inscriptions.multiplier(glyph, kind)
+	if is_equal_approx(scale, 1.0) or _glyph_notes.has(kind + ":" + glyph): return
+	_glyph_notes[kind + ":" + glyph] = true
+	var what: String = Inscriptions.GLYPHS[glyph]["short"]
+	combat_feedback.emit(("Fraqueza · %s" if scale > 1.0 else "Resiste · %s") % what, Inscriptions.color(glyph) if scale > 1.0 else Color("a3b6ad"))
+
+## Valor do estágio da arma na mão (fase 3): 0 no estágio I ou para chaves que a família não tem.
+func _stage_value(key: String) -> float:
+	var id: String = equipped_weapon().id
+	return Families.at(id, int(weapon_stage.get(id, 0)), key)
+
+## Cor dos acertos e do poder conforme o estágio da arma na mão.
+func _refresh_stage_fx() -> void:
+	if _fx == null: return
+	var id: String = equipped_weapon().id
+	_fx.stage_accent = Families.accent(id, int(weapon_stage.get(id, 0)))
+	_fx.glyph_accent = Inscriptions.color(str(weapon_glyph.get(id, "")))
 
 
 func _draw() -> void:

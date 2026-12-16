@@ -4,11 +4,12 @@ Fase 1 do plano de expansão (15/12/2026). Pixel art desenhada para a interface,
 
 ## Arquivos
 - `assets/ui/icones_v1/itens/`: 19 ícones de 32 px. Bálsamo, mirra, jarro de mirra, pedra de amolar, têmpera (com as variantes do Khopesh e das Adagas, a lâmina em brasa sob o martelo), tenaz, amuleto, sandálias, mapa, pena do Bennu, escala da guarda, cordão, rede, fragmento de Nous e os três selos (voz, maré, céu).
-- `assets/ui/icones_v1/armas/`: Khopesh e Adagas do Reverso em 32 px (casa do inventário) e 64 px (prévia). Os três estágios de cada arma (`khopesh_discipulo/bronze/lendaria`, `adagas_discipulo/lapis/nono_veu`) já estão prontos para a fase das famílias de armas; só o primeiro é usado hoje.
+- `assets/ui/icones_v1/armas/`: Khopesh e Adagas do Reverso em 32 px (casa do inventário) e 64 px (prévia). Os três estágios de cada arma (`khopesh_discipulo/bronze/lendaria`, `adagas_discipulo/lapis/nono_veu`) são usados pelas famílias de armas (fase 3, `docs/FAMILIAS_DE_ARMAS.md`). Os estágios II e III em 32 e 48 px saem de `tools/icones_v1/gerar_estagios_armas.py`, que reaproveita os desenhos deste gerador sem alterá-lo.
 - `assets/ui/icones_v1/arvore/`: medalhões de 40 px por ramo (`vontade`, `materia`, `intelecto`, `hibrido`, `convergencia`) e estado (`aprendida`, `disponivel`, `bloqueada`).
 - `assets/ui/icones_v1/armas/` (HUD, 15/12): Khopesh, Adagas e Chave-Lança em 48 px, recortadas e centradas pelo contorno, para a casa da arma do HUD e as casas do inventário e da página do Senu; Chave-Lança também em 32 e 64 px.
 - `assets/ui/icones_v1/hud/` (15/12): `sol` (64 px, face do sol com o trilho do XP) e `sol_xp` (o anel aceso, recortado conforme o XP), `moldura_arma` (62 px) e `moldura_selo` (46 px) em bronze, `tecla` (20 px), `selo_mercurio` (32 px, medalha do ramo do Intelecto), `obolo` (14 px), `nous` (12×16) e `balsamo_cheio`/`balsamo_vazio` (14×18).
 - `assets/ui/icones_v1/caderno/` (15/12): fitas do caderno em 24 px, glifos de linho claro: `aba_senu` (ankh), `aba_missoes` (papiro), `aba_mapa`, `aba_emanacoes`, `aba_inventario` (bolsa), `aba_configuracoes` (roda) e `aba_sair` (porta).
+- `assets/ui/icones_v1/glifos/` e `torre/torre_inscricao.png` (fase 4, Gustavo): os quatro glifos de inscrição (`glifo_sekhmet`, `glifo_hapi`, `glifo_thoth`, `glifo_apep`) em 16 px, no estilo dos ícones da torre, mais a versão `_32` ampliada para o inventário. Saem de `tools/icones_v1/gerar_glifos.py`; uso em `docs/INSCRICOES_E_DANO.md`.
 
 ## Uso no jogo
 - `scripts/economy/inventory_catalog.gd` dá a cada objeto o próprio ícone (`ITEM_ICONS`, quarto campo de `QUEST_OBJECTS`, selos e fragmentos).

@@ -512,11 +512,16 @@ func _draw_gameplay() -> void:
 	_skill_slot(slot, "Q", hero.power_cooldown_remaining, total)
 	if _weapon_icons.has(weapon.category):
 		var icon_tint := Color.WHITE if hero.power_cooldown_remaining <= 0 else Color(.62, .62, .62)
-		var weapon_icon: Texture2D = _weapon_icons[weapon.category]
+		var weapon_icon: Texture2D = _stage_weapon_icon(data, weapon)
 		if weapon_icon.resource_path.begins_with(ICONS_V1): _pixel_texture(weapon_icon, slot.get_center(), 34, icon_tint)
 		else: draw_texture_rect(weapon_icon, slot.grow(-6), false, icon_tint)
 	_slot_cooldown(slot, hero.power_cooldown_remaining, total)
 	_slot_key(slot, "Q")
+	# Fase 4: o glifo gravado na arma, num selo no canto de cima.
+	var glyph_icon := _glyph_icon(Inscriptions.inscription(data, str(weapon.id)))
+	if glyph_icon != null:
+		draw_rect(Rect2(slot.end.x - 15, slot.position.y - 3, 18, 18), Color(.03, .06, .07, .82))
+		_pixel_texture(glyph_icon, Vector2(slot.end.x - 6, slot.position.y + 6), 16, Color.WHITE)
 	if has_seal:
 		var seal_slot := Rect2(84, 482, 34, 34)
 		var seal_value: Variant = hero.get("seal_cooldown_remaining")
@@ -530,8 +535,9 @@ func _draw_gameplay() -> void:
 	if _weapon_time > 0 and overlay == "":
 		var fade := clampf(_weapon_time / .6, 0, 1)
 		var name_x := 128.0 if has_seal else 86.0
-		_hud_shade(Rect2(name_x - 4, 486, font.get_string_size(weapon.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 8, 20))
-		_text(weapon.display_name, Vector2(name_x, 501), 14, Color(IVORY, fade), true)
+		var weapon_name := Families.display_name(data, weapon)
+		_hud_shade(Rect2(name_x - 4, 486, font.get_string_size(weapon_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 8, 20))
+		_text(weapon_name, Vector2(name_x, 501), 14, Color(IVORY, fade), true)
 	if game.nearest != null and is_instance_valid(game.nearest) and not game.respawning and overlay == "": _draw_interaction()
 	if is_instance_valid(game.boss) and game.boss.health > 0 and overlay == "":
 		var active: Variant=game.boss.get("encounter_active")
@@ -676,7 +682,7 @@ func _inventory_controls() -> void:
 		var weapon = game.player.weapons[index]
 		var unlocked: bool = game.player.weapon_unlocked[index]
 		var rect := Rect2(105 + index * 404, 181, 344, 40)
-		_label(weapon.display_name if unlocked else "Memória ainda velada", rect, 22, GOLD, true)
+		_label(Families.display_name(game.store.data, weapon) if unlocked else "Memória ainda velada", rect, 22, GOLD, true)
 		_label(weapon.description if unlocked else "Explore os desvios do Porto para encontrar outra arma.", Rect2(rect.position + Vector2(0, 53), Vector2(335, 75)), 17, MUTED)
 		if unlocked:
 			var weapon_index: int = index
@@ -922,8 +928,8 @@ func _tick_hud(delta: float) -> void:
 		_area_last = area
 		_area_time = 4.0
 	var weapon = hero.equipped_weapon()
-	if weapon != null and weapon.display_name != _weapon_last:
-		_weapon_last = weapon.display_name
+	if weapon != null and Families.display_name(game.store.data, weapon) != _weapon_last:
+		_weapon_last = Families.display_name(game.store.data, weapon)
 		_weapon_time = 3.0
 	var cooling: bool = hero.power_cooldown_remaining > 0
 	if _power_cooling and not cooling: _ready_flash = .45
@@ -1101,6 +1107,26 @@ var _chart_return := ""
 
 # --- Fase 2 (15/12/2026): menu da torre (scripts/ui/tower_panel.gd) ---
 const TowerPanel = preload("res://scripts/ui/tower_panel.gd")
+## Fase 3 (famílias de armas): nome e ícone da arma conforme o estágio.
+const Families = preload("res://scripts/progression/weapon_families.gd")
+const Inscriptions = preload("res://scripts/progression/weapon_inscriptions.gd")
+var _stage_icons := {}
+
+func _glyph_icon(glyph: String) -> Texture2D:
+	if glyph == "": return null
+	var file := Inscriptions.icon_file(glyph)
+	if not _stage_icons.has(file):
+		var path := ICONS_V1 + file + ".png"
+		_stage_icons[file] = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	return _stage_icons[file]
+
+func _stage_weapon_icon(data: Dictionary, weapon: Resource) -> Texture2D:
+	var file := Families.icon_file(data, weapon.id, 48)
+	if file != "" and not _stage_icons.has(file):
+		var path := ICONS_V1 + file + ".png"
+		_stage_icons[file] = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	var icon: Texture2D = _stage_icons.get(file)
+	return icon if icon != null else _weapon_icons[weapon.category]
 # --- Árvore das Emanações em tela própria (15/12/2026): scripts/ui/emanations_screen.gd ---
 const EmanationsScreen = preload("res://scripts/ui/emanations_screen.gd")
 ## Para onde a tela da árvore volta com Esc: "tower" (aberta pelo totem) ou o jogo ("").
