@@ -13,9 +13,9 @@ const DIR := "res://assets/sprites/senu_3d2d_v1/"
 const FX_DIR := DIR + "efeitos/"
 ## Atlas por arma, na ordem de procura do clipe.
 const SETS := {
-	"espada": ["senu_3d2d_v1", "senu_3d2d_v1_comum"],
-	"leve": ["senu_3d2d_v1_adagas"],
-	"pesada": ["senu_3d2d_v1_lanca", "senu_3d2d_v1_lanca_comum"],
+	"espada": ["senu_3d2d_v1", "senu_3d2d_v1_comum", "senu_3d2d_v1_totem_comum"],
+	"leve": ["senu_3d2d_v1_adagas", "senu_3d2d_v1_totem_adagas"],
+	"pesada": ["senu_3d2d_v1_lanca", "senu_3d2d_v1_lanca_comum", "senu_3d2d_v1_totem_lanca"],
 	"mar": ["senu_3d2d_v1_mar"],
 }
 ## Passada do glb (assets/models/senu_quaternius_v12/provenance.json): px de chão por ciclo do clipe.
@@ -152,7 +152,13 @@ func sample(actor: Node2D) -> Dictionary:
 		var length := maxf(.01, float(actor.get("gesture_length")))
 		var t := float(actor.get("gesture_time"))
 		# Meditar é um laço de respiração ajoelhado; os outros gestos esticam ao comprimento do gesto.
-		time = t if s.is_loop(clip) else t / length * s.duration(clip)
+		var loop_from: float = s.event_time(clip, "laco")
+		if loop_from >= 0.0:
+			# tocar_totem: chega e encosta a mão uma vez, depois repete o laço de respiração [laco, fim].
+			var span := maxf(.01, s.duration(clip) - loop_from)
+			time = t if t < s.duration(clip) else loop_from + fposmod(t - loop_from, span)
+		else:
+			time = t if s.is_loop(clip) else t / length * s.duration(clip)
 	elif float(actor.get("_visual_speed")) > 8.0:
 		clip = "corrida" if bool(actor.get("is_sprinting")) else "andar"
 		var s = sheet(find(group, clip))

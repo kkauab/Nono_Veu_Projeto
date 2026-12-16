@@ -15,25 +15,11 @@ const JournalBook = preload("res://scripts/ui/quest_journal_book.gd")
 const HUD_STYLE_VERSION := 8
 const Notebook = preload("res://scripts/ui/pause_notebook.gd")
 const SpeechBubble = preload("res://scripts/ui/npc_speech_bubble.gd")
-const BOOK_MODES := ["pause", "journal", "inventory", "map", "tree", "settings", "controls", "exit"]
+const BOOK_MODES := ["pause", "journal", "inventory", "map", "settings", "controls", "exit"]
 const FramePacing = preload("res://scripts/core/frame_pacing.gd")
 const TitleMenuButton = preload("res://scripts/ui/title_menu_button.gd")
 const ButtonFeedback = preload("res://scripts/ui/ui_button_feedback.gd")
 const NewJourneyPopup = preload("res://scripts/ui/new_journey_popup.gd")
-const SKILL_POINTS := {
-	"vontade": Vector2(145, 392), "materia": Vector2(325, 392), "intelecto": Vector2(505, 392),
-	"ritmo_lamina": Vector2(145, 326), "passo_etereo": Vector2(325, 326), "selo_mercurio": Vector2(505, 326),
-	"lamina_ascendente": Vector2(100, 269), "pele_alabastro": Vector2(325, 269), "olho_escriba": Vector2(550, 269),
-	"contra_ataque_agil": Vector2(210, 218), "reflexo_palavra": Vector2(325, 218), "esquiva_eterea": Vector2(440, 218),
-	"convergencia_nous": Vector2(325, 164)
-}
-const SKILL_CODES := {
-	"vontade": "V1", "materia": "M1", "intelecto": "I1",
-	"ritmo_lamina": "V2", "passo_etereo": "M2", "selo_mercurio": "I2",
-	"lamina_ascendente": "V3", "pele_alabastro": "M3", "olho_escriba": "I3",
-	"contra_ataque_agil": "VM", "reflexo_palavra": "VI", "esquiva_eterea": "MI",
-	"convergencia_nous": "N"
-}
 var game: Node2D
 var overlay := ""
 var message := ""
@@ -78,9 +64,6 @@ var _book_return_to := ""
 var _limit_fps := false
 var _buttons: Array[Button] = []
 var _selected_skill := "vontade"
-var _skill_nodes: Dictionary = {}
-var _skill_details: Array[Control] = []
-var _skill_learn: Button
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -152,7 +135,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else: _back()
 		get_viewport().set_input_as_handled()
 	elif overlay in ["", "chart"] + BOOK_MODES and event.is_action_pressed("skill_tree"):
-		show_overlay("" if overlay == "tree" else "tree")
+		show_overlay("tree")
 		get_viewport().set_input_as_handled()
 	elif overlay in ["", "chart"] + BOOK_MODES and event.is_action_pressed("world_map"):
 		# M desdobra a carta em tela cheia; apertar de novo a dobra.
@@ -187,8 +170,10 @@ func show_conversation(title: String, body: String, npc_id: String = "") -> void
 
 func show_overlay(mode: String) -> void:
 	if mode != "dialog": _conversation_active = false
+	# A Árvore das Emanações tem tela própria: Esc volta ao totem (se veio dele) ou ao jogo.
+	if mode == "tree" and overlay != "tree": _tree_return = "tower" if overlay == "tower" else ""
 	if mode in BOOK_MODES and overlay not in BOOK_MODES:
-		_book_return_to = "intro" if overlay == "intro" else ""
+		_book_return_to = "intro" if overlay == "intro" else ("tower" if overlay == "tower" else "")
 	if mode in ["tree", "map", "inventory", "controls", "settings", "journal"] and overlay in ["pause", "intro", ""]:
 		_return_overlay = overlay
 	if mode == "new_journey": _return_overlay = "intro"
@@ -204,9 +189,17 @@ func show_overlay(mode: String) -> void:
 	_geometry()
 	_build_controls()
 	queue_redraw()
+	# Fechar o menu da torre (ou o caderno aberto a partir dela) levanta Senu.
+	if mode == "" and game != null and game.has_method("tower_overlay_closed"): game.tower_overlay_closed()
 
 func _back() -> void:
 	if overlay == "intro": return
+	if overlay == "tower":
+		show_overlay("")
+		return
+	if overlay == "tree":
+		show_overlay(_tree_return)
+		return
 	if overlay == "chart":
 		show_overlay(_chart_return)
 	elif overlay == "controls":
@@ -218,9 +211,6 @@ func _back() -> void:
 
 func _build_controls() -> void:
 	_buttons.clear()
-	_skill_nodes.clear()
-	_skill_details.clear()
-	_skill_learn = null
 	for child in get_children():
 		if child == _title_backdrop: continue
 		remove_child(child)
@@ -261,8 +251,10 @@ func _build_controls() -> void:
 				popup.configure(_factor)
 				return
 		"tree":
-			_build_skill_tree()
-			_back_button()
+			var emanations := EmanationsScreen.new()
+			add_child(emanations)
+			emanations.configure(self, game)
+			return
 		"map":
 			_map_legend()
 			_back_button()
@@ -312,9 +304,12 @@ func _build_controls() -> void:
 		"shop":
 			ShopPanel.build(self, game)
 			_back_button()
-	if overlay == "tree" and _skill_nodes.has(_selected_skill):
-		_focus_button.call_deferred(_skill_nodes[_selected_skill])
-	elif not _buttons.is_empty():
+		"tower":
+			var tower := TowerPanel.new()
+			add_child(tower)
+			tower.configure(self, game)
+			return
+	if not _buttons.is_empty():
 		for button in _buttons:
 			if not button.disabled:
 				_focus_button.call_deferred(button)
@@ -324,116 +319,6 @@ func _focus_button(button: Button) -> void:
 	if is_instance_valid(button) and button.is_inside_tree() and button.get_parent() == self:
 		if button is TitleMenuButton: button.focus_silently()
 		else: button.grab_focus()
-
-func _build_skill_tree() -> void:
-	if not SkillCatalog.NODES.has(_selected_skill): _selected_skill = SkillCatalog.ORDER[0]
-	for id in SkillCatalog.ORDER:
-		var skill_id: String = id
-		var point: Vector2 = SKILL_POINTS[id]
-		var node := _button(SKILL_CODES[id], Rect2(point - Vector2(19, 19), Vector2(38, 38)), func(): _select_skill(skill_id), "", "", true)
-		node.name = "Skill_" + id
-		node.add_theme_font_override("font", font)
-		node.add_theme_font_size_override("font_size", maxi(14, roundi(14 * _factor)))
-		node.add_theme_color_override("font_color", IVORY)
-		for style_name in ["normal", "hover", "pressed", "focus"]:
-			node.add_theme_stylebox_override(style_name, StyleBoxEmpty.new())
-		var definition: Dictionary = SkillCatalog.NODES[id]
-		node.tooltip_text = "%s · %d Nous\n%s" % [definition["name"], definition["cost"], definition["description"]]
-		node.focus_entered.connect(func(): _select_skill(skill_id))
-		node.mouse_entered.connect(func(): _select_skill(skill_id))
-		_skill_nodes[id] = node
-	_skill_learn = _button("Aprender", Rect2(615, 416, 248, 34), _learn_selected_skill, "", "", true)
-	_skill_learn.name = "SkillLearn"
-	# The next selection is geometric, rather than dictionary or purchase order.
-	# Tab still visits every node, the learn button, and the return button.
-	for id in SkillCatalog.ORDER:
-		var node: Button = _skill_nodes[id]
-		for direction in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
-			var closest := ""
-			var best_score := INF
-			for other in SkillCatalog.ORDER:
-				if other == id: continue
-				var offset: Vector2 = SKILL_POINTS[other] - SKILL_POINTS[id]
-				if offset.normalized().dot(direction) < .45: continue
-				var score := offset.length() / pow(offset.normalized().dot(direction), 2)
-				if score < best_score:
-					best_score = score
-					closest = other
-			if closest.is_empty(): continue
-			var property: String = {Vector2.UP: "focus_neighbor_top", Vector2.RIGHT: "focus_neighbor_right", Vector2.DOWN: "focus_neighbor_bottom", Vector2.LEFT: "focus_neighbor_left"}[direction]
-			node.set(property, node.get_path_to(_skill_nodes[closest]))
-	_update_skill_details()
-
-func _select_skill(id: String) -> void:
-	if id == _selected_skill and not _skill_details.is_empty(): return
-	_selected_skill = id
-	_update_skill_details()
-	queue_redraw()
-
-func _update_skill_details() -> void:
-	if overlay != "tree" or game == null or _skill_learn == null: return
-	for old in _skill_details:
-		if not is_instance_valid(old): continue
-		remove_child(old)
-		old.queue_free()
-	_skill_details.clear()
-	var definition: Dictionary = SkillCatalog.NODES[_selected_skill]
-	var owned: Array = game.store.data["skills"]
-	_skill_detail_label(str(definition["branch"]).to_upper(), Rect2(616, 160, 246, 22), 13, GOLD)
-	_skill_detail_label(definition["name"], Rect2(616, 184, 246, 52), 21, IVORY, true)
-	var learned := _selected_skill in owned
-	_skill_detail_label("APRENDIDA" if learned else "Custo: %d Fragmentos de Nous" % definition["cost"], Rect2(616, 238, 246, 22), 15, GOLD if learned else IVORY)
-	_skill_detail_label(definition["description"], Rect2(616, 267, 246, 69), 15, IVORY)
-	var required: Array = definition["requires"]
-	_skill_detail_label("SEM PRÉ-REQUISITOS" if required.is_empty() else "REQUER", Rect2(616, 338, 246, 20), 12, MUTED)
-	for index in range(required.size()):
-		var id: String = required[index]
-		var unlocked := id in owned
-		_skill_detail_label(("✓ " if unlocked else "◇ ") + str(SkillCatalog.NODES[id]["name"]), Rect2(616, 357 + index * 18, 246, 20), 13, GOLD if unlocked else MUTED)
-	var reason := SkillCatalog.blocker(game.store.data, _selected_skill)
-	_skill_learn.disabled = not reason.is_empty()
-	_skill_learn.text = "Aprendida" if learned else ("Aprender · %d Nous" % definition["cost"] if reason.is_empty() else ("Pré-requisitos pendentes" if not SkillCatalog.requires_met(owned, _selected_skill) else "Nous insuficiente"))
-	_skill_learn.tooltip_text = reason
-
-func _skill_detail_label(text: String, rect: Rect2, point_size: int, color: Color, serif: bool = false) -> void:
-	_skill_details.append(_label(text, rect, point_size, color, serif))
-
-func _learn_selected_skill() -> void:
-	if not SkillCatalog.blocker(game.store.data, _selected_skill).is_empty(): return
-	if game.buy_skill(_selected_skill):
-		_build_controls()
-		queue_redraw()
-
-func _draw_skill_tree() -> void:
-	var owned: Array = game.store.data["skills"]
-	_text("%d Fragmentos de Nous" % game.store.data["fragments"], Vector2(85, 145), 16, GOLD)
-	_text("%d / %d recordadas" % [owned.size(), SkillCatalog.ORDER.size()], Vector2(428, 145), 13, MUTED)
-	_frame(Rect2(600, 150, 279, 312), true, .98)
-	for id in SkillCatalog.ORDER:
-		var point: Vector2 = SKILL_POINTS[id]
-		for prerequisite in SkillCatalog.NODES[id]["requires"]:
-			var from: Vector2 = SKILL_POINTS[prerequisite]
-			var direction := (point - from).normalized()
-			var color := GOLD if id in owned else (Color("729e9a") if prerequisite in owned else Color("384c4c"))
-			draw_line(from + direction * 22, point - direction * 22, Color(color, .8), 1.5)
-	for id in SkillCatalog.ORDER:
-		var point: Vector2 = SKILL_POINTS[id]
-		var learned: bool = id in owned
-		var available := SkillCatalog.blocker(game.store.data, id).is_empty()
-		var border := GOLD if learned else (Color("8fc6b1") if available else Color("58696a"))
-		draw_circle(point, 19, Color("243a38") if learned else Color("102329"))
-		draw_arc(point, 19, 0, TAU, 32, border, 1.5)
-		if learned: _diamond(point + Vector2(0, -19), 3, GOLD, true)
-		if id == _selected_skill:
-			draw_arc(point, 24, 0, TAU, 32, IVORY, 1.3)
-			_diamond(point + Vector2(-29, 0), 3, IVORY, true)
-		_text(str(SkillCatalog.NODES[id]["cost"]), point + Vector2(24, 17), 12, border)
-	for index in range(3):
-		_text(["VONTADE", "MATÉRIA", "INTELECTO"][index], Vector2(113 + index * 180, 427), 13, GOLD)
-	for index in range(3):
-		draw_circle(Vector2(90 + index * 97, 447), 3, [GOLD, Color("8fc6b1"), Color("58696a")][index])
-		_text(["Aprendida", "Disponível", "Bloqueada"][index], Vector2(99 + index * 97, 451), 12, MUTED)
-	_text("Selecione um nó · Tab / setas para navegar", Vector2(86, 472), 12, MUTED)
 
 func _back_button() -> void:
 	_button("Voltar · Esc", Rect2(373, 445, 214, 35), _back, "back", "", true)
@@ -574,6 +459,8 @@ func _draw() -> void:
 		_draw_intro()
 		return
 	if overlay in BOOK_MODES or overlay == "chart": return
+	# Menu da torre: sem letreiro nem caixa da arma; o painel se desenha sozinho.
+	if overlay == "tower" or overlay == "tree": return
 	_draw_gameplay()
 	if overlay != "" and not _conversation_active: _draw_modal()
 
@@ -711,8 +598,6 @@ func _draw_modal() -> void:
 			draw_line(Vector2(464, 405), Vector2(867, 405), GOLD.darkened(.55), 1)
 			_fit_text(_selection_title, Vector2(466, 432), 380, 20, GOLD)
 			_fit_text(_selection_description, Vector2(466, 458), 380, 15, MUTED)
-		"tree":
-			_draw_skill_tree()
 		"map":
 			_text("Lugares recordados, caminhos descobertos e selos da travessia.", Vector2(84, 143), 12, MUTED)
 			_draw_map()
@@ -1213,3 +1098,10 @@ func _tab_order(mode: String) -> int:
 # Carta das Margens em tela cheia (13/12/2026), aberta por M ou pelo caderno.
 const PortChart = preload("res://scripts/ui/port_chart.gd")
 var _chart_return := ""
+
+# --- Fase 2 (15/12/2026): menu da torre (scripts/ui/tower_panel.gd) ---
+const TowerPanel = preload("res://scripts/ui/tower_panel.gd")
+# --- Árvore das Emanações em tela própria (15/12/2026): scripts/ui/emanations_screen.gd ---
+const EmanationsScreen = preload("res://scripts/ui/emanations_screen.gd")
+## Para onde a tela da árvore volta com Esc: "tower" (aberta pelo totem) ou o jogo ("").
+var _tree_return := ""

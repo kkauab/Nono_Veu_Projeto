@@ -4,6 +4,7 @@ const Hud = preload("res://scripts/ui/game_hud_v6.gd")
 const Notebook = preload("res://scripts/ui/pause_notebook.gd")
 const ShopPanel = preload("res://scripts/ui/shop_panel.gd")
 const ShopCatalog = preload("res://scripts/economy/shop_catalog.gd")
+const Skills = preload("res://scripts/progression/skill_catalog.gd")
 var checks := 0
 var failures: Array[String] = []
 
@@ -101,7 +102,13 @@ func _run() -> void:
 	check(demo.saves == 1, "Equipping updates the session without requiring a disk save")
 	check(labels_fit(hud), "Inventory descriptions fit their own cards without crossing adjacent content")
 	hud.show_overlay("tree")
-	check(labels_fit(hud), "Skill descriptions remain inside their cards")
+	var tree: Control = hud.find_child("EmanationsScreen", true, false)
+	var fits := tree != null
+	for id in Skills.ORDER:
+		if tree == null: break
+		tree.select_skill(id)
+		fits = fits and tree.detail_fits() and tree.stats_fit()
+	check(fits, "Skill descriptions and attribute rows remain inside their panels")
 	for room in PortLayout.ROOMS: demo.store.data["visited"].append(room["id"])
 	hud.show_overlay("map")
 	var scroll: ScrollContainer = hud.find_child("NotebookRooms", true, false)

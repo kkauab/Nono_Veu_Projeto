@@ -247,7 +247,7 @@ def build_all(scene, rig):
         saltos = {"antes_px": figurino_capa.medir_saltos(old_states, old_finals),
                   "depois_px": figurino_capa.medir_saltos(all_states, finals)}
         for k in ("antes_px", "depois_px"):
-            v = list(saltos[k].values())
+            v = list(saltos[k].values()) or [0.0]   # conjunto do totem: nenhum antecessor no mesmo atlas
             saltos[k.replace("_px", "_max")] = max(v)
             saltos[k.replace("_px", "_medio")] = round(sum(v) / len(v), 2)
         (QA_DIR / "capa_transicoes.json").write_text(json.dumps(saltos, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -776,20 +776,26 @@ def setup_conjunto(name):
     global CONJUNTO, ATLAS_NAME, QA_DIR
     import clips_extra as CE
     import figurino_capa as FA
-    CONJUNTO = name
+    # Conjuntos do totem (fase 2): mesma arma/figurino do conjunto-base, só o clipe tocar_totem.
+    base = CE.TOTEM_BASE.get(name, name)
+    CONJUNTO = base
     FA.PRED.update(CE.PRED)
-    if name != "lanca_comum":
+    if base != "lanca_comum":
         R.TILE, R.PIVOT = (176, 176), (88, 112)   # cabe o corpo deitado (morte, mergulho) em qualquer direção
-    if name == "lanca_comum":
+    if base == "lanca_comum":
         setup_lanca()
         sys.path.insert(0, str(ROOT / "tools/blender/personagens_3d2d"))
         import clips_lanca
-        C.CLIPS = CE.comuns(clips_lanca.GL, walk_src="spear_walk", extra={"grip": 0.30, "glow": 0.45})
-        C.ORDER = list(CE.COMUM_ORDER)
+        if name == base:
+            C.CLIPS = CE.comuns(clips_lanca.GL, walk_src="spear_walk", extra={"grip": 0.30, "glow": 0.45})
+            C.ORDER = list(CE.COMUM_ORDER)
+        else:
+            C.CLIPS = CE.toque(clips_lanca.GL, extra={"grip": 0.30, "glow": 0.45})
+            C.ORDER = list(CE.TOTEM_ORDER)
     else:
         clips, order = CE.SETS[name]
         C.CLIPS, C.ORDER = clips, list(order)
-    if name == "adagas":
+    if base == "adagas":
         R.KEEP_WEAPONS = ("Weapon_Daggers_",)
         FA.ARM_PREFIXES = FA.ARM_PREFIXES + ("Weapon_Daggers",)
     ATLAS_NAME = "senu_3d2d_v1_" + name
