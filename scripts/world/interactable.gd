@@ -19,7 +19,7 @@ const FISHERMAN_SHEET := "res://assets/cinematics/rpg_v12/fisherman.png"
 static var _fisherman: Texture2D
 ## Kinds drawn on a painted stand, with the frame and scale `_draw` uses. They are
 ## solid like the rest of the scenery; pickups, levers, seals and doors stay passable.
-const STANDS := {"shrine": ["pillar", .58], "inscription": ["pillar", .44], "memory": ["pillar", .44], "clue": ["pillar", .44], "cache": ["crate", .72], "valve": ["wall", .61], "water_altar": ["wall", .61], "dial": ["pillar", .62], "stars_altar": ["pillar", .62], "boss_lock": ["pillar", .62]}
+const STANDS := {"shrine": ["pillar", .58], "inscription": ["pillar", .44], "glyph": ["pillar", .44], "memory": ["pillar", .44], "clue": ["pillar", .44], "cache": ["crate", .72], "valve": ["wall", .61], "water_altar": ["wall", .61], "dial": ["pillar", .62], "stars_altar": ["pillar", .62], "boss_lock": ["pillar", .62]}
 var _footprint := PackedVector2Array()
 var _ground_shade: Array[PackedVector2Array] = []
 
@@ -150,6 +150,17 @@ func _draw() -> void:
 			draw_rect(Rect2(-9, -5, 18, 9), Color("7e7461"))
 			draw_line(Vector2.ZERO, Vector2(-8, -21), gold, 3)
 			draw_circle(Vector2(-8, -21), 3, teal)
+		"glyph":
+			# Fase 4: estela de Thoth, com o íbis em jade sob o disco da lua e um brilho lento.
+			if not _base("pillar", .44):
+				draw_colored_polygon(PackedVector2Array([Vector2(-11, 1), Vector2(-11, -22), Vector2(8, -27), Vector2(12, -20), Vector2(12, 1)]), Color("6f8078"))
+			var jade := Color("8fe3b8")
+			draw_circle(Vector2(0, -17), 10.0, Color(jade, .07 + .05 * sin(time * 1.6)))
+			draw_rect(Rect2(-5, -25, 10, 16), Color("1f3a36"))
+			draw_arc(Vector2(0, -22), 2.0, 0, TAU, 8, gold, 1.0)
+			draw_rect(Rect2(0, -19, 3, 2), jade)
+			draw_line(Vector2(0, -18), Vector2(-3, -14), jade, 1.0)
+			draw_line(Vector2(2, -17), Vector2(2, -11), jade, 1.0)
 		"inscription", "memory", "clue":
 			if not _base("pillar", .44):
 				draw_colored_polygon(PackedVector2Array([Vector2(-11, 1), Vector2(-11, -22), Vector2(8, -27), Vector2(12, -20), Vector2(12, 1)]), Color("6f8078"))

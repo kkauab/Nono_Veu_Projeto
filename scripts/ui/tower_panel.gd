@@ -9,6 +9,10 @@ extends Control
 const Tower = preload("res://scripts/progression/tower_services.gd")
 const Economy = preload("res://scripts/economy/economy.gd")
 const WeaponCatalog = preload("res://scripts/data/weapon_catalog.gd")
+## Fase 3: a Forja também eleva a arma de estágio quando o domínio está pleno.
+const Families = preload("res://scripts/progression/weapon_families.gd")
+## Fase 4: o menu Inscrição grava um glifo (tipo de dano) numa arma.
+const Inscriptions = preload("res://scripts/progression/weapon_inscriptions.gd")
 const ICON_DIR := "res://assets/ui/icones_v1/torre/"
 const INK := Color("09181e")
 const GOLD := Color("cfac70")
@@ -24,13 +28,16 @@ const MAIN := [
 	["arvore", "Árvore das Emanações"],
 	["forja", "Forja"],
 	["banho", "Banho de Maria"],
+	["inscricao", "Inscrição"],
 	["levantar", "Levantar"],
 ]
 
 var hud: Control
 var game: Node
-## "menu", "forja" ou "banho".
+## "menu", "forja", "banho", "inscricao" (escolher a arma) ou "glifos" (escolher o glifo).
 var mode := "menu"
+## Arma escolhida no menu Inscrição, cujos glifos o modo "glifos" lista.
+var glyph_weapon := ""
 var selected := 0
 var notice := ""
 var notice_color := GOLD
@@ -47,7 +54,7 @@ func configure(owner_hud: Control, world: Node) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	for id in ["arvore", "forja", "banho", "levantar"]:
+	for id in ["arvore", "forja", "banho", "inscricao", "levantar"]:
 		var path: String = ICON_DIR + "torre_" + id + ".png"
 		_icons[id] = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	_rebuild()
@@ -64,9 +71,30 @@ func rows() -> Array:
 				var level := Tower.forge_level(data, id)
 				var cost := Tower.forge_cost(data, id)
 				var detail := "máximo" if cost < 0 else "%d óbolos" % cost
-				list.append(["arma:" + id, "%s  +%d" % [definition.display_name, level], detail, Tower.forge_blocker(data, id) == ""])
+				list.append(["arma:" + id, "%s  +%d" % [Families.display_name(data, definition), level], detail, Tower.forge_blocker(data, id) == ""])
+				# A elevação só aparece com o domínio pleno; o progresso fica na ficha do Senu.
+				if Families.full(data, id):
+					var next_name := str(Families.stage_def(id, Families.stage(data, id) + 1)["name"])
+					list.append(["elevar:" + id, "Elevar: %s" % next_name, "estágio " + Families.roman(Families.stage(data, id) + 1), Families.ascend_blocker(data, id) == ""])
 			list.append(["voltar", "Voltar", "", true])
 			return list
+		"inscricao":
+			var weapons := []
+			for id in WeaponCatalog.IDS:
+				if not WeaponCatalog.owns(data, id): continue
+				var glyph := Inscriptions.inscription(data, id)
+				weapons.append(["inscrever:" + id, Families.display_name(data, Tower.weapon(id)), Inscriptions.glyph_name(glyph) if glyph != "" else "sem glifo", true])
+			weapons.append(["voltar", "Voltar", "", true])
+			return weapons
+		"glifos":
+			var glyphs := []
+			for glyph in Inscriptions.ORDER:
+				var detail := "não aprendido"
+				if Inscriptions.inscription(data, glyph_weapon) == glyph: detail = "gravado"
+				elif Inscriptions.known(data, glyph): detail = "%d óbolos" % Inscriptions.INSCRIBE_COST
+				glyphs.append(["glifo:" + glyph, Inscriptions.glyph_name(glyph), detail, Inscriptions.inscribe_blocker(data, glyph_weapon, glyph) == ""])
+			glyphs.append(["voltar", "Voltar", "", true])
+			return glyphs
 		"banho":
 			return [["banhar", "Banhar-se", "%d óbolos" % Tower.bath_cost(data), Tower.bath_blocker(data) == ""], ["voltar", "Voltar", "", true]]
 	var main := []
@@ -83,11 +111,13 @@ func description() -> String:
 			var free := int(data["fragments"])
 			return "%d Nous para aprender" % free if free > 0 else "Reveja as emanações · nenhum Nous livre"
 		"forja":
-			return "Têmpera da arma: +10% do dano base por nível, até +4."
+			return "Têmpera da arma (+10% do dano base por nível, até +4) e elevação do domínio."
 		"banho":
 			var spent := Tower.spent_nous(data)
 			if spent <= 0: return "Nenhuma emanação aprendida para dissolver."
 			return "Dissolve as emanações e devolve %d Nous · %d óbolos" % [spent, Tower.bath_cost(data)]
+		"inscricao":
+			return "Grave um glifo numa arma: fogo, água, mente ou sombra mudam o dano contra cada inimigo."
 		"levantar":
 			return "Erguer-se e seguir viagem" + (" · grava as mudanças" if game.has_unsaved_progress() else "")
 		"banhar":
@@ -95,7 +125,24 @@ func description() -> String:
 			if reason != "": return reason
 			return "Devolve %d Nous de %d emanações. O próximo banho custará %d óbolos." % [Tower.spent_nous(data), data["skills"].size(), mini(Tower.BATH_MAX, Tower.BATH_BASE * (int(data.get("respecs", 0)) + 2))]
 		"voltar":
-			return "Voltar às opções da torre"
+			return "Voltar à escolha da arma" if mode == "glifos" else "Voltar às opções da torre"
+	if id.begins_with("inscrever:"):
+		var engraved := Inscriptions.inscription(data, id.trim_prefix("inscrever:"))
+		return Inscriptions.describe(engraved) if engraved == "" else "%s · %s" % [Inscriptions.glyph_name(engraved), Inscriptions.describe(engraved)]
+	if id.begins_with("glifo:"):
+		var glyph := id.trim_prefix("glifo:")
+		if not Inscriptions.known(data, glyph): return "Ainda não aprendido. " + str(Inscriptions.GLYPHS[glyph]["source"])
+		var refusal := Inscriptions.inscribe_blocker(data, glyph_weapon, glyph)
+		return Inscriptions.describe(glyph) if refusal == "" else "%s · %s" % [refusal, Inscriptions.describe(glyph)]
+	if id.begins_with("elevar:"):
+		var family_id := id.trim_prefix("elevar:")
+		var blocked := Families.ascend_blocker(data, family_id)
+		if blocked != "": return blocked
+		var next: Dictionary = Families.stage_def(family_id, Families.stage(data, family_id) + 1)
+		var gains: Array[String] = ["+%d de dano" % roundi(float(next.get("damage", 0)))]
+		for key in ["technique", "power"]:
+			if next.has(key) and not str(next[key]) in str(Families.stage_def(family_id, Families.stage(data, family_id)).get(key, "")): gains.append(str(next[key]))
+		return "Estágio %s · %s" % [Families.roman(Families.stage(data, family_id) + 1), " · ".join(gains)]
 	if id.begins_with("arma:"):
 		var weapon_id := id.trim_prefix("arma:")
 		var reason := Tower.forge_blocker(data, weapon_id)
@@ -106,7 +153,7 @@ func description() -> String:
 	return ""
 
 func title() -> String:
-	return {"forja": "Forja", "banho": "Banho de Maria"}.get(mode, Tower.tower_name(str(game.tower_item.item_id) if is_instance_valid(game.get("tower_item")) else ""))
+	return {"forja": "Forja", "banho": "Banho de Maria", "inscricao": "Inscrição", "glifos": "Inscrição"}.get(mode, Tower.tower_name(str(game.tower_item.item_id) if is_instance_valid(game.get("tower_item")) else ""))
 
 func move(step: int) -> void:
 	var count := rows().size()
@@ -120,7 +167,7 @@ func choose() -> void:
 		"arvore":
 			hud.show_overlay("tree")
 			return
-		"forja", "banho":
+		"forja", "banho", "inscricao":
 			mode = id
 			selected = 0
 			_rebuild()
@@ -129,7 +176,7 @@ func choose() -> void:
 			hud.show_overlay("")
 			return
 		"voltar":
-			_back_to_menu(1 if mode == "forja" else 2)
+			back()
 			return
 		"banhar":
 			var refund: int = game.tower_bath()
@@ -139,19 +186,52 @@ func choose() -> void:
 			else:
 				_say(Tower.bath_blocker(game.store.data), WARN)
 			return
+	if id.begins_with("inscrever:"):
+		glyph_weapon = id.trim_prefix("inscrever:")
+		mode = "glifos"
+		selected = 0
+		_rebuild()
+		return
+	if id.begins_with("glifo:"):
+		var glyph := id.trim_prefix("glifo:")
+		if game.tower_inscribe(glyph_weapon, glyph):
+			_say("%s gravado · %s" % [Inscriptions.glyph_name(glyph), Families.display_name(game.store.data, Tower.weapon(glyph_weapon))], GOOD)
+		else:
+			_say(Inscriptions.inscribe_blocker(game.store.data, glyph_weapon, glyph), WARN)
+		_rebuild()
+		return
+	if id.begins_with("elevar:"):
+		var family_id := id.trim_prefix("elevar:")
+		if game.tower_ascend(family_id):
+			_say("%s · estágio %s" % [Families.display_name(game.store.data, Tower.weapon(family_id)), Families.roman(Families.stage(game.store.data, family_id))], GOOD)
+		else:
+			_say(Families.ascend_blocker(game.store.data, family_id), WARN)
+		_rebuild()
+		return
 	if id.begins_with("arma:"):
 		var weapon_id := id.trim_prefix("arma:")
 		if game.tower_forge(weapon_id):
-			_say("%s temperada · +%d" % [Tower.weapon(weapon_id).display_name, Tower.forge_level(game.store.data, weapon_id)], GOOD)
+			_say("%s temperada · +%d" % [Families.display_name(game.store.data, Tower.weapon(weapon_id)), Tower.forge_level(game.store.data, weapon_id)], GOOD)
 		else:
 			_say(Tower.forge_blocker(game.store.data, weapon_id), WARN)
 		_rebuild()
 
 func back() -> void:
-	if mode != "menu":
-		_back_to_menu(1 if mode == "forja" else 2)
+	if mode == "glifos":
+		# Volta à lista de armas, com a arma de antes marcada.
+		mode = "inscricao"
+		selected = maxi(0, rows().map(func(row): return row[0]).find("inscrever:" + glyph_weapon))
+		_rebuild()
+	elif mode != "menu":
+		_back_to_menu(_menu_index(mode))
 	else:
 		hud.show_overlay("")
+
+## Posição de uma opção no menu principal (para voltar com ela marcada).
+func _menu_index(id: String) -> int:
+	for index in range(MAIN.size()):
+		if MAIN[index][0] == id: return index
+	return 0
 
 func _back_to_menu(index: int) -> void:
 	mode = "menu"
@@ -217,12 +297,25 @@ func _place_buttons() -> void:
 	var factor: float = hud._factor
 	var offset: Vector2 = hud._offset
 	for index in range(_buttons.size()):
-		var rect := row_rect(index)
+		var rect := row_rect(index, _buttons.size())
 		_buttons[index].position = offset + rect.position * factor
 		_buttons[index].size = rect.size * factor
 
-static func row_rect(index: int) -> Rect2:
-	return Rect2(30, FIRST_ROW + index * ROW_STEP, 390, ROW_HEIGHT)
+## Até 5 linhas cabem no passo normal; com mais (Forja com elevações), o passo encolhe.
+static func row_step(count: int) -> float:
+	return minf(ROW_STEP, 5.0 * ROW_STEP / maxf(1.0, float(count)))
+
+static func row_rect(index: int, count: int = 0) -> Rect2:
+	return Rect2(30, FIRST_ROW + index * row_step(count), 390, ROW_HEIGHT)
+
+var _v1_icons := {}
+
+func _v1_icon(file: String) -> Texture2D:
+	if file == "": return null
+	if not _v1_icons.has(file):
+		var path := "res://assets/ui/icones_v1/" + file + ".png"
+		_v1_icons[file] = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	return _v1_icons[file]
 
 # ---------------------------------------------------------------- desenho
 
@@ -242,7 +335,7 @@ func _draw() -> void:
 	var list := rows()
 	for index in range(list.size()):
 		_draw_row(index, list[index])
-	var bottom := FIRST_ROW + list.size() * ROW_STEP
+	var bottom := FIRST_ROW + list.size() * row_step(list.size())
 	var text := notice if _notice_time > 0.0 else description()
 	var color := notice_color if _notice_time > 0.0 else Color(IVORY, .82)
 	_text(text, Vector2(TEXT_X, bottom + 26), 11, color, false, 330)
@@ -263,11 +356,12 @@ func _draw_title() -> void:
 	if sun != null:
 		_pixel(sun, frame.get_center(), 38)
 	_text(title(), Vector2(TEXT_X, 64), 24, IVORY, true)
-	var subtitle := "Memória ancorada · vida restaurada" if mode == "menu" else ("Temperar uma arma encontrada" if mode == "forja" else "Dissolver as emanações aprendidas")
+	var subtitle: String = {"menu": "Memória ancorada · vida restaurada", "forja": "Temperar uma arma encontrada", "banho": "Dissolver as emanações aprendidas",
+		"inscricao": "Gravar um glifo numa arma encontrada"}.get(mode, "Glifo para " + Families.display_name(game.store.data, Tower.weapon(glyph_weapon)) if Tower.weapon(glyph_weapon) != null else "")
 	_text(subtitle, Vector2(TEXT_X, 122), 11, MUTED)
 
 func _draw_row(index: int, row: Array) -> void:
-	var rect := row_rect(index)
+	var rect := row_rect(index, rows().size())
 	var chosen := index == selected
 	var enabled: bool = row[3]
 	if chosen:
@@ -280,9 +374,17 @@ func _draw_row(index: int, row: Array) -> void:
 	var id: String = row[0]
 	var icon_id := id if _icons.has(id) else ("forja" if id.begins_with("arma:") else ("banho" if id == "banhar" else ("levantar" if id == "voltar" else "")))
 	var center := Vector2(66, rect.get_center().y)
-	if id.begins_with("arma:"):
-		var definition := Tower.weapon(id.trim_prefix("arma:"))
-		var weapon_icon: Texture2D = hud.get("_weapon_icons").get(definition.category) if definition != null else null
+	if id.begins_with("glifo:"):
+		# Glifos: 16 px como os ícones da torre (x2, nítidos).
+		var glyph_icon := _v1_icon(Inscriptions.icon_file(id.trim_prefix("glifo:")))
+		if glyph_icon != null: _pixel(glyph_icon, center, 0.0, Color.WHITE if Inscriptions.known(game.store.data, id.trim_prefix("glifo:")) else Color(.45, .45, .45))
+	elif id.begins_with("arma:") or id.begins_with("elevar:") or id.begins_with("inscrever:"):
+		var weapon_id := id.get_slice(":", 1)
+		var definition := Tower.weapon(weapon_id)
+		# Ícone do estágio da arma; na elevação, o do estágio seguinte.
+		var stage_index := Families.stage(game.store.data, weapon_id) + (1 if id.begins_with("elevar:") else 0)
+		var weapon_icon: Texture2D = _v1_icon(Families.icon_file_at(weapon_id, stage_index, 48))
+		if weapon_icon == null and definition != null: weapon_icon = hud.get("_weapon_icons").get(definition.category)
 		if weapon_icon != null: _pixel(weapon_icon, center, 26, Color.WHITE if enabled else Color(.6, .6, .6))
 	elif _icons.get(icon_id) != null:
 		# Ícones da torre: 16 px sempre ×2 em relação ao HUD (inteiro, nearest).

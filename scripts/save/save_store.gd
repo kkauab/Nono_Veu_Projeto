@@ -5,7 +5,7 @@ const VERSION := 1
 ## "isle_rest" é a estela da Ilha do Bennu (scripts/world/isle.gd).
 const CHECKPOINTS := ["hub", "s1", "market_rest", "caravan_rest", "cistern_rest", "isle_rest"]
 ## "sea_route": a rota de barco até a ilha já aparece no mapa.
-const OPTIONAL_FLAGS := ["aqueduct", "memory_market", "memory_dock", "seal_bells", "seal_water", "seal_stars", "bells_clue", "water_clue", "stars_clue", "memory_pilgrim", "memory_copper", "opening_seen", "echo", "sea_route"]
+const OPTIONAL_FLAGS := ["aqueduct", "memory_market", "memory_dock", "seal_bells", "seal_water", "seal_stars", "bells_clue", "water_clue", "stars_clue", "memory_pilgrim", "memory_copper", "opening_seen", "echo", "sea_route", "glyph_thoth"]
 const WeaponCatalog=preload("res://scripts/data/weapon_catalog.gd")
 const WEAPONS := WeaponCatalog.IDS
 ## Contadores da economia de combate (scripts/economy/economy.gd): XP e óbolos.
@@ -24,7 +24,7 @@ func _init(save_path: String = "user://progress.json") -> void:
 	data = fresh_data()
 
 static func fresh_data() -> Dictionary:
-	return {"version": VERSION, "world_revision": 3, "fragments": 0, "collected": [], "skills": [], "weapons": [WEAPONS[0]], "equipped": WEAPONS[0], "defeated": [], "visited": [], "checkpoint": "hub", "flags": {"shortcut": false, "boss": false, "complete": false, "aqueduct": false, "memory_market": false, "memory_dock": false, "seal_bells": false, "seal_water": false, "seal_stars": false, "bells_clue": false, "water_clue": false, "stars_clue": false, "memory_pilgrim": false, "memory_copper": false, "opening_seen": false, "echo": false, "sea_route": false}, "puzzles": {"bells": [], "water": 0, "water_sources": [false, false], "stars": [0, 0, 0]}, "xp": 0, "coins": 0, "purchases": {}, "items": {}, "forge": {}, "respecs": 0, "shade": null}
+	return {"version": VERSION, "world_revision": 3, "fragments": 0, "collected": [], "skills": [], "weapons": [WEAPONS[0]], "equipped": WEAPONS[0], "defeated": [], "visited": [], "checkpoint": "hub", "flags": {"shortcut": false, "boss": false, "complete": false, "aqueduct": false, "memory_market": false, "memory_dock": false, "seal_bells": false, "seal_water": false, "seal_stars": false, "bells_clue": false, "water_clue": false, "stars_clue": false, "memory_pilgrim": false, "memory_copper": false, "opening_seen": false, "echo": false, "sea_route": false, "glyph_thoth": false}, "puzzles": {"bells": [], "water": 0, "water_sources": [false, false], "stars": [0, 0, 0]}, "xp": 0, "coins": 0, "purchases": {}, "items": {}, "forge": {}, "respecs": 0, "shade": null, "mastery": {}, "weapon_stage": {}, "inscriptions": {}}
 
 func load_progress() -> bool:
 	for candidate in [path, path + ".bak"]:
@@ -58,6 +58,10 @@ func load_progress() -> bool:
 				data[shelf] = {}
 		# Fase 2 (torre): forja, banhos e sombra são opcionais; saves antigos recebem o padrão.
 		TowerServices.normalize(data)
+		# Fase 3 (famílias de armas): domínio e estágio por arma, também opcionais.
+		WeaponFamilies.normalize(data)
+		# Fase 4: glifo gravado em cada arma.
+		WeaponInscriptions.normalize(data)
 		data["world_revision"] = 3.0
 		loaded_existing = true
 		return true
@@ -93,6 +97,12 @@ func _valid(value: Variant) -> bool:
 	if value.has("respecs") and not TowerServices.valid_respecs(value["respecs"]):
 		return false
 	if value.has("shade") and not TowerServices.valid_shade(value["shade"]):
+		return false
+	if value.has("mastery") and not WeaponFamilies.valid_mastery(value["mastery"]):
+		return false
+	if value.has("weapon_stage") and not WeaponFamilies.valid_stages(value["weapon_stage"]):
+		return false
+	if value.has("inscriptions") and not WeaponInscriptions.valid(value["inscriptions"]):
 		return false
 	if value.get("checkpoint") not in CHECKPOINTS or value.get("equipped") not in WEAPONS:
 		return false
@@ -189,6 +199,8 @@ func purchase(skill_id: String) -> bool:
 
 # --- Fase 2 (15/12/2026): torre e sombra de Senu (docs/SALVAR_NAS_TORRES.md) ---
 const TowerServices = preload("res://scripts/progression/tower_services.gd")
+const WeaponFamilies = preload("res://scripts/progression/weapon_families.gd")
+const WeaponInscriptions = preload("res://scripts/progression/weapon_inscriptions.gd")
 ## Única exceção à regra das torres: a morte e a coleta da sombra mudam no disco só estes campos.
 const SHADE_FIELDS := ["fragments", "coins", "shade"]
 

@@ -131,7 +131,7 @@ func _character_page() -> void:
 	_label(self, "EQUIPAMENTO ATUAL", Rect2(523, 391, 310, 21), 12, FADED).name = "CharacterEquipmentHeading"
 	var weapon = hero.equipped_weapon()
 	var equipped_icon := _icon("", Rect2(526, 420, 42, 42))
-	equipped_icon.texture = Inventory.icon_for_side("key_spear" if weapon.category=="pesada" else ("daggers" if weapon.category == "leve" else "khopesh"), 42 * _ui_scale)
+	equipped_icon.texture = Inventory.icon_for_side(Families.icon_key(game.store.data, str(weapon.id)), 42 * _ui_scale)
 	equipped_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	Inventory.fit_pixel_icon(equipped_icon, Rect2(Vector2(526, 420) * _ui_scale, Vector2(42, 42) * _ui_scale))
 	_label(self, weapon.display_name, Rect2(585, 418, 245, 31), 17, INK)
@@ -159,11 +159,11 @@ func _controls_page() -> void:
 	_heading("Controles", "Configurações · comandos da jornada")
 	_label(self, "MOVIMENTO E EXPLORAÇÃO", Rect2(155, 181, 292, 25), 11, FADED)
 	_label(self, "COMBATE", Rect2(523, 86, 310, 25), 12, FADED)
-	var left := [["WASD / setas", "Andar"], ["Shift", "Correr"], ["Espaço", "Rolar / esquivar"], ["E", "Interagir / recolher"], ["M / N / T", "Mapa / missões / habilidades"], ["Esc", "Abrir / fechar o caderno"]]
+	var left := [["WASD / setas", "Andar"], ["Shift", "Correr"], ["Espaço", "Rolar / esquivar"], ["E", "Interagir / recolher"], ["Z / X", "Girar a sala (casas)"], ["M / N / T", "Mapa / missões / habilidades"], ["Esc", "Abrir / fechar o caderno"]]
 	var right := [["J / botão esquerdo", "Ataque leve"], ["F", "Ataque forte"], ["K / botão direito", "Aparar"], ["Q", "Poder da arma"], ["Tab", "Trocar arma encontrada"], ["R", "Usar bálsamo"], ["C", "Selo de Mercúrio¹"]]
 	for i in range(left.size()):
-		_label(self, left[i][0], Rect2(155, 217 + i * 32, 99, 30), 12, INK)
-		_label(self, left[i][1], Rect2(262, 217 + i * 32, 185, 30), 12, FADED)
+		_label(self, left[i][0], Rect2(155, 214 + i * 29, 99, 28), 12, INK)
+		_label(self, left[i][1], Rect2(262, 214 + i * 29, 185, 28), 12, FADED)
 	for i in range(right.size()):
 		_label(self, right[i][0], Rect2(523, 133 + i * 37, 161, 31), 12, INK)
 		_label(self, right[i][1], Rect2(692, 133 + i * 37, 140, 31), 12, FADED)
@@ -290,6 +290,7 @@ func _draw() -> void:
 
 # --- Ficha de status (15/12/2026): três blocos em tinta, dados reais (senu_sheet.gd) ---
 const Sheet = preload("res://scripts/progression/senu_sheet.gd")
+const Families = preload("res://scripts/progression/weapon_families.gd")
 const SHEET_TOP := 131.0
 const SHEET_BOTTOM := 424.0
 

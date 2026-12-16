@@ -116,14 +116,17 @@ const LANDINGS := [
 	{"rect": Rect2i(26, -1, 3, 5), "room": "p2", "theme": "stone", "color": Color("5b6157")}
 ]
 const WATER_HOLES := [Rect2i(32, 3, 2, 2), Rect2i(30, 23, 3, 3), Rect2i(15, 22, 3, 3), Rect2i(20, 26, 2, 3), Rect2i(-1, 16, 2, 3), Rect2i(0, 31, 1, 1), Rect2i(15, 35, 4, 4), Rect2i(62, 33, 5, 4)]
+## market_rest e memory_market ficavam colados às portas dos dois armazéns do Mercado,
+## que passaram a abrir (Gustavo, 15/12/2026): estavam em (24, -3) e (19, -3). O santuário
+## da Primeira Palavra (hub, hub_shrine) ficava diante da porta da sacristia, em (-3, -3).
 const MARKERS := {
-	"hub_spawn": Vector2(-1, -1), "hub": Vector2(-3, -3), "hub_shrine": Vector2(-3, -3),
-	"s1": Vector2(7, 20), "market_rest": Vector2(24, -3), "inscricao": Vector2(-3, 0),
+	"hub_spawn": Vector2(-1, -1), "hub": Vector2(-2, -3), "hub_shrine": Vector2(-2, -3),
+	"s1": Vector2(7, 20), "market_rest": Vector2(23, -3), "inscricao": Vector2(-3, 0),
 	"adagas": Vector2(42, 26), "alavanca": Vector2(5, 20), "alavanca_aqueduct": Vector2(18, 24),
 	"selo": Vector2(-12, 25), "nous_cais": Vector2(14, -1), "nous_patio": Vector2(36, 27),
 	"nous_arena": Vector2(-9, 28), "nous_market": Vector2(25, 3), "nous_garden": Vector2(13, 28),
 	"nous_dock": Vector2(35, 34), "nous_aqueduct": Vector2(20, 12), "cache": Vector2(44, 28),
-	"memory_market": Vector2(19, -3), "memory_dock": Vector2(26, 37),
+	"memory_market": Vector2(18.3, -3.1), "memory_dock": Vector2(26, 37),
 	"capture_market": Vector2(23, 0), "capture_cais": Vector2(11, 0), "capture_arena": Vector2(-4, 25),
 	"caravan_rest": Vector2(52, -1), "cistern_rest": Vector2(20, 33),
 	"bells_clue": Vector2(5, -28), "bell_moon": Vector2(22, -30), "bell_sun": Vector2(27, -30), "bell_star": Vector2(25, -26),
@@ -133,7 +136,9 @@ const MARKERS := {
 	"nous_beacon": Vector2(85, 13), "nous_reservoir": Vector2(60, 39), "nous_buried": Vector2(-10, 42),
 	"memory_pilgrim": Vector2(30, -17), "memory_copper": Vector2(48, 40),
 	"capture_bells": Vector2(25, -28), "capture_oracle": Vector2(80, 35), "capture_cistern": Vector2(20, 39), "capture_caravan": Vector2(47, 3),
-	"alavanca_eco": Vector2(-8, -1), "capture_echo": Vector2(-9, 1)
+	"alavanca_eco": Vector2(-8, -1), "capture_echo": Vector2(-9, 1),
+	# Fase 4 (Gustavo, 15/12/2026): estela do glifo de Thoth no Arquivo dos Nomes Velados.
+	"glifo_thoth": Vector2(9, -33)
 }
 const GATES := {
 	"shortcut": {"a": Vector2(-.5, 3.5), "b": Vector2(2.5, 3.5)},

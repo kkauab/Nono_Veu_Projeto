@@ -48,7 +48,7 @@ Cada zona tem um responsável. Só o responsável edita os arquivos da zona; o o
 | Zona | Responsável |
 |---|---|
 | 1. Inimigos | **Kauã** (em andamento) |
-| 2. Senu e combate | livre |
+| 2. Senu e combate | **Gustavo** (desde 15/12/2026: fases 3 e 4 do plano de expansão, issue #17) |
 | 3. Mundo, mapa e puzzles | **Gustavo** (desde 27/10/2026) |
 | 4. Interface, menu e abertura | livre |
 

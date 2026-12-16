@@ -78,6 +78,8 @@ func _ready() -> void:
 	player.stats_changed.connect(_stats_changed)
 	player.died.connect(_on_player_died)
 	player.combat_feedback.connect(_feedback)
+	# Fase 3: cada acerto enche o domínio da arma na mão (weapon_families.gd).
+	player.enemy_struck.connect(func(weapon_id: String): Families.on_strike(self, weapon_id))
 	var camera := Camera2D.new()
 	camera.name = "IsometricCamera"
 	camera.position = Vector2(0, -20)
@@ -195,6 +197,8 @@ func _build_objects() -> void:
 		_add_item(id, "dial", Layout.MARKERS[id], "Girar o obelisco")
 	_add_item("stars_altar", "stars_altar", Layout.MARKERS["stars_altar"], "Verificar o alinhamento")
 	_add_item("sealed_entry", "boss_lock", Layout.MARKERS["sealed_entry"], "Examinar a Porta das Três Lembranças")
+	# Fase 4: a estela que ensina o glifo da mente de Thoth, no Arquivo dos Nomes Velados.
+	_add_item("glifo_thoth", "glyph", Layout.MARKERS["glifo_thoth"], "Ler a estela de Thoth")
 	shortcut = _make_gate("shortcut", "shortcut")
 	aqueduct_gate = _make_gate("aqueduct", "aqueduct")
 	exit_gate = _make_gate("boss", "boss")
@@ -312,7 +316,7 @@ func activate(item: PortInteractable) -> bool:
 			return Life.activate(self, item)
 		"iri_mark", "iri_relic", "npc", "fisher_bell":
 			return Story.activate(self, item)
-		"door", "house_chest", "house_note", "shopkeeper", "questgiver":
+		"door", "house_chest", "house_note", "shopkeeper", "questgiver", "talker":
 			return Houses.activate(self, item)
 		"quest_object":
 			return Quests.activate(self, item)
@@ -366,6 +370,11 @@ func activate(item: PortInteractable) -> bool:
 			item.active = false
 			_save()
 			hud.toast("Relicário desperto · +2 Fragmentos de Nous", Color("e2c693"), 5)
+		"glyph":
+			var first: bool = not bool(store.data["flags"].get("glyph_thoth", false))
+			store.data["flags"]["glyph_thoth"] = true
+			_save()
+			hud.show_dialog("A estela de Thoth", "O íbis olha para baixo, para quem lê. Sob o disco da lua, o escriba dos deuses anotou: “Quem guarda o nome de uma coisa a mantém de pé.”\n\n" + ("Senu aprende o glifo da mente de Thoth. Grave-o numa arma na Forja de uma torre: a cada três acertos, o alvo perde o equilíbrio." if first else "O glifo da mente de Thoth já está com Senu. Ele se grava numa arma na Forja de uma torre."))
 		"inscription":
 			hud.show_dialog("As últimas palavras de Iri", "“As pessoas do cais perderam mais que os nomes. Algo escreve por cima de suas memórias.\n\nSe eu não voltar, procura a guarita. A passagem antiga leva de volta à Primeira Palavra.”\n\n— Inscrição fictícia encontrada por Senu")
 		"gate":
@@ -592,7 +601,7 @@ func _apply_upgrades(restore_health: bool) -> void:
 	player.configure_skills(store.data["skills"])
 	player.max_health = 100 + int(effects["health_bonus"]) + Economy.health_bonus(Economy.level(store.data)) + Shop.health_bonus(store.data)
 	# O dano das lojas depende da arma salva como equipada (_stats_changed a atualiza).
-	player.damage_bonus = int(effects["damage_bonus"]) + Economy.damage_bonus(Economy.level(store.data)) + Shop.damage_bonus(store.data, str(store.data["equipped"])) + Tower.forge_bonus(store.data, str(store.data["equipped"]))
+	player.damage_bonus = int(effects["damage_bonus"]) + Economy.damage_bonus(Economy.level(store.data)) + Shop.damage_bonus(store.data, str(store.data["equipped"])) + Tower.forge_bonus(store.data, str(store.data["equipped"])) + Families.damage_bonus(store.data, str(store.data["equipped"]))
 	player.power_cooldown_scale = float(effects["power_cooldown_scale"])
 	_apply_shop_dodge()
 	_update_skill_perception()
@@ -632,6 +641,9 @@ func _on_enemy_defeated(id: String, is_boss: bool) -> void:
 		if gatekeeper_encounter!=null:gatekeeper_encounter.award_victory()
 		exit_gate.open()
 		hud.toast("PORTEIRO VENCIDO · O selo das Catacumbas se desfez.", Color("dfc38c"), 5)
+		# Fase 4: a sombra de Apep que o Porteiro guardava vira um glifo.
+		get_tree().create_timer(5.2).timeout.connect(func():
+			if is_instance_valid(hud): hud.toast("Glifo aprendido · Sombra de Apep · grave-o numa arma na Forja de uma torre", Inscriptions.color("apep"), 5))
 	_save()
 
 func _on_player_died() -> void:
@@ -846,6 +858,8 @@ func buy_item(id: String) -> bool:
 	if not Shop.purchase(store.data, id):
 		return false
 	_apply_upgrades(false)
+	if Shop.ITEMS[id].has("glyph"):
+		hud.toast("Glifo aprendido · %s · grave-o numa arma na Forja de uma torre" % Inscriptions.glyph_name(str(Shop.ITEMS[id]["glyph"])), Inscriptions.color(str(Shop.ITEMS[id]["glyph"])), 4)
 	Houses.sound(player, "pickup_coin", player.global_position)
 	_save()
 	return true
@@ -897,6 +911,8 @@ var sea_busy := false
 # Regras em scripts/progression/tower_services.gd; menu em scripts/ui/tower_panel.gd;
 # sombra em scripts/world/death_shade.gd. Ver docs/SALVAR_NAS_TORRES.md.
 const Tower = preload("res://scripts/progression/tower_services.gd")
+const Families = preload("res://scripts/progression/weapon_families.gd")
+const Inscriptions = preload("res://scripts/progression/weapon_inscriptions.gd")
 const DeathShade = preload("res://scripts/world/death_shade.gd")
 const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
 ## A torre onde Senu medita com o menu aberto; null fora dela.
@@ -959,6 +975,24 @@ func tower_overlay_closed() -> void:
 func tower_forge(weapon_id: String) -> bool:
 	if not can_learn_skills() or not Tower.forge(store.data, weapon_id):
 		return false
+	_apply_upgrades(false)
+	_save()
+	return true
+
+## Fase 4: grava (ou troca) o glifo de uma arma, no menu Inscrição da torre.
+func tower_inscribe(weapon_id: String, glyph: String) -> bool:
+	if not can_learn_skills() or not Inscriptions.inscribe(store.data, weapon_id, glyph):
+		return false
+	player.configure_weapons(store.data)
+	_apply_upgrades(false)
+	_save()
+	return true
+
+## Fase 3: sobe a arma de estágio na Forja da torre, com o domínio pleno.
+func tower_ascend(weapon_id: String) -> bool:
+	if not can_learn_skills() or not Families.ascend(store.data, weapon_id):
+		return false
+	player.configure_weapons(store.data)
 	_apply_upgrades(false)
 	_save()
 	return true

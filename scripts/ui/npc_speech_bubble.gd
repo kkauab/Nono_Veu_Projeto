@@ -194,8 +194,12 @@ func _position_bubble() -> void:
 		var actor := _actor()
 		if not is_instance_valid(actor): return
 		var head := actor.global_position + Vector2(0, -48)
+		# Nas casas, o balão aponta para o morador onde ele está (a sala pode ter girado);
+		# marker_offset guarda só a posição do lado inicial.
+		var keeper: Variant = actor.get("keeper")
 		var marker: Variant = actor.get("marker_offset")
-		if marker is Vector2: head += marker
+		if is_instance_valid(keeper) and keeper is Node2D: head = (keeper as Node2D).global_position + Vector2(0, -48)
+		elif marker is Vector2: head += marker
 		var point: Vector2 = hud.game.world_to_ui(head)
 		point.x = clampf(point.x, margin + 12 * _factor, area.x - margin - 12 * _factor)
 		point.y = clampf(point.y, margin, area.y - margin)

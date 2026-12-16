@@ -17,14 +17,22 @@ const ITEMS := {
 	"mapa_rotas": {"name": "Mapa das rotas", "description": "O mapa passa a mostrar o contorno dos setores ainda não visitados.", "price": 30, "limit": 1, "requires": []},
 	"amuleto_cornalina": {"name": "Amuleto de cornalina", "description": "+10 de vida máxima.", "price": 70, "limit": 1, "requires": [], "health": 10},
 	"sandalias_caravana": {"name": "Sandálias de caravana", "description": "A esquiva recarrega 15% mais rápido.", "price": 55, "limit": 1, "requires": [], "dodge_scale": .85},
+	# Forja de Nakht, página Glifos (fase 4, weapon_inscriptions.gd): ensinam um glifo para gravar na torre.
+	"glifo_sekhmet": {"name": "Glifo do fogo de Sekhmet", "description": "O sinal do forno que nunca apaga. Grave-o numa arma na torre: os golpes queimam.", "price": 90, "limit": 1, "requires": [], "glyph": "sekhmet"},
+	"glifo_hapi": {"name": "Glifo da água de Hapi", "description": "O sinal da cheia, com que Nakht esfria o bronze. Grave-o numa arma na torre: os golpes desaceleram.", "price": 90, "limit": 1, "requires": [], "glyph": "hapi"},
 	# Não se vende: vem do altar da Ilha do Bennu (isle_story.gd), por `grant`.
 	"pena_bennu": {"name": "Pena do Bennu", "description": "Mais uma carga de bálsamo (tecla R), que volta cheia nos santuários.", "price": 0, "limit": 1, "requires": [], "charge_bonus": "balsamo"}
 }
 const SHOPS := {
 	"merit": ["jarro_balsamo", "mirra"],
 	"nakht": ["pedra_amolar", "tempera_khopesh", "tempera_adagas"],
-	"adiam": ["mapa_rotas", "amuleto_cornalina", "sandalias_caravana"]
+	"adiam": ["mapa_rotas", "amuleto_cornalina", "sandalias_caravana"],
+	# Segunda página da forja de Nakht (a tela comporta três itens por página).
+	"nakht_glifos": ["glifo_sekhmet", "glifo_hapi"]
 }
+## Páginas de uma mesma loja: [página ligada, texto do botão]. O lojista da página é o da chave em PAGE_OWNER.
+const PAGES := {"nakht": ["nakht_glifos", "Glifos de inscrição ▸"], "nakht_glifos": ["nakht", "◂ Têmperas"]}
+const PAGE_OWNER := {"nakht_glifos": "nakht"}
 const WEAPON_NAMES := {"l01_adagas_reverso": "das Adagas do Reverso"}
 ## Setores que o Mapa das rotas não entrega: segredos e o atalho do Eco.
 const MAP_HIDDEN := ["secret", "echo_descent", "echo_gallery"]

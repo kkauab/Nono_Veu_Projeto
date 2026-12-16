@@ -15,14 +15,22 @@ const ICON_FILES := {
 	"escala": "itens/escala", "cordao": "itens/cordao", "rede": "itens/rede", "fragmento": "itens/fragmento",
 	"selo_voz": "itens/selo_voz", "selo_mare": "itens/selo_mare", "selo_ceu": "itens/selo_ceu",
 	"key_spear": "armas/chave_lanca_32",
+	# Estágios II e III das famílias de armas (fase 3; tools/icones_v1/gerar_estagios_armas.py).
+	"khopesh_bronze": "armas/khopesh_bronze_32", "khopesh_lendaria": "armas/khopesh_lendaria_32",
+	"adagas_lapis": "armas/adagas_lapis_32", "adagas_nono_veu": "armas/adagas_nono_veu_32",
+	# Glifos de inscrição (fase 4; tools/icones_v1/gerar_glifos.py), 16 px ampliados para 32.
+	"glifo_sekhmet": "glifos/glifo_sekhmet_32", "glifo_hapi": "glifos/glifo_hapi_32",
+	"glifo_thoth": "glifos/glifo_thoth_32", "glifo_apep": "glifos/glifo_apep_32",
 	# Nomes anteriores continuam válidos para quem ainda os usa.
 	"jar": "itens/jarro_mirra", "tool": "itens/tempera", "amulet": "itens/amuleto", "sandals": "itens/sandalias",
 	"map": "itens/mapa", "feather": "itens/pena", "scroll": "itens/escala", "cord": "itens/cordao",
 	"fragment": "itens/fragmento", "seal": "itens/selo_voz"
 }
-const LARGE_ICON_FILES := {"khopesh": "armas/khopesh_discipulo", "daggers": "armas/adagas_discipulo", "key_spear": "armas/chave_lanca"}
+const LARGE_ICON_FILES := {"khopesh": "armas/khopesh_discipulo", "daggers": "armas/adagas_discipulo", "key_spear": "armas/chave_lanca",
+	"khopesh_bronze": "armas/khopesh_bronze", "khopesh_lendaria": "armas/khopesh_lendaria", "adagas_lapis": "armas/adagas_lapis", "adagas_nono_veu": "armas/adagas_nono_veu"}
 ## Armas em 48 px, centradas pelo contorno: enchem a casa do inventário sem ficar num canto.
-const MEDIUM_ICON_FILES := {"khopesh": "armas/khopesh_discipulo_48", "daggers": "armas/adagas_discipulo_48", "key_spear": "armas/chave_lanca_48"}
+const MEDIUM_ICON_FILES := {"khopesh": "armas/khopesh_discipulo_48", "daggers": "armas/adagas_discipulo_48", "key_spear": "armas/chave_lanca_48",
+	"khopesh_bronze": "armas/khopesh_bronze_48", "khopesh_lendaria": "armas/khopesh_lendaria_48", "adagas_lapis": "armas/adagas_lapis_48", "adagas_nono_veu": "armas/adagas_nono_veu_48"}
 
 static func build(book: Control) -> void:
 	var game = book.game

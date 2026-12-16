@@ -22,7 +22,14 @@ static func build(hud: Control, game: Node) -> void:
 	var data: Dictionary = game.store.data
 	if game.has_method("talk_to_resident"):
 		hud._button("Conversar · missão", Rect2(86, 449, 242, 32), func():
-			game.talk_to_resident(hud.shop_id), "dialog", "", true)
+			game.talk_to_resident(str(Shop.PAGE_OWNER.get(hud.shop_id, hud.shop_id))), "dialog", "", true)
+	# Lojas com mais de uma página (fase 4: os glifos de Nakht).
+	if Shop.PAGES.has(hud.shop_id):
+		var link: Array = Shop.PAGES[hud.shop_id]
+		var page_button: Button = hud._button(str(link[1]), Rect2(650, 449, 204, 32), func():
+			hud.shop_id = str(link[0])
+			hud._build_controls(), "diamond", "", true)
+		page_button.name = "ShopPage"
 	hud._label(hud.shop_greeting, Rect2(86, 130, 560, 48), 15, hud.MUTED)
 	var items: Array = Shop.SHOPS.get(hud.shop_id, [])
 	for index in range(items.size()):
