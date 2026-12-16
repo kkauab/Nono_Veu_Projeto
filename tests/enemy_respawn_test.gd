@@ -50,7 +50,9 @@ func _run() -> void:
 func _live_reset_and_progress() -> void:
 	var pickup := _item("nous_cais")
 	world.player.position = pickup.position
+	world.tower_item = _item("hub")  # A árvore só ensina meditando numa torre.
 	check(world.activate(pickup) and world.buy_skill("vontade"), "A unique pickup can fund an actual persistent skill")
+	world.tower_item = null
 	world.store.collect("fisher_met", 0)
 	world.store.data["puzzles"]["stars"] = [1, 0, 2]
 	world.store.data["flags"]["water_clue"] = true
@@ -68,18 +70,19 @@ func _live_reset_and_progress() -> void:
 	world.player.attack_timer = .8
 	var shrine := _item("hub")
 	world.player.position = shrine.position + Vector2(14, 2)
-	var rest_position: Vector2 = world.player.global_position
+	var rest_position: Vector2 = shrine.stand_point(world.player.global_position)["at"]
 	var projectile: Node2D = world.player._spawn_mercury(Vector2.RIGHT, 9999, 3)
 	check(projectile.is_in_group("mercury_projectiles"), "A pending offensive projectile exists before resting")
 	check(world.activate(shrine), "Meditating saves and begins a new enemy cycle")
 	check(not world.activate(shrine), "A second meditation cannot overlap deferred renewal")
 	await _deferred()
+	_rise()
 	enemy = _enemy(world, regular_spawns[0]["id"])
 	check(enemy.get_instance_id() == identity, "A living enemy is reset without creating another actor")
 	check(enemy.health == enemy.max_health and enemy.state == VeilEnemy.State.WAIT and enemy.state_timer == 0, "Living enemy health, attack state and timer are reset")
 	check(enemy.position.is_equal_approx(Layout.iso(regular_spawns[0]["tile"])) and enemy._knockback == Vector2.ZERO, "The living enemy returns to its original position without knockback")
 	check(enemy.collision_layer == 4 and enemy.collision_mask == 7, "Renewed enemy collision remains enabled")
-	check(world.player.health == world.player.max_health and world.player.global_position.is_equal_approx(rest_position), "Rest heals at the same position")
+	check(world.player.health == world.player.max_health and world.player.global_position.is_equal_approx(rest_position), "Rest heals and places Senu at the totem's touch point")
 	check(world.player._hit_delay < 0 and world.player._second_hit_delay < 0 and world.player.attack_timer == 0, "Rest cancels pending melee contacts before enemies return")
 	check(not is_instance_valid(projectile) and _owned_group(world, "mercury_projectiles").is_empty(), "Rest removes pending Mercury projectiles")
 	check(_progress_snapshot() == permanent and "vontade" in world.store.data["skills"], "Rest preserves Nous, skill ownership, puzzle state and mission progress")
@@ -221,7 +224,13 @@ func _rest() -> bool:
 	world.player.position = shrine.position + Vector2(10, 0)
 	var accepted: bool = world.activate(shrine)
 	await _deferred()
+	_rise()
 	return accepted
+
+## Meditar abre o menu da torre; levantar devolve o controle (sem esperar a trava da tecla).
+func _rise() -> void:
+	if world.hud.overlay == "tower": world.hud.show_overlay("")
+	world._tower_closed_until = 0
 
 func _deferred() -> void:
 	await process_frame

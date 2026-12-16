@@ -96,6 +96,7 @@ func _ready() -> void:
 	gatekeeper_encounter=GatekeeperEncounter.new()
 	add_child(gatekeeper_encounter)
 	gatekeeper_encounter.setup(self)
+	DeathShade.build(self)
 	if get_tree().has_meta("nono_autostart"):
 		get_tree().remove_meta("nono_autostart")
 		start_journey()
@@ -262,6 +263,7 @@ func _physics_process(_delta: float) -> void:
 	if _perception_tick <= 0.0:
 		_perception_tick = .25
 		_update_skill_perception()
+	DeathShade.track(self)
 	# No barco (ou saltando para ele), o mar cuida do quadro: atracar e as ânforas.
 	if Sea.update(self, _delta):
 		return
@@ -374,7 +376,7 @@ func activate(item: PortInteractable) -> bool:
 const GESTURE_PICK := ["nous", "daggers", "house_chest", "quest_object", "iri_relic", "isle_net"]
 func _senu_gesture(kind: String) -> void:
 	if kind == "shrine":
-		player.play_gesture("meditar", 1.6)
+		_touch_totem_gesture()
 	elif kind in GESTURE_PICK:
 		player.play_gesture("pegar", .62)
 	elif kind in ["townsfolk", "vendor", "npc", "isle_npc", "shopkeeper", "questgiver", "door", "boat_moor"]:
@@ -383,7 +385,7 @@ func _senu_gesture(kind: String) -> void:
 		player.play_gesture("interagir", .55)
 
 func _rest_at_shrine(item: PortInteractable) -> bool:
-	if _enemy_renewal_pending:
+	if _enemy_renewal_pending or Time.get_ticks_msec() < _tower_closed_until:
 		return false
 	var previous_checkpoint: String = store.data["checkpoint"]
 	var previous_items: Dictionary = store.data["items"].duplicate(true)
@@ -402,6 +404,7 @@ func _rest_at_shrine(item: PortInteractable) -> bool:
 	_enemy_renewal_pending = true
 	_renew_enemies.call_deferred()
 	hud.toast("Memória ancorada · vida restaurada · inimigos renovados · progresso salvo")
+	_open_tower(item)
 	return true
 
 ## Only a tower anchors a fresh encounter cycle. Memory updates elsewhere
@@ -574,7 +577,7 @@ func _activate_puzzle(item: PortInteractable) -> bool:
 	return true
 
 func buy_skill(id: String) -> bool:
-	if not store.purchase(id):
+	if not can_learn_skills() or not store.purchase(id):
 		return false
 	_apply_upgrades(false)
 	_save()
@@ -589,7 +592,7 @@ func _apply_upgrades(restore_health: bool) -> void:
 	player.configure_skills(store.data["skills"])
 	player.max_health = 100 + int(effects["health_bonus"]) + Economy.health_bonus(Economy.level(store.data)) + Shop.health_bonus(store.data)
 	# O dano das lojas depende da arma salva como equipada (_stats_changed a atualiza).
-	player.damage_bonus = int(effects["damage_bonus"]) + Economy.damage_bonus(Economy.level(store.data)) + Shop.damage_bonus(store.data, str(store.data["equipped"]))
+	player.damage_bonus = int(effects["damage_bonus"]) + Economy.damage_bonus(Economy.level(store.data)) + Shop.damage_bonus(store.data, str(store.data["equipped"])) + Tower.forge_bonus(store.data, str(store.data["equipped"]))
 	player.power_cooldown_scale = float(effects["power_cooldown_scale"])
 	_apply_shop_dodge()
 	_update_skill_perception()
@@ -633,6 +636,7 @@ func _on_enemy_defeated(id: String, is_boss: bool) -> void:
 
 func _on_player_died() -> void:
 	respawning = true
+	DeathShade.on_death(self)
 	hud.toast("A memória persiste. Retorne à última palavra.", Color("dfb5b0"), 2)
 	await get_tree().create_timer(1.5).timeout
 	player.reset_at(Layout.iso(checkpoints[store.data["checkpoint"]]))
@@ -656,6 +660,7 @@ func _persist_progress() -> bool:
 	var success := store.save_progress()
 	if success:
 		_last_anchored_data = store.data.duplicate(true)
+		tower_anchored_this_session = true
 	elif hud != null:
 		hud.toast(store.last_error, Color("e4aaa0"), 6)
 	return success
@@ -682,8 +687,11 @@ func start_journey() -> void:
 		return
 	_resume_journey()
 
-func _resume_journey() -> void:
+func _resume_journey(after_arrival := false) -> void:
 	hud.show_overlay("")
+	if after_arrival:
+		hud.toast("O caminho dos armazéns segue a leste, depois do mercado. [E] interagir · [Esc] ajuda", Color("d8c9a8"), 6)
+		return
 	hud.toast("Senu desperta à margem da Inversão. [E] interagir · [Esc] ajuda", Color("d8c9a8"), 5)
 
 func _play_opening() -> void:
@@ -709,6 +717,8 @@ func _play_opening() -> void:
 	_opening_player = Opening.new()
 	_opening_player.connect("finished", _opening_finished)
 	_opening_layer.add_child(_opening_player)
+	# The arrival is staged on the Cais dos Esquecidos itself; Senu is handed over there.
+	if _opening_player.has_method("attach_world"): _opening_player.call("attach_world", self)
 	get_tree().paused = true
 	_opening_player.call("begin")
 
@@ -720,12 +730,14 @@ func _opening_finished() -> void:
 	_opening_layer = null
 	world_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	world_container.show()
+	var follow := player.get_node_or_null("IsometricCamera") as Camera2D
+	if follow != null: follow.reset_smoothing()
 	player.controls_enabled = true
 	hud.show()
 	hud.set_process_unhandled_input(true)
 	store.data["flags"]["opening_seen"] = true
 	_save()
-	_resume_journey()
+	_resume_journey(true)
 
 func begin_new_journey() -> void:
 	if not store.archive_progress():
@@ -880,3 +892,84 @@ var boat_dock := "sabu"
 ## Senu está remando; sea_busy cobre o salto entre o píer e o barco.
 var at_sea := false
 var sea_busy := false
+
+# --- Fase 2 (15/12/2026): menu da torre, Forja, Banho de Maria e sombra de Senu ---
+# Regras em scripts/progression/tower_services.gd; menu em scripts/ui/tower_panel.gd;
+# sombra em scripts/world/death_shade.gd. Ver docs/SALVAR_NAS_TORRES.md.
+const Tower = preload("res://scripts/progression/tower_services.gd")
+const DeathShade = preload("res://scripts/world/death_shade.gd")
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
+## A torre onde Senu medita com o menu aberto; null fora dela.
+var tower_item: PortInteractable = null
+## Alguma torre já gravou nesta sessão (a sombra só mexe no disco da jornada gravada).
+var tower_anchored_this_session := false
+var _tower_closed_until := 0
+var _tower_modes: Array = []
+
+## Árvore, Forja e Banho só funcionam com Senu meditando numa torre.
+func can_learn_skills() -> bool:
+	return is_instance_valid(tower_item)
+
+## Gesto da torre: "tocar_totem" no Senu 3D+2D; o antigo (--senu-antigo) ajoelha como antes.
+func _touch_totem_gesture() -> void:
+	if Arte3D2D.on("senu"):
+		player.play_gesture("tocar_totem", 3600.0 if is_instance_valid(tower_item) else 1.6)
+	else:
+		player.play_gesture("meditar", 1.6)
+
+## Depois de gravar: Senu põe a mão no totem e o menu abre sobre o mundo (pausado).
+func _open_tower(item: PortInteractable) -> void:
+	tower_item = item
+	player.controls_enabled = false
+	player.velocity = Vector2.ZERO
+	if item.has_method("stand_points"):
+		# O primeiro lugar livre (o corpo de Senu cabe ali) entre os preferidos.
+		for spot: Dictionary in item.stand_points(player.global_position):
+			if player.test_move(Transform2D(0.0, spot["at"]), Vector2(0, -.5)):
+				continue
+			player.global_position = spot["at"]
+			player.facing = spot["facing"]
+			break
+	# Pausado o mundo, Senu e o totem seguem animando (respiração e veios).
+	_tower_modes = [player.process_mode, item.process_mode]
+	player.process_mode = Node.PROCESS_MODE_ALWAYS
+	item.process_mode = Node.PROCESS_MODE_ALWAYS
+	item.set("touching", true)
+	item.set_meta("toucher", player)
+	hud.show_overlay("tower")
+
+## O HUD fechou o menu (Levantar, Esc ou "Continuar jornada"): se algo mudou desde a
+## gravação da meditação, grava de novo pela mesma transação da torre.
+func tower_overlay_closed() -> void:
+	if not is_instance_valid(tower_item):
+		tower_item = null
+		return
+	var item := tower_item
+	if has_unsaved_progress():
+		_save_enemy_cycle()
+	tower_item = null
+	_tower_closed_until = Time.get_ticks_msec() + 350
+	if _tower_modes.size() == 2:
+		player.process_mode = _tower_modes[0]
+		item.process_mode = _tower_modes[1]
+	item.set("touching", false)
+	player.gesture = ""
+	player.controls_enabled = true
+
+func tower_forge(weapon_id: String) -> bool:
+	if not can_learn_skills() or not Tower.forge(store.data, weapon_id):
+		return false
+	_apply_upgrades(false)
+	_save()
+	return true
+
+## Devolve os Nous do Banho de Maria, ou -1.
+func tower_bath() -> int:
+	if not can_learn_skills():
+		return -1
+	var refund := Tower.bath(store.data)
+	if refund < 0:
+		return -1
+	_apply_upgrades(false)
+	_save()
+	return refund

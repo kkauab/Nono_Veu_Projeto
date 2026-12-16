@@ -1,0 +1,42 @@
+SENU / QUATERNIUS — ARSENAL E OITO DIREÇÕES
+
+Autor dos modelos e animações originais: Quaternius.
+Somente as edições Standard gratuitas foram usadas, sob CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Traje: Male Ranger, Modular Character Outfits — Fantasy.
+https://quaternius.itch.io/modular-character-outfits-fantasy
+https://quaternius.com/packs/modularcharacteroutfitsfantasy.html
+
+Cabeça, olhos e sobrancelhas: derivados do Superhero Male FullBody gratuito,
+Universal Base Characters. Não foram usados os arquivos de cabeças pagos.
+https://quaternius.itch.io/universal-base-characters
+
+Animações: Sword_Idle, Walk_Loop, Sprint_Loop e Sword_Attack da
+Universal Animation Library — Standard. Clipe sem deslocamento da raiz.
+https://quaternius.itch.io/universal-animation-library
+
+Adaptações neste projeto: corte da cabeça/pescoço da malha gratuita,
+ajuste para o esqueleto do Ranger, reamostragem/retarget das animações,
+paradas interpoladas, mapas reduzidos para 1024 e atlas de teste.
+Os dois golpes são variações temporais de Sword_Attack, ainda provisórias.
+
+A khopesh foi derivada da fonte própria de Senu v2; não integra o pacote
+Quaternius nem a declaração CC0 acima. Cenário, Senu 2D e conteúdo próprio:
+O Nono Véu — Kauã e Gustavo. Licenças do motor Godot seguem anexas.
+
+Arquivos oficiais e SHA-256: build/dependencies/quaternius/*/provenance.json.
+Fontes selecionadas/licenças: art/third_party/quaternius_fantasy_standard/.
+Este ensaio não representa adoção definitiva do Ranger na campanha.
+
+NOVA VERSÃO: cabelo/faixa, lenço e capa derivados do figurino próprio Senu v2;
+roupas do Ranger adaptadas a linho claro e bronze. Novas adagas e chave-lança
+baseadas nas referências próprias do projeto. Roll, Hit_Chest e Death01
+adicionais da mesma biblioteca gratuita. A movimentação aprovada foi mantida.
+Poderes/golpes adaptados aos tempos de combate; capeamento derivado próprio.
+Essas alterações próprias não ampliam a licença CC0 a todo o jogo/figurino.
+
+REVISÃO v3: cabelo, faixa e mechas redesenhados em geometria própria;
+sobrancelhas escuras; capa subdividida com doze segmentos, gravidade,
+inércia e colisões aproximadas, simuladas offline nos clipes existentes.
+As curvas dos 65 ossos do corpo e os equipamentos foram preservados.

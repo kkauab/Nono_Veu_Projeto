@@ -80,7 +80,7 @@ def pose_clip(scene, rig, clip, u, swing=(0.0, 0.0, 0.0), cape=None):
     elif R.FIGURINO == "classico":
         import figurino_classico
         figurino_classico.pose(rig, swing, off.get("narrow", 0.0))
-    elif R.FIGURINO in ("capa", "capa2"):
+    elif R.FIGURINO in CAPAS:
         cape_mod().pose(rig, swing, off.get("narrow", 0.0), cape)
     if LANCA:
         import figurino_porteiro as FP
@@ -90,7 +90,22 @@ def pose_clip(scene, rig, clip, u, swing=(0.0, 0.0, 0.0), cape=None):
 
 def cape_mod():
     """Módulo da capa em uso: figurino_capa (cadeia única) ou figurino_capa2 (3 cadeias, mais solta)."""
-    return importlib.import_module("figurino_capa2" if R.FIGURINO == "capa2" else "figurino_capa")
+    return importlib.import_module("figurino_" + R.FIGURINO if R.FIGURINO in ("capa2", "capa3") else "figurino_capa")
+
+
+CAPAS = ("capa", "capa2", "capa3")   # capa3: ombros, dobras que abrem e vento no corpo da capa (13/12/2026)
+
+
+def preparar_capa(scene, rig, clips):
+    """capa3: mede ombros e pés no rig em cada quadro antes de simular as molas (nada muda nas outras capas)."""
+    mod = cape_mod()
+    if hasattr(mod, "preparar_sinais"):
+        def pose_fn(name, u):
+            R.face(rig, 0)
+            pose_clip(scene, rig, clips[name], u)
+        # conjuntos sem "repouso" (comum, lança comum, mar): o primeiro quadro do primeiro clipe é a base
+        rest = ("repouso", 0.0) if "repouso" in clips else (next(iter(clips)), 0.0)
+        mod.preparar_sinais(clips, pose_fn, rig, rest=rest)
 
 
 def twist_of(name, u):
@@ -163,7 +178,18 @@ CAPE_STATS = {}
 def render_cel(scene, rig, clip, u, direction, cape=None):
     R.face(rig, direction)
     pose_clip(scene, rig, clip, u, ribbon_swing(cape), cape)
-    if R.FIGURINO in ("capa", "capa2"):
+    if R.FIGURINO == "capa3":
+        import figurino_capa3 as F3
+        img, stats = compor_profundidade(camadas_brutas(scene, direction), direction)
+        if direction == 0:          # geometria não depende da direção: mede uma vez por quadro
+            geo, depth = F3.penetracao(rig)
+            stats["atravessa_pernas"], stats["atravessa_bracos"] = geo["pernas"], geo["bracos"]
+            stats["quadros_atravessando"] = int(geo["pernas"] + geo["bracos"] > 0)
+        for k, v in stats.items():
+            CAPE_STATS[k] = CAPE_STATS.get(k, 0) + v
+        CAPE_STATS["quadros"] = CAPE_STATS.get("quadros", 0) + 1
+        return img
+    if R.FIGURINO in CAPAS:
         img, stats = render_layers(scene, direction, check=True)
         for k, v in stats.items():
             CAPE_STATS[k] = CAPE_STATS.get(k, 0) + v
@@ -213,14 +239,15 @@ def build_all(scene, rig):
     }
     started = time.time()
     all_states = {}
-    if R.FIGURINO in ("capa", "capa2"):
+    if R.FIGURINO in CAPAS:
         figurino_capa = cape_mod()
+        preparar_capa(scene, rig, {n: C.CLIPS[n] for n in C.ORDER})
         all_states, finals = figurino_capa.simular_todos({n: C.CLIPS[n] for n in C.ORDER}, twist_of)
         old_states, old_finals = figurino_capa.simular_todos({n: C.CLIPS[n] for n in C.ORDER}, twist_of, herdar=False)
         saltos = {"antes_px": figurino_capa.medir_saltos(old_states, old_finals),
                   "depois_px": figurino_capa.medir_saltos(all_states, finals)}
         for k in ("antes_px", "depois_px"):
-            v = list(saltos[k].values())
+            v = list(saltos[k].values()) or [0.0]   # conjunto do totem: nenhum antecessor no mesmo atlas
             saltos[k.replace("_px", "_max")] = max(v)
             saltos[k.replace("_px", "_medio")] = round(sum(v) / len(v), 2)
         (QA_DIR / "capa_transicoes.json").write_text(json.dumps(saltos, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -467,6 +494,201 @@ def compare_cape_gif():
     print(f"COMPARA_OK {len(seq)} quadros")
 
 
+def compare_cape3_gif():
+    """Capa2 (atual) x capa3: repouso, andar e corrida, de costas (6) e na diagonal de costas (7)."""
+    sys.path.insert(0, str(ROOT / "tools/senu_3d2d_v1"))
+    import montar_gif as G
+    import clips_extra as CE
+    C.CLIPS = dict(C.CLIPS, andar=CE.COMUM["andar"])
+    seq = []
+    for name, reps in (("repouso", 2), ("andar", 3), ("corrida", 3), ("parada", 1), ("repouso", 1)):
+        frames = [f for f in C.CLIPS[name]["frames"] if f[1] > 0]
+        seq += [(name, f[0], f[1]) for f in frames] * reps
+    used = {n: C.CLIPS[n] for n in ("repouso", "andar", "corrida", "parada")}
+    crop = (slice(12, 128), slice(10, 126))
+    dirs = (6, 7)
+    panels = {}
+    for fig in ("capa2", "capa3"):
+        scene, rig = R.reset_scene(fig)
+        preparar_capa(scene, rig, used)
+        states = cape_mod().simular(seq, twist_of)
+        for d in dirs:
+            cells = []
+            for (name, u, _), st in zip(seq, states):
+                R.face(rig, d)
+                pose_clip(scene, rig, C.CLIPS[name], u, ribbon_swing(st), st)
+                cells.append(render_layers(scene, d)[0][crop])
+            panels[(fig, d)] = cells
+        print(f"COMPARA {fig} ok")
+    stone = (0.47, 0.45, 0.39)
+    order = [("capa2", 6), ("capa3", 6), ("capa2", 7), ("capa3", 7)]
+    frames = []
+    for i in range(len(seq)):
+        row = np.concatenate([panels[k][i] for k in order], axis=1)
+        frames.append(_gif_rgb(row.repeat(3, 0).repeat(3, 1), stone))
+    delays = [max(2, round(t * 100 / 24)) for _, _, t in seq]
+    out = ROOT / "qa/senu_campanha/capa_v3"
+    out.mkdir(parents=True, exist_ok=True)
+    G.write_gif(frames, out / "capa_atual_x_nova_costas_3x.gif", delays)
+    picks = []
+    for clip in ("repouso", "andar", "corrida"):
+        idx = [i for i, (n, _, _) in enumerate(seq) if n == clip]
+        picks += idx[:: max(1, len(idx) // 3)][:3]
+    rows = [np.concatenate([panels[k][i] for i in picks], axis=1) for k in order]
+    R.save_png(_sheet(rows, stone, 3), out / "capa_atual_x_nova_quadros.png")
+    print(f"COMPARA3_OK {len(seq)} quadros")
+
+
+def camadas_brutas(scene, direction=0):
+    """Renders crus de corpo, capa, membros e tudo junto (profundidade real).
+
+    De costas (capa na frente), "membros" são só braços/ombreiras/armas: uma perna que a capa alcança por trás
+    fica sob a capa (de costas isso é natural); de frente/lado entram também pernas e pontas da faixa.
+    """
+    import figurino_capa as FCap
+    import figurino_capa3 as F3
+    raw = {}
+    limbs = "bracos" if direction in FCap.CAPE_IN_FRONT else "membros"
+    for layer in ("corpo", "capa", limbs, "tudo"):
+        F3.set_layer(layer)
+        raw["membros" if layer == limbs else layer] = R.render_rgba(scene, SCRATCH)
+    F3.set_layer("tudo")
+    return raw
+
+
+def _grow(mask, limit):
+    g = mask.copy()
+    g[1:] |= mask[:-1]; g[:-1] |= mask[1:]; g[:, 1:] |= mask[:, :-1]; g[:, :-1] |= mask[:, 1:]
+    return g & limit
+
+
+def compor_profundidade(raw, direction):
+    """Capa v3: a regra por direção (capa atrás do corpo de frente/lado, na frente de costas) vale para tronco e
+    cabeça; para braços, pernas e armas manda a profundidade real do render conjunto.
+
+    Devolve (imagem, estatísticas): 'revelados' = px de membro/capa trocados pela profundidade;
+    'conflito_regra' = px de membro em que a regra antiga (só por direção) contradiz a profundidade real.
+    """
+    import figurino_capa as FCap
+    body_raw, cape_raw, limbs_raw, both_raw = raw["corpo"], raw["capa"], raw["membros"], raw["tudo"]
+    body, cape = R.pixel_pass(body_raw), R.pixel_pass(cape_raw)
+    back_view = direction in FCap.CAPE_IN_FRONT
+    top, bottom = (cape, body) if back_view else (body, cape)
+    out = np.where(top[..., 3:4] > 0, top, bottom)
+    ov = (body_raw[..., 3] >= 0.5) & (cape_raw[..., 3] >= 0.5)
+    dc = np.abs(both_raw[..., :3] - cape_raw[..., :3]).sum(-1)
+    db = np.abs(both_raw[..., :3] - body_raw[..., :3]).sum(-1)
+    cape_front = ov & (dc < db) & (both_raw[..., 3] >= 0.5)
+    limb = (limbs_raw[..., 3] >= 0.5) & (np.abs(limbs_raw[..., :3] - body_raw[..., :3]).sum(-1) < 0.03) & ov
+    if back_view:
+        rev = limb & ~cape_front
+        rev = _grow(rev, body[..., 3] > 0)
+        out[rev] = body[rev]
+    else:
+        rev = limb & cape_front
+        rev = _grow(rev, cape[..., 3] > 0)
+        out[rev] = cape[rev]
+    conflito = int(np.count_nonzero(limb & (cape_front != back_view)))
+    return out, {"revelados": int(np.count_nonzero(rev)), "conflito_regra": conflito}
+
+
+SEQ_V3 = (("repouso", 1), ("andar", 2), ("partida", 1), ("corrida", 2), ("parada", 1), ("repouso", 1),
+          ("golpe_1", 1), ("golpe_2", 1), ("golpe_3", 1), ("esquiva", 1), ("repouso", 1))
+CROP_V3 = (slice(30, 106), slice(22, 114))
+
+
+def comparar_capa_v3_parte(fig, out_path):
+    """Uma metade da comparação (capa atual = capa2 ou nova = capa3): células das 8 direções + diagnóstico."""
+    import clips_extra as CE
+    import figurino_capa as FA
+    import figurino_capa3 as F3
+    C.CLIPS = dict(C.CLIPS, andar=CE.COMUM["andar"])
+    FA.PRED.update(CE.PRED)
+    seq = []
+    for name, reps in SEQ_V3:
+        frames = [f for f in C.CLIPS[name]["frames"] if f[1] > 0]
+        seq += [(name, f[0], f[1]) for f in frames] * reps
+    scene, rig = R.reset_scene(fig)
+    preparar_capa(scene, rig, {n: C.CLIPS[n] for n, _ in SEQ_V3})
+    states = cape_mod().simular(seq, twist_of)
+    cells = np.zeros((8, len(seq), CROP_V3[0].stop - CROP_V3[0].start, CROP_V3[1].stop - CROP_V3[1].start, 4), np.float32)
+    diag = {"quadros": len(seq), "por_clipe": {}}
+    started = time.time()
+    for i, ((name, u, _), st) in enumerate(zip(seq, states)):
+        R.face(rig, 0)
+        pose_clip(scene, rig, C.CLIPS[name], u, ribbon_swing(st), st)
+        geo, depth = F3.penetracao(rig)
+        rec = diag["por_clipe"].setdefault(name, {"atravessa_pernas": 0, "atravessa_bracos": 0, "profundidade_max_cm": 0.0,
+                                                   "quadros_com_atravessamento": 0, "conflito_px": [0] * 8})
+        rec["atravessa_pernas"] += geo["pernas"]
+        rec["atravessa_bracos"] += geo["bracos"]
+        rec["profundidade_max_cm"] = max(rec["profundidade_max_cm"], round(depth * 100, 1))
+        rec["quadros_com_atravessamento"] += int(geo["pernas"] + geo["bracos"] > 0)
+        for d in range(8):
+            R.face(rig, d)
+            raw = camadas_brutas(scene, d)
+            img, stats = compor_profundidade(raw, d)
+            if fig != "capa3":
+                img = render_layers(scene, d)[0]        # imagem exatamente como no atlas atual
+            rec["conflito_px"][d] += stats["conflito_regra"]
+            cells[d, i] = img[CROP_V3]
+        if i % 10 == 0:
+            print(f"PARTE {fig} {i}/{len(seq)} ({time.time() - started:.0f}s)")
+    np.save(str(out_path) + ".npy", cells)
+    Path(str(out_path) + ".json").write_text(json.dumps({"seq": seq, "diag": diag}, ensure_ascii=False), encoding="utf-8")
+    print(f"PARTE_OK {fig} {len(seq)} quadros")
+
+
+def montar_capa_v3(tmp_dir, out_dir):
+    """GIF atual x nova (8 direções lado a lado, atual em cima) + folha de quadros-chave + diagnóstico."""
+    sys.path.insert(0, str(ROOT / "tools/senu_3d2d_v1"))
+    import montar_gif as G
+    tmp_dir, out_dir = Path(tmp_dir), Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    a = np.load(str(tmp_dir / "capa2.npy"))
+    b = np.load(str(tmp_dir / "capa3.npy"))
+    meta_a = json.loads((tmp_dir / "capa2.json").read_text(encoding="utf-8"))
+    meta_b = json.loads((tmp_dir / "capa3.json").read_text(encoding="utf-8"))
+    seq = meta_b["seq"]
+    stone = (0.47, 0.45, 0.39)
+    order = (2, 1, 0, 7, 6, 5, 4, 3)
+    sep_v = np.zeros((a.shape[2], 2, 4), np.float32)
+    sep_v[..., :3] = 0.30; sep_v[..., 3] = 1
+    frames = []
+    for i in range(len(seq)):
+        rows = []
+        for src in (a, b):
+            cells = []
+            for d in order:
+                cells += [src[d, i], sep_v]
+            rows.append(np.concatenate(cells, axis=1))
+        sep_h = np.zeros((2, rows[0].shape[1], 4), np.float32)
+        sep_h[..., :3] = 0.82; sep_h[..., 3] = 1
+        frame = np.concatenate([rows[0], sep_h, rows[1]], axis=0)
+        frames.append(_gif_rgb(frame.repeat(2, 0).repeat(2, 1), stone))
+    delays = [max(2, round(t * 100 / 24)) for _, _, t in seq]
+    G.write_gif(frames, out_dir / "capa_atual_x_nova_8_direcoes.gif", delays)
+    # costas e diagonais de costas maiores (onde a capa aparece mais)
+    big = []
+    for i in range(len(seq)):
+        rows = [np.concatenate([src[d, i] for d in (5, 6, 7, 0)], axis=1) for src in (a, b)]
+        big.append(_gif_rgb(np.concatenate(rows, axis=0).repeat(3, 0).repeat(3, 1), stone))
+    G.write_gif(big, out_dir / "capa_atual_x_nova_costas_lado_3x.gif", delays)
+    picks = []
+    for clip in ("repouso", "andar", "corrida", "golpe_2", "esquiva"):
+        idx = [k for k, f in enumerate(seq) if f[0] == clip]
+        picks += [idx[len(idx) // 4], idx[(3 * len(idx)) // 4]]
+    rows = []
+    for d in order:
+        rows.append(np.concatenate([a[d, k] for k in picks], axis=1))
+        rows.append(np.concatenate([b[d, k] for k in picks], axis=1))
+    R.save_png(_sheet(rows, stone, 2), out_dir / "capa_atual_x_nova_quadros.png")
+    rel = {"sequencia": [f"{n}" for n, _ in SEQ_V3], "ordem_colunas": list(order),
+           "atual_capa2": meta_a["diag"], "nova_capa3": meta_b["diag"]}
+    (out_dir / "diagnostico_capa.json").write_text(json.dumps(rel, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"MONTAR_OK {len(seq)} quadros")
+
+
 def diagonal_gif():
     """Vista diagonal frente-direita (direção 1): parado, arrancando, correndo e parando, com o Senu atual ao lado."""
     sys.path.insert(0, str(ROOT / "tools/senu_3d2d_v1"))
@@ -554,20 +776,26 @@ def setup_conjunto(name):
     global CONJUNTO, ATLAS_NAME, QA_DIR
     import clips_extra as CE
     import figurino_capa as FA
-    CONJUNTO = name
+    # Conjuntos do totem (fase 2): mesma arma/figurino do conjunto-base, só o clipe tocar_totem.
+    base = CE.TOTEM_BASE.get(name, name)
+    CONJUNTO = base
     FA.PRED.update(CE.PRED)
-    if name != "lanca_comum":
+    if base != "lanca_comum":
         R.TILE, R.PIVOT = (176, 176), (88, 112)   # cabe o corpo deitado (morte, mergulho) em qualquer direção
-    if name == "lanca_comum":
+    if base == "lanca_comum":
         setup_lanca()
         sys.path.insert(0, str(ROOT / "tools/blender/personagens_3d2d"))
         import clips_lanca
-        C.CLIPS = CE.comuns(clips_lanca.GL, walk_src="spear_walk", extra={"grip": 0.30, "glow": 0.45})
-        C.ORDER = list(CE.COMUM_ORDER)
+        if name == base:
+            C.CLIPS = CE.comuns(clips_lanca.GL, walk_src="spear_walk", extra={"grip": 0.30, "glow": 0.45})
+            C.ORDER = list(CE.COMUM_ORDER)
+        else:
+            C.CLIPS = CE.toque(clips_lanca.GL, extra={"grip": 0.30, "glow": 0.45})
+            C.ORDER = list(CE.TOTEM_ORDER)
     else:
         clips, order = CE.SETS[name]
         C.CLIPS, C.ORDER = clips, list(order)
-    if name == "adagas":
+    if base == "adagas":
         R.KEEP_WEAPONS = ("Weapon_Daggers_",)
         FA.ARM_PREFIXES = FA.ARM_PREFIXES + ("Weapon_Daggers",)
     ATLAS_NAME = "senu_3d2d_v1_" + name
@@ -587,6 +815,9 @@ def equip_conjunto(rig):
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if "--paleta" in argv and argv[argv.index("--paleta") + 1] == "v2":
+        import figurino_classico as FCl
+        FCl.paleta_v2()      # roupas mais escuras e terrosas (combina com moradores/inimigos 3D+2D)
     if "--conjunto" in argv:
         setup_conjunto(argv[argv.index("--conjunto") + 1])
     SCRATCH.parent.mkdir(parents=True, exist_ok=True)
@@ -595,6 +826,20 @@ def main():
         return
     if "--comparar-capa" in argv:
         compare_cape_gif()
+        return
+    if "--comparar-capa3" in argv:
+        compare_cape3_gif()
+        return
+    if "--comparar-capa-v3" in argv:
+        comparar_capa_v3_parte(argv[argv.index("--comparar-capa-v3") + 1], ROOT / "tmp/capa_v3" / argv[argv.index("--comparar-capa-v3") + 1])
+        return
+    if "--remo" in argv:
+        import remo_3d2d
+        dirs = [int(v) for v in argv[argv.index("--dirs") + 1].split(",")] if "--dirs" in argv else None
+        remo_3d2d.build(sys.modules[__name__], dirs, preview="--previa" in argv)
+        return
+    if "--montar-capa-v3" in argv:
+        montar_capa_v3(ROOT / "tmp/capa_v3", ROOT / "qa/senu_campanha/capa_v3")
         return
     if "--diagonal" in argv:
         diagonal_gif()
@@ -625,6 +870,12 @@ def main():
                 FCap.set_layer("tudo")
         rows = [np.concatenate(top, axis=1)] + ([np.concatenate(bottom, axis=1)] if bottom else [])
         R.save_png(_sheet(rows, (0.60, 0.56, 0.48), 5), ROOT / "tmp/senu_debug.png")
+        if "--cel-png" in argv:
+            # Cada célula com alfa, no tamanho real do jogo (comparações de paleta).
+            out = Path(argv[argv.index("--cel-png") + 1])
+            out.mkdir(parents=True, exist_ok=True)
+            for spec, img in zip(argv[argv.index("--debug") + 1].split(","), top):
+                R.save_png(img, out / (spec.replace(":", "_") + ".png"))
         print("DEBUG_OK")
         return
     if "--verificar-capa" in argv:

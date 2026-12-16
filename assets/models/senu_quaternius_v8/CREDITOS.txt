@@ -1,0 +1,62 @@
+SENU / QUATERNIUS — ARSENAL E OITO DIREÇÕES
+
+Autor dos modelos e animações originais: Quaternius.
+Somente as edições Standard gratuitas foram usadas, sob CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Traje: Male Ranger, Modular Character Outfits — Fantasy.
+https://quaternius.itch.io/modular-character-outfits-fantasy
+https://quaternius.com/packs/modularcharacteroutfitsfantasy.html
+
+Cabeça, olhos e sobrancelhas: derivados do Superhero Male FullBody gratuito,
+Universal Base Characters. Não foram usados os arquivos de cabeças pagos.
+https://quaternius.itch.io/universal-base-characters
+
+Animações: Sword_Idle, Walk_Loop, Sprint_Loop e Sword_Attack da
+Universal Animation Library — Standard. Clipe sem deslocamento da raiz.
+https://quaternius.itch.io/universal-animation-library
+
+Adaptações neste projeto: corte da cabeça/pescoço da malha gratuita,
+ajuste para o esqueleto do Ranger, reamostragem/retarget das animações,
+paradas interpoladas, mapas reduzidos para 1024 e atlas de teste.
+Os dois golpes são variações temporais de Sword_Attack, ainda provisórias.
+
+A khopesh foi derivada da fonte própria de Senu v2; não integra o pacote
+Quaternius nem a declaração CC0 acima. Cenário, Senu 2D e conteúdo próprio:
+O Nono Véu — Kauã e Gustavo. Licenças do motor Godot seguem anexas.
+
+Arquivos oficiais e SHA-256: build/dependencies/quaternius/*/provenance.json.
+Fontes selecionadas/licenças: art/third_party/quaternius_fantasy_standard/.
+Este ensaio não representa adoção definitiva do Ranger na campanha.
+
+NOVA VERSÃO: cabelo/faixa, lenço e capa derivados do figurino próprio Senu v2;
+roupas do Ranger adaptadas a linho claro e bronze. Novas adagas e chave-lança
+baseadas nas referências próprias do projeto. Roll, Hit_Chest e Death01
+adicionais da mesma biblioteca gratuita. A movimentação aprovada foi mantida.
+Poderes/golpes adaptados aos tempos de combate; capeamento derivado próprio.
+Essas alterações próprias não ampliam a licença CC0 a todo o jogo/figurino.
+
+REVISÃO v3: cabelo, faixa e mechas redesenhados em geometria própria;
+sobrancelhas escuras; capa subdividida com doze segmentos, gravidade,
+inércia e colisões aproximadas, simuladas offline nos clipes existentes.
+As curvas dos 65 ossos do corpo e os equipamentos foram preservados.
+
+REVISÃO v4: capa lateral no ombro esquerdo; cortes de adagas próprios,
+alternando as mãos, e pesado coordenado. Rastros discretos seguem as pontas
+reais das lâminas; tempos/dano permanecem na lógica original do jogador.
+
+REVISÃO v5: apoio dos pés/joelhos, impulso do quadril, giro distribuído
+no tronco e cabeça estabilizada nas adagas. Tecido denso com 425 pontos,
+colisões com braços/braceletes/ombreiras e cache de vértices próprio.
+A simulação é compartilhada pelo 3D ao vivo e pelos sprites do ensaio.
+
+REVISÃO v6: capa com topo franzido, fixação direta na ombreira esquerda,
+sem tira rígida; queda mais curta e dobras em torno da superfície do corpo.
+Movimentos e regras da v5 preservados.
+
+REVISÃO v7: meia-capa verde-petróleo sobre a ombreira esquerda,
+com aba frontal, dobras próximas do dorso e barra assimétrica no quadril.
+Tecido produzido para este laboratório. Corpo, armas e clipes da v6 preservados.
+
+REVISÃO v8: traje original de escriba viajante, túnica com faixas tecidas,
+selo hermético e bolsa de escrita. Corpo e movimentos da v7 preservados.

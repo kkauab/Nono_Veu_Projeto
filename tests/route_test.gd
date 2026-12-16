@@ -110,7 +110,9 @@ func _run() -> void:
 	var balance_before: int = int(world.store.data["fragments"])
 	# O XP recolhido no caminho já pode ter somado dano de nível; a compra soma +4.
 	var damage_before: int = world.player.damage_bonus
+	world.tower_item = root.get_tree().get_nodes_in_group("interactables").filter(func(n): return n.kind == "shrine")[0]  # Árvore só na torre.
 	check(world.buy_skill("vontade"), "Compra de habilidade com o Nous encontrado")
+	world.tower_item = null
 	check(world.player.damage_bonus == damage_before + 4 and world.store.data["fragments"] == balance_before - 1, "Compra aplica melhoria e debita moeda")
 	print("ROUTE_STAGE arena e Catacumbas")
 	# O santuário é sólido: Senu o contorna pela esquerda e para na frente dele.
@@ -179,10 +181,18 @@ func follow_main(target_tile: Vector2, radius: float = 7.0, stop_room: String = 
 		if stop_room != "":
 			if PortLayout.room_at(world.player.position) == stop_room:
 				return true
-		elif world.player.position.distance_to(PortLayout.iso(target_tile)) <= radius:
+		elif world.player.position.distance_to(goal(target_tile)) <= radius:
 			return true
 	check(false, "Destino não encontrado na rota principal: %s / %s" % [target_tile, stop_room])
 	return false
+
+## O totem da torre é sólido: um ponto sobre ele vale pelo lugar onde Senu o toca.
+func goal(tile: Vector2) -> Vector2:
+	var target: Vector2 = PortLayout.iso(tile)
+	for item in get_nodes_in_group("interactables"):
+		if item.kind == "shrine" and item.position.distance_to(target) < 4.0:
+			return item.stand_point(world.player.position)["at"]
+	return target
 
 func walk_tiles(tiles: Array, description: String) -> bool:
 	for tile: Vector2 in tiles:
@@ -199,7 +209,7 @@ func find_item(id: String) -> PortInteractable:
 	return null
 
 func walk_to(tile: Vector2) -> bool:
-	var arrived := await drive_to(PortLayout.iso(tile), int(720 * PortLayout.WORLD_SCALE))
+	var arrived := await drive_to(goal(tile), int(720 * PortLayout.WORLD_SCALE))
 	if not arrived:
 		print("ROUTE_BLOCKED target=%s actual_tile=%s" % [tile, PortLayout.unproject(world.player.position)])
 	return arrived

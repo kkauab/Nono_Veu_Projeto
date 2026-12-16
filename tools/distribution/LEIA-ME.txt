@@ -1,0 +1,39 @@
+O NONO VÉU — DEMONSTRAÇÃO PARA WINDOWS
+
+COMO JOGAR
+Instalador: execute O_Nono_Veu_Setup.exe e siga as instruções.
+ZIP: extraia a pasta inteira e abra O_Nono_Veu.exe. Mantenha o arquivo
+O_Nono_Veu.pck junto do executável. Não jogue de dentro do ZIP.
+
+Você não precisa instalar Godot, Blender ou Python para jogar.
+Depois de baixar e instalar/extrair, o jogo funciona sem internet.
+Esta edição é para Windows 10/11 de 64 bits, em computadores com suporte
+a OpenGL 3.3. Outros sistemas e celulares precisam de versões próprias.
+
+CONTROLES
+Os controles completos ficam em Configurações, dentro do jogo.
+Use o caderno de pausa para consultar inventário, habilidades e mapa.
+Esta entrega contém o jogo atual; o teste do Senu 3D está apenas planejado.
+
+SALVAMENTO
+Somente meditar em uma torre grava a jornada.
+Sair, fechar a janela ou morrer não salva os avanços recentes.
+Cada computador guarda seu próprio progresso em:
+%APPDATA%\nono_veu_demo\
+Instalar ou desinstalar não deve apagar essa pasta.
+O jogo não inclui sincronização de progresso pela internet.
+Para levar a jornada a outro PC, medite numa torre, feche o jogo e copie
+a pasta nono_veu_demo para a mesma localização no outro computador.
+Guarde uma cópia antes de substituir um progresso que já existe.
+
+SOBRE ESTA VERSÃO
+É uma demonstração em desenvolvimento. Confira VERSAO.json para identificar
+a versão e a origem dos arquivos desta entrega.
+O instalador ainda não possui assinatura digital de publicação.
+Se o Windows bloquear a execução, confira a origem e o SHA256 publicado
+com o pacote; não é necessário desativar o antivírus ou outras proteções.
+
+CRÉDITOS E LICENÇAS
+Projeto de Kauã e Gustavo. Motor Godot distribuído sob licença MIT.
+Licenças do motor, de suas dependências e da fonte acompanham o jogo em
+LICENCAS. O uso do motor não altera os direitos sobre o conteúdo do jogo.

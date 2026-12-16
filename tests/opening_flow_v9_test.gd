@@ -92,6 +92,11 @@ func _run() -> void:
 	key(KEY_SPACE, false)
 	await process_frame
 	check(not world.opening_active and not paused and world.player.controls_enabled, "Three continuous seconds skip and restore player control")
+	check(world.player.visible and world.player.position == Opening.Layout.iso(Opening.WORLD_EXIT), "Skipping hands Senu over on the Cais where the arrival ends")
+	var hidden_left := 0
+	for enemy in world.get_tree().get_nodes_in_group("enemies"):
+		if not enemy.visible and not enemy.dead: hidden_left += 1
+	check(hidden_left == 0, "Enemies hidden during the staged arrival are visible again")
 	check(world.hud.visible and world.world_container.visible and world.hud.overlay == "", "World rendering, HUD and input resume together")
 	check(world.store.data["flags"]["opening_seen"], "Completed or skipped opening is recorded in the current session")
 	check(not FileAccess.file_exists(world.store.path), "Completing the opening does not anchor progress before a tower")

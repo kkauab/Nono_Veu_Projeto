@@ -140,3 +140,39 @@ PRED = {
 }
 
 SETS = {"comum": (COMUM, COMUM_ORDER), "adagas": (ADAGAS, ADAGAS_ORDER), "mar": (MAR, MAR_ORDER)}
+
+
+# ------------------------------------------------------------------ torre (fase 2, 15/12/2026)
+
+def toque(G, extra=None):
+    """tocar_totem: Senu chega, estende o braço esquerdo e apoia a palma na pedra; depois respira
+    recebendo a energia. Eventos: "toque" (a palma encosta) e "laco" (início do laço de respiração:
+    o jogo repete [laco, fim] enquanto o menu da torre está aberto)."""
+    x = dict(extra or {})
+    reach = K(G, drop=0.035, pitch=4, twist=-8, **x,
+              bones={UA_L: [("pitch", -14), ("roll", 6)], LA_L: ("pitch", -22), H_L: ("pitch", -20)})
+    touch = K(G, drop=0.045, pitch=9, twist=-14, fwd=0.03, **x,
+              bones={UA_L: [("pitch", -26), ("roll", -2)], LA_L: ("pitch", -5), H_L: ("pitch", -45),
+                     "neck_01": ("pitch", -6)})
+    # Eixos do rig (medidos nas prévias de 15/12): com a guarda (yaw 40), pitch -26/roll -2 deixa o braço
+    # esquerdo à frente, na altura do peito, de lado (vista 0) e na diagonal de frente/costas.
+    # Recebendo: a mão fica na pedra, o peito enche e esvazia, a cabeça sobe um pouco.
+    breathe_in = K(touch, drop=0.03, stretch=0.035, pitch=6,
+                   bones={"neck_01": ("pitch", -14), "clavicle_l": ("roll", -3), "clavicle_r": ("roll", 3)})
+    breathe_out = K(touch, drop=0.055, stretch=-0.02, pitch=11, bones={"neck_01": ("pitch", -2)})
+    return {"tocar_totem": {
+        "loop": False,
+        "keys": [K(G, ease="out"), K(reach, ease="io"), K(touch, ease="io"), K(breathe_in, ease="io"),
+                 K(breathe_out, ease="io"), K(breathe_in)],
+        "frames": [(0.0, 2), (0.5, 2), (1.0, 2), (1.5, 2), (2.0, 4, "toque"), (2.5, 3),
+                   (3.0, 6, "laco"), (3.33, 4), (3.66, 4), (4.0, 6), (4.33, 4), (4.66, 4)],
+    }}
+
+
+TOTEM_ORDER = ["tocar_totem"]
+# Atlas próprio por arma (senu_3d2d_v1_totem_*): o clipe entra sem refazer os atlas anteriores.
+TOTEM_BASE = {"totem_comum": "comum", "totem_adagas": "adagas", "totem_lanca": "lanca_comum"}
+SETS["totem_comum"] = (toque(GUARD), TOTEM_ORDER)
+SETS["totem_adagas"] = (toque(GA), TOTEM_ORDER)
+PRED["tocar_totem"] = ["repouso", "andar"]
+

@@ -162,3 +162,27 @@ def pose(rig, swing=(0.0, 0.0, 0.0), narrow=0.0):
             k = 0.6 + 0.4 * i
             P.rotate_axis(rig, f"faixa_{key}_{i}", "pitch", swing[0] * k - 14 * k)
             P.rotate_axis(rig, f"faixa_{key}_{i}", "roll", swing[1] * k + (8 if key == "a" else -6))
+
+
+# ---------------------------------------------------------------- paleta v2 (13/12/2026)
+# Pedido do Kauã: Senu destoava dos moradores/inimigos 3D+2D por estar claro demais. Linho cru terroso no lugar do
+# bege quase branco, calça e faixa da cabeça mais escuras, capa verde-petróleo mais fechada, bronze e couro gastos.
+# Alvos tirados da paleta de figurino_morador.py (WHITE/CREAM/BRONZE/LEATHER); a pele não muda.
+PALETA = "v1"
+
+
+def paleta_v2():
+    global CAPE_RGB, TRIM_RGB, BRONZE_RGB, BAND_RGB, PALETA
+    PALETA = "v2"
+    TINT.update({
+        "Senu_linho_clavi": (0.94, 0.82, 0.62),      # túnica: linho cru terroso
+        "Senu_linho_mangas": (0.90, 0.78, 0.59),
+        "Senu2D_linen_light": (0.78, 0.62, 0.43),     # calça: areia escura terrosa
+        "Senu_faixa_vinho": (0.62, 1.30, 0.86),       # cinto: couro gasto
+        "Senu2D_band": (1.35, 1.85, 2.35),            # faixa da cabeça: linho escuro
+        "Senu2D_band_shadow": (1.9, 4.6, 5.6),
+    })
+    CAPE_RGB = (0.007, 0.135, 0.128)    # verde-petróleo fechado (sRGB ~20,103,100)
+    TRIM_RGB = (0.50, 0.30, 0.075)      # debrum de bronze gasto
+    BRONZE_RGB = (0.46, 0.25, 0.055)    # ombreiras gastas (= BRONZE dos moradores)
+    BAND_RGB = (0.40, 0.32, 0.20)       # pontas da faixa em linho escuro

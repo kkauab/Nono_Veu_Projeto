@@ -7,3 +7,7 @@ qa/
 
 # Local secrets written by `elevenlabs onboard`
 /.env.local
+
+tmp/
+__pycache__/
+*.pyc

@@ -1,6 +1,10 @@
 extends SceneTree
 
 const Hud = preload("res://scripts/ui/game_hud_v6.gd")
+const Notebook = preload("res://scripts/ui/pause_notebook.gd")
+const ShopPanel = preload("res://scripts/ui/shop_panel.gd")
+const ShopCatalog = preload("res://scripts/economy/shop_catalog.gd")
+const Skills = preload("res://scripts/progression/skill_catalog.gd")
 var checks := 0
 var failures: Array[String] = []
 
@@ -98,7 +102,13 @@ func _run() -> void:
 	check(demo.saves == 1, "Equipping updates the session without requiring a disk save")
 	check(labels_fit(hud), "Inventory descriptions fit their own cards without crossing adjacent content")
 	hud.show_overlay("tree")
-	check(labels_fit(hud), "Skill descriptions remain inside their cards")
+	var tree: Control = hud.find_child("EmanationsScreen", true, false)
+	var fits := tree != null
+	for id in Skills.ORDER:
+		if tree == null: break
+		tree.select_skill(id)
+		fits = fits and tree.detail_fits() and tree.stats_fit()
+	check(fits, "Skill descriptions and attribute rows remain inside their panels")
 	for room in PortLayout.ROOMS: demo.store.data["visited"].append(room["id"])
 	hud.show_overlay("map")
 	var scroll: ScrollContainer = hud.find_child("NotebookRooms", true, false)
@@ -121,6 +131,24 @@ func _run() -> void:
 	check(dialog_scroll, "World inscriptions can scroll without covering the back button")
 	find_button(hud, "Voltar · Esc").pressed.emit()
 	check(hud.overlay == "" and not paused, "Closing a world dialogue resumes gameplay")
+	# Ícones v1 no HUD, na loja e nas fitas do caderno (15/12/2026).
+	for icon in Hud.HUD_ICONS:
+		check(hud._hud_icons.get(icon) is Texture2D, "HUD loads the v1 pixel icon " + icon)
+	for category in ["espada", "leve", "pesada"]:
+		var weapon_icon: Texture2D = hud._weapon_icons.get(category)
+		check(weapon_icon != null and weapon_icon.resource_path.begins_with(Hud.ICONS_V1) and weapon_icon.get_width() == 48, "Weapon slot uses the centred 48 px v1 icon for " + category)
+	check(Hud.pixel_scale(4.0 / 3.0, Vector2(64, 64), 48) == 1.0 and Hud.pixel_scale(8.0 / 3.0, Vector2(64, 64), 48) == 2.0 and Hud.pixel_scale(1.0, Vector2(62, 62), 46) == 1.0, "HUD icons scale by whole pixels only")
+	for shop in ShopCatalog.SHOPS.values():
+		for id in shop:
+			var item_icon: Texture2D = ShopPanel.item_icon(id)
+			check(item_icon != null and item_icon.resource_path.begins_with(Hud.ICONS_V1), "Shop row shows the v1 icon for " + id)
+	hud.show_overlay("pause")
+	for tab in Notebook.TABS:
+		var tab_button: Button = hud.find_child("NotebookTab_" + str(tab[0]), true, false)
+		check(tab_button != null and tab_button.icon != null and tab_button.icon.resource_path == Notebook.TAB_ICON_PATH % Notebook.TAB_ICONS[tab[0]], "Notebook ribbon uses its pixel icon: " + str(tab[0]))
+	var ribbon_icon: Texture2D = load(Notebook.TAB_ICON_PATH % "senu")
+	check(Notebook.tab_icon_width(ribbon_icon, 4.0 / 3.0) == 24 and Notebook.tab_icon_width(ribbon_icon, 8.0 / 3.0) == 48, "Ribbon icons keep whole-pixel widths")
+	hud._back()
 	print("HUD V6 CHECKS: ", checks, " passed=", checks - failures.size(), " failures=", failures)
 	demo.queue_free()
 	layer.queue_free()

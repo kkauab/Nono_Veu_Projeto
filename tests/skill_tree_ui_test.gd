@@ -53,8 +53,9 @@ func _run() -> void:
 		hud._selected_skill = "vontade"
 		hud.show_overlay("tree")
 		await process_frame
-		var page: Control = hud.find_child("SkillBookPage", true, false)
-		check(paused and page.nodes.size() == 13, "%s: tree pauses the world and exposes all 13 nodes" % resolution)
+		var page: Control = hud.find_child("EmanationsScreen", true, false)
+		check(paused and page != null and page.nodes.size() == 13, "%s: tree screen pauses the world and exposes all 13 nodes" % resolution)
+		check(hud.find_child("Notebook", true, false) == null and hud.find_child("SkillBookPage", true, false) == null, "%s: the tree is its own screen, not a notebook page" % resolution)
 		check(page.hold_button != null and not page.hold_button.disabled, "%s: root can be learned with available Nous" % resolution)
 		var balance: int = demo.store.data["fragments"]
 		var purchases := demo.purchases
@@ -65,14 +66,10 @@ func _run() -> void:
 		check(page.hold_button.tooltip_text.contains("Contra-ataque ágil") and page.hold_button.tooltip_text.contains("Esquiva etérea"), "%s: missing prerequisites have their actual names" % resolution)
 		for id in Skills.ORDER:
 			page.select_skill(id)
-			for detail in page._detail_root.get_children():
-				if not detail is Label: continue
-				var label: Label = detail
-				var label_font := label.get_theme_font("font")
-				var point_size := label.get_theme_font_size("font_size")
-				for line in label.text.split("\n"):
-					check(label.autowrap_mode != TextServer.AUTOWRAP_OFF or label_font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, point_size).x <= label.size.x + 1, "%s: %s detail stays within its panel" % [resolution, id])
-				check(label.get_rect().end.x <= hud.size.x and label.get_rect().end.y <= hud.size.y, "%s: %s detail stays within the viewport" % [resolution, id])
+			check(page.detail_fits(), "%s: %s description, cost, requirement and state fit the detail panel" % [resolution, id])
+			check(page.stats_fit(), "%s: %s attribute rows fit the attributes panel" % [resolution, id])
+			var rect: Rect2 = page.nodes[id].get_global_rect()
+			check(rect.position.x >= 0 and rect.end.x <= hud.size.x and rect.end.y <= hud.size.y, "%s: %s node stays within the viewport" % [resolution, id])
 			page.nodes[id].grab_focus()
 			check(hud._selected_skill == id, "%s: keyboard focus selects %s" % [resolution, id])
 		for id in ["vontade", "ritmo_lamina"]:
@@ -88,7 +85,7 @@ func _run() -> void:
 		var selected: String = hud._selected_skill
 		hud._build_controls()
 		await process_frame
-		page = hud.find_child("SkillBookPage", true, false)
+		page = hud.find_child("EmanationsScreen", true, false)
 		check(hud._selected_skill == selected and page.nodes[selected].has_focus(), "%s: rebuild preserves selected node and keyboard focus" % resolution)
 		demo.store.data["fragments"] = 0
 		page.select_skill("materia")

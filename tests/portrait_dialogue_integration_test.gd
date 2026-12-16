@@ -125,8 +125,9 @@ func _run() -> void:
 	film.set_process(false)
 	film._has_focus = false
 	var ui: Control = film._dialogue_view
-	check(Opening.DIALOGUE_COUNT == 24 and Opening.DIALOGUE_COUNT == Story.LINES.size(), "All twenty-four approved speeches are integrated")
+	check(Opening.DIALOGUE_COUNT == 31 and Opening.DIALOGUE_COUNT == Story.LINES.size() and Opening.DIALOGUE_CUES[Opening.DIALOGUE_COUNT-1] < 12.0, "All thirty-one speeches are integrated before the departure walk")
 	check(film.resources_ready(), "The game loads the complete scenery and both final portrait atlases")
+	check(film.is_on_world() and film._view.world_2d == world.world_view.world_2d and film._hero.get_parent() == world.actors, "The arrival is staged on the game map itself, seen through the world")
 	for speaker in Dialogue.PORTRAIT_PATHS:
 		var path: String = Dialogue.PORTRAIT_PATHS[speaker]
 		if ResourceLoader.exists(path):
@@ -141,7 +142,7 @@ func _run() -> void:
 	film.seek(Opening.DIALOGUE_CUES[0]-.01)
 	film._process(.02)
 	check(film.dialogue_active and film.dialogue_index == 0 and ui.active_speaker == "PESCADOR", "The fisherman speaks before Senu disembarks")
-	check(film._hero.position.distance_to(film._stage.boat_position+Opening.BOAT_STANDING)<2, "The invitation to disembark is spoken while Senu is still inside the boat")
+	check((film._hero.position-film._shift).distance_to(film._stage.boat_position+Opening.BOAT_STANDING)<2, "The invitation to disembark is spoken while Senu is still inside the boat")
 	var player_at: Vector2 = world.player.position
 	var story_at: float = film.elapsed
 	var spoken_mouths := {}
@@ -225,6 +226,8 @@ func _run() -> void:
 	await process_frame
 	check(not world.opening_active and not paused and world.player.controls_enabled and world.hud.visible and world.world_container.visible, "The natural ending restores gameplay, HUD and rendering together")
 	check(bool(world.store.data["flags"].get("opening_seen",false)), "The approved opening records completion in the isolated journey")
+	check(world.player.visible and world.player.position == Opening.Layout.iso(Opening.WORLD_EXIT), "The arrival hands Senu over at the end of the real Cais dos Esquecidos")
+	check(world.actors.get_children().all(func(node: Node): return node.name != "CinematicSenu" or node.is_queued_for_deletion()), "The staged actors leave the world with the cinematic")
 	print("PORTRAIT DIALOGUE INTEGRATION CHECKS: %d passed=%d failures=%s" % [checks,checks-failures.size(),failures])
 	paused = false
 	quit(0 if failures.is_empty() else 1)

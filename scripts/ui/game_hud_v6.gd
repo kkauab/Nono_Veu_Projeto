@@ -15,25 +15,11 @@ const JournalBook = preload("res://scripts/ui/quest_journal_book.gd")
 const HUD_STYLE_VERSION := 8
 const Notebook = preload("res://scripts/ui/pause_notebook.gd")
 const SpeechBubble = preload("res://scripts/ui/npc_speech_bubble.gd")
-const BOOK_MODES := ["pause", "journal", "inventory", "map", "tree", "settings", "controls", "exit"]
+const BOOK_MODES := ["pause", "journal", "inventory", "map", "settings", "controls", "exit"]
 const FramePacing = preload("res://scripts/core/frame_pacing.gd")
 const TitleMenuButton = preload("res://scripts/ui/title_menu_button.gd")
 const ButtonFeedback = preload("res://scripts/ui/ui_button_feedback.gd")
 const NewJourneyPopup = preload("res://scripts/ui/new_journey_popup.gd")
-const SKILL_POINTS := {
-	"vontade": Vector2(145, 392), "materia": Vector2(325, 392), "intelecto": Vector2(505, 392),
-	"ritmo_lamina": Vector2(145, 326), "passo_etereo": Vector2(325, 326), "selo_mercurio": Vector2(505, 326),
-	"lamina_ascendente": Vector2(100, 269), "pele_alabastro": Vector2(325, 269), "olho_escriba": Vector2(550, 269),
-	"contra_ataque_agil": Vector2(210, 218), "reflexo_palavra": Vector2(325, 218), "esquiva_eterea": Vector2(440, 218),
-	"convergencia_nous": Vector2(325, 164)
-}
-const SKILL_CODES := {
-	"vontade": "V1", "materia": "M1", "intelecto": "I1",
-	"ritmo_lamina": "V2", "passo_etereo": "M2", "selo_mercurio": "I2",
-	"lamina_ascendente": "V3", "pele_alabastro": "M3", "olho_escriba": "I3",
-	"contra_ataque_agil": "VM", "reflexo_palavra": "VI", "esquiva_eterea": "MI",
-	"convergencia_nous": "N"
-}
 var game: Node2D
 var overlay := ""
 var message := ""
@@ -58,6 +44,16 @@ var _title_backdrop: TextureRect
 var _menu_clock := 0.0
 var _redraw_tick := 0.0
 var _weapon_icons: Dictionary = {}
+## Ícones v1 do HUD (15/12/2026): pixel art desenhada em escala inteira, ver docs/ICONES_V1.md.
+const ICONS_V1 := "res://assets/ui/icones_v1/"
+const HUD_ICONS := ["sol", "sol_xp", "obolo", "nous", "balsamo_cheio", "balsamo_vazio", "selo_mercurio", "moldura_arma", "moldura_selo", "tecla"]
+## Ícone da arma por categoria: o v1 primeiro, o desenho anterior se o v1 faltar.
+const WEAPON_ICONS := {
+	"espada": ["armas/khopesh_discipulo_48", "res://assets/ui/weapon_khopesh.svg"],
+	"leve": ["armas/adagas_discipulo_48", "res://assets/ui/weapon_daggers.svg"],
+	"pesada": ["armas/chave_lanca_48", "res://assets/ui/gatekeeper_key_spear.png"]
+}
+var _hud_icons: Dictionary = {}
 var _next_asset_check := 0.0
 var _selected_quest := ""
 var _book_inventory_selected := ""
@@ -68,9 +64,6 @@ var _book_return_to := ""
 var _limit_fps := false
 var _buttons: Array[Button] = []
 var _selected_skill := "vontade"
-var _skill_nodes: Dictionary = {}
-var _skill_details: Array[Control] = []
-var _skill_learn: Button
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -92,10 +85,13 @@ func _ready() -> void:
 	sea_material.shader = preload("res://assets/shaders/menu_title_v8.gdshader")
 	_title_backdrop.material = sea_material
 	add_child(_title_backdrop)
-	for category in ["espada", "leve"]:
-		var path := "res://assets/ui/weapon_daggers.svg" if category == "leve" else "res://assets/ui/weapon_khopesh.svg"
+	for category in WEAPON_ICONS:
+		var path: String = ICONS_V1 + WEAPON_ICONS[category][0] + ".png"
+		if not ResourceLoader.exists(path): path = WEAPON_ICONS[category][1]
 		if ResourceLoader.exists(path): _weapon_icons[category] = load(path) as Texture2D
-	_weapon_icons["pesada"]=load("res://assets/ui/gatekeeper_key_spear.png") as Texture2D
+	for icon in HUD_ICONS:
+		var icon_path: String = ICONS_V1 + "hud/" + icon + ".png"
+		if ResourceLoader.exists(icon_path): _hud_icons[icon] = load(icon_path) as Texture2D
 	_read_preferences()
 	_geometry()
 
@@ -139,7 +135,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else: _back()
 		get_viewport().set_input_as_handled()
 	elif overlay in ["", "chart"] + BOOK_MODES and event.is_action_pressed("skill_tree"):
-		show_overlay("" if overlay == "tree" else "tree")
+		show_overlay("tree")
 		get_viewport().set_input_as_handled()
 	elif overlay in ["", "chart"] + BOOK_MODES and event.is_action_pressed("world_map"):
 		# M desdobra a carta em tela cheia; apertar de novo a dobra.
@@ -174,8 +170,10 @@ func show_conversation(title: String, body: String, npc_id: String = "") -> void
 
 func show_overlay(mode: String) -> void:
 	if mode != "dialog": _conversation_active = false
+	# A Árvore das Emanações tem tela própria: Esc volta ao totem (se veio dele) ou ao jogo.
+	if mode == "tree" and overlay != "tree": _tree_return = "tower" if overlay == "tower" else ""
 	if mode in BOOK_MODES and overlay not in BOOK_MODES:
-		_book_return_to = "intro" if overlay == "intro" else ""
+		_book_return_to = "intro" if overlay == "intro" else ("tower" if overlay == "tower" else "")
 	if mode in ["tree", "map", "inventory", "controls", "settings", "journal"] and overlay in ["pause", "intro", ""]:
 		_return_overlay = overlay
 	if mode == "new_journey": _return_overlay = "intro"
@@ -191,9 +189,17 @@ func show_overlay(mode: String) -> void:
 	_geometry()
 	_build_controls()
 	queue_redraw()
+	# Fechar o menu da torre (ou o caderno aberto a partir dela) levanta Senu.
+	if mode == "" and game != null and game.has_method("tower_overlay_closed"): game.tower_overlay_closed()
 
 func _back() -> void:
 	if overlay == "intro": return
+	if overlay == "tower":
+		show_overlay("")
+		return
+	if overlay == "tree":
+		show_overlay(_tree_return)
+		return
 	if overlay == "chart":
 		show_overlay(_chart_return)
 	elif overlay == "controls":
@@ -205,9 +211,6 @@ func _back() -> void:
 
 func _build_controls() -> void:
 	_buttons.clear()
-	_skill_nodes.clear()
-	_skill_details.clear()
-	_skill_learn = null
 	for child in get_children():
 		if child == _title_backdrop: continue
 		remove_child(child)
@@ -248,8 +251,10 @@ func _build_controls() -> void:
 				popup.configure(_factor)
 				return
 		"tree":
-			_build_skill_tree()
-			_back_button()
+			var emanations := EmanationsScreen.new()
+			add_child(emanations)
+			emanations.configure(self, game)
+			return
 		"map":
 			_map_legend()
 			_back_button()
@@ -299,9 +304,12 @@ func _build_controls() -> void:
 		"shop":
 			ShopPanel.build(self, game)
 			_back_button()
-	if overlay == "tree" and _skill_nodes.has(_selected_skill):
-		_focus_button.call_deferred(_skill_nodes[_selected_skill])
-	elif not _buttons.is_empty():
+		"tower":
+			var tower := TowerPanel.new()
+			add_child(tower)
+			tower.configure(self, game)
+			return
+	if not _buttons.is_empty():
 		for button in _buttons:
 			if not button.disabled:
 				_focus_button.call_deferred(button)
@@ -311,116 +319,6 @@ func _focus_button(button: Button) -> void:
 	if is_instance_valid(button) and button.is_inside_tree() and button.get_parent() == self:
 		if button is TitleMenuButton: button.focus_silently()
 		else: button.grab_focus()
-
-func _build_skill_tree() -> void:
-	if not SkillCatalog.NODES.has(_selected_skill): _selected_skill = SkillCatalog.ORDER[0]
-	for id in SkillCatalog.ORDER:
-		var skill_id: String = id
-		var point: Vector2 = SKILL_POINTS[id]
-		var node := _button(SKILL_CODES[id], Rect2(point - Vector2(19, 19), Vector2(38, 38)), func(): _select_skill(skill_id), "", "", true)
-		node.name = "Skill_" + id
-		node.add_theme_font_override("font", font)
-		node.add_theme_font_size_override("font_size", maxi(14, roundi(14 * _factor)))
-		node.add_theme_color_override("font_color", IVORY)
-		for style_name in ["normal", "hover", "pressed", "focus"]:
-			node.add_theme_stylebox_override(style_name, StyleBoxEmpty.new())
-		var definition: Dictionary = SkillCatalog.NODES[id]
-		node.tooltip_text = "%s · %d Nous\n%s" % [definition["name"], definition["cost"], definition["description"]]
-		node.focus_entered.connect(func(): _select_skill(skill_id))
-		node.mouse_entered.connect(func(): _select_skill(skill_id))
-		_skill_nodes[id] = node
-	_skill_learn = _button("Aprender", Rect2(615, 416, 248, 34), _learn_selected_skill, "", "", true)
-	_skill_learn.name = "SkillLearn"
-	# The next selection is geometric, rather than dictionary or purchase order.
-	# Tab still visits every node, the learn button, and the return button.
-	for id in SkillCatalog.ORDER:
-		var node: Button = _skill_nodes[id]
-		for direction in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
-			var closest := ""
-			var best_score := INF
-			for other in SkillCatalog.ORDER:
-				if other == id: continue
-				var offset: Vector2 = SKILL_POINTS[other] - SKILL_POINTS[id]
-				if offset.normalized().dot(direction) < .45: continue
-				var score := offset.length() / pow(offset.normalized().dot(direction), 2)
-				if score < best_score:
-					best_score = score
-					closest = other
-			if closest.is_empty(): continue
-			var property: String = {Vector2.UP: "focus_neighbor_top", Vector2.RIGHT: "focus_neighbor_right", Vector2.DOWN: "focus_neighbor_bottom", Vector2.LEFT: "focus_neighbor_left"}[direction]
-			node.set(property, node.get_path_to(_skill_nodes[closest]))
-	_update_skill_details()
-
-func _select_skill(id: String) -> void:
-	if id == _selected_skill and not _skill_details.is_empty(): return
-	_selected_skill = id
-	_update_skill_details()
-	queue_redraw()
-
-func _update_skill_details() -> void:
-	if overlay != "tree" or game == null or _skill_learn == null: return
-	for old in _skill_details:
-		if not is_instance_valid(old): continue
-		remove_child(old)
-		old.queue_free()
-	_skill_details.clear()
-	var definition: Dictionary = SkillCatalog.NODES[_selected_skill]
-	var owned: Array = game.store.data["skills"]
-	_skill_detail_label(str(definition["branch"]).to_upper(), Rect2(616, 160, 246, 22), 13, GOLD)
-	_skill_detail_label(definition["name"], Rect2(616, 184, 246, 52), 21, IVORY, true)
-	var learned := _selected_skill in owned
-	_skill_detail_label("APRENDIDA" if learned else "Custo: %d Fragmentos de Nous" % definition["cost"], Rect2(616, 238, 246, 22), 15, GOLD if learned else IVORY)
-	_skill_detail_label(definition["description"], Rect2(616, 267, 246, 69), 15, IVORY)
-	var required: Array = definition["requires"]
-	_skill_detail_label("SEM PRÉ-REQUISITOS" if required.is_empty() else "REQUER", Rect2(616, 338, 246, 20), 12, MUTED)
-	for index in range(required.size()):
-		var id: String = required[index]
-		var unlocked := id in owned
-		_skill_detail_label(("✓ " if unlocked else "◇ ") + str(SkillCatalog.NODES[id]["name"]), Rect2(616, 357 + index * 18, 246, 20), 13, GOLD if unlocked else MUTED)
-	var reason := SkillCatalog.blocker(game.store.data, _selected_skill)
-	_skill_learn.disabled = not reason.is_empty()
-	_skill_learn.text = "Aprendida" if learned else ("Aprender · %d Nous" % definition["cost"] if reason.is_empty() else ("Pré-requisitos pendentes" if not SkillCatalog.requires_met(owned, _selected_skill) else "Nous insuficiente"))
-	_skill_learn.tooltip_text = reason
-
-func _skill_detail_label(text: String, rect: Rect2, point_size: int, color: Color, serif: bool = false) -> void:
-	_skill_details.append(_label(text, rect, point_size, color, serif))
-
-func _learn_selected_skill() -> void:
-	if not SkillCatalog.blocker(game.store.data, _selected_skill).is_empty(): return
-	if game.buy_skill(_selected_skill):
-		_build_controls()
-		queue_redraw()
-
-func _draw_skill_tree() -> void:
-	var owned: Array = game.store.data["skills"]
-	_text("%d Fragmentos de Nous" % game.store.data["fragments"], Vector2(85, 145), 16, GOLD)
-	_text("%d / %d recordadas" % [owned.size(), SkillCatalog.ORDER.size()], Vector2(428, 145), 13, MUTED)
-	_frame(Rect2(600, 150, 279, 312), true, .98)
-	for id in SkillCatalog.ORDER:
-		var point: Vector2 = SKILL_POINTS[id]
-		for prerequisite in SkillCatalog.NODES[id]["requires"]:
-			var from: Vector2 = SKILL_POINTS[prerequisite]
-			var direction := (point - from).normalized()
-			var color := GOLD if id in owned else (Color("729e9a") if prerequisite in owned else Color("384c4c"))
-			draw_line(from + direction * 22, point - direction * 22, Color(color, .8), 1.5)
-	for id in SkillCatalog.ORDER:
-		var point: Vector2 = SKILL_POINTS[id]
-		var learned: bool = id in owned
-		var available := SkillCatalog.blocker(game.store.data, id).is_empty()
-		var border := GOLD if learned else (Color("8fc6b1") if available else Color("58696a"))
-		draw_circle(point, 19, Color("243a38") if learned else Color("102329"))
-		draw_arc(point, 19, 0, TAU, 32, border, 1.5)
-		if learned: _diamond(point + Vector2(0, -19), 3, GOLD, true)
-		if id == _selected_skill:
-			draw_arc(point, 24, 0, TAU, 32, IVORY, 1.3)
-			_diamond(point + Vector2(-29, 0), 3, IVORY, true)
-		_text(str(SkillCatalog.NODES[id]["cost"]), point + Vector2(24, 17), 12, border)
-	for index in range(3):
-		_text(["VONTADE", "MATÉRIA", "INTELECTO"][index], Vector2(113 + index * 180, 427), 13, GOLD)
-	for index in range(3):
-		draw_circle(Vector2(90 + index * 97, 447), 3, [GOLD, Color("8fc6b1"), Color("58696a")][index])
-		_text(["Aprendida", "Disponível", "Bloqueada"][index], Vector2(99 + index * 97, 451), 12, MUTED)
-	_text("Selecione um nó · Tab / setas para navegar", Vector2(86, 472), 12, MUTED)
 
 func _back_button() -> void:
 	_button("Voltar · Esc", Rect2(373, 445, 214, 35), _back, "back", "", true)
@@ -561,6 +459,8 @@ func _draw() -> void:
 		_draw_intro()
 		return
 	if overlay in BOOK_MODES or overlay == "chart": return
+	# Menu da torre: sem letreiro nem caixa da arma; o painel se desenha sozinho.
+	if overlay == "tower" or overlay == "tree": return
 	_draw_gameplay()
 	if overlay != "" and not _conversation_active: _draw_modal()
 
@@ -593,10 +493,12 @@ func _draw_gameplay() -> void:
 		x += font.get_string_size(numbers, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 16
 	var counters := clampf(_counters_time / .5, 0, 1)
 	if counters > 0:
-		draw_circle(Vector2(x + 3, 74), 3.5, Color(LOOT_COIN, counters))
-		_text(str(Economy.coins(data)), Vector2(x + 11, 78), 12, Color(IVORY, counters))
-		x += 22 + font.get_string_size(str(Economy.coins(data)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		_diamond(Vector2(x, 74), 3, Color(GOLD, counters))
+		if not _pixel_icon("obolo", Vector2(x + 4, 73.5), 10.5, Color(1, 1, 1, counters)):
+			draw_circle(Vector2(x + 3, 74), 3.5, Color(LOOT_COIN, counters))
+		_text(str(Economy.coins(data)), Vector2(x + 12, 78), 12, Color(IVORY, counters))
+		x += 23 + font.get_string_size(str(Economy.coins(data)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		if not _pixel_icon("nous", Vector2(x + 1, 73), 12, Color(1, 1, 1, counters)):
+			_diamond(Vector2(x, 74), 3, Color(GOLD, counters))
 		_text("%d Nous" % data["fragments"], Vector2(x + 8, 78), 12, Color(GOLD, counters))
 	if _loot_time > 0 and overlay == "": _draw_loot_ticker()
 	_draw_balm()
@@ -610,7 +512,9 @@ func _draw_gameplay() -> void:
 	_skill_slot(slot, "Q", hero.power_cooldown_remaining, total)
 	if _weapon_icons.has(weapon.category):
 		var icon_tint := Color.WHITE if hero.power_cooldown_remaining <= 0 else Color(.62, .62, .62)
-		draw_texture_rect(_weapon_icons[weapon.category], slot.grow(-6), false, icon_tint)
+		var weapon_icon: Texture2D = _weapon_icons[weapon.category]
+		if weapon_icon.resource_path.begins_with(ICONS_V1): _pixel_texture(weapon_icon, slot.get_center(), 34, icon_tint)
+		else: draw_texture_rect(weapon_icon, slot.grow(-6), false, icon_tint)
 	_slot_cooldown(slot, hero.power_cooldown_remaining, total)
 	_slot_key(slot, "Q")
 	if has_seal:
@@ -619,7 +523,8 @@ func _draw_gameplay() -> void:
 		var seal_cooldown := float(seal_value) if seal_value != null else 0.0
 		var seal_total := 6.0 if "convergencia_nous" in data["skills"] else 8.0
 		_skill_slot(seal_slot, "C", seal_cooldown, seal_total)
-		_mercury(seal_slot.get_center(), Color(GOLD, 1.0 if seal_cooldown <= 0 else .45))
+		if not _pixel_icon("selo_mercurio", seal_slot.get_center(), 24, Color.WHITE if seal_cooldown <= 0 else Color(.55, .55, .55)):
+			_mercury(seal_slot.get_center(), Color(GOLD, 1.0 if seal_cooldown <= 0 else .45))
 		_slot_cooldown(seal_slot, seal_cooldown, seal_total)
 		_slot_key(seal_slot, "C")
 	if _weapon_time > 0 and overlay == "":
@@ -693,8 +598,6 @@ func _draw_modal() -> void:
 			draw_line(Vector2(464, 405), Vector2(867, 405), GOLD.darkened(.55), 1)
 			_fit_text(_selection_title, Vector2(466, 432), 380, 20, GOLD)
 			_fit_text(_selection_description, Vector2(466, 458), 380, 15, MUTED)
-		"tree":
-			_draw_skill_tree()
 		"map":
 			_text("Lugares recordados, caminhos descobertos e selos da travessia.", Vector2(84, 143), 12, MUTED)
 			_draw_map()
@@ -955,11 +858,12 @@ func _draw_balm() -> void:
 	_hud_shade(Rect2(30, 420, 34 + room * 18, 30))
 	for slot in range(room):
 		var center := Vector2(40 + slot * 18, 439)
+		if _pixel_icon("balsamo_cheio" if slot < full else "balsamo_vazio", center + Vector2(0, -3), 13.5): continue
 		var tint := Color("b47a4a") if slot < full else Color("2b3a38")
 		draw_circle(center, 6, tint.darkened(.35))
 		draw_circle(center, 4.5, tint)
 		draw_rect(Rect2(center + Vector2(-2, -11), Vector2(4, 5)), tint.darkened(.2))
-	_text("R", Vector2(36 + room * 18, 444), 15, IVORY)
+	_key_badge(Vector2(42 + room * 18, 436), "R")
 
 ## A faint feathered wash keeps text readable over bright floor tiles, with no
 ## boxed panels or nested gold borders on the playfield.
@@ -1039,27 +943,43 @@ func _area_name() -> String:
 
 ## Sol hermético: o número do nível no centro e o anel de XP que se fecha.
 func _sun_badge(center: Vector2, xp: float, level: int) -> void:
-	draw_circle(center, 24, Color(INK, .55))
-	draw_arc(center, 24, 0, TAU, 48, Color(GOLD, .22), 2, true)
-	if xp > 0: draw_arc(center, 24, -PI * .5, -PI * .5 + TAU * xp, 48, Color("b9c7a9"), 2.5, true)
-	for index in range(8):
-		var direction := Vector2.RIGHT.rotated(index * TAU / 8 + PI / 8)
-		draw_line(center + direction * 12.5, center + direction * (18.0 if index % 2 == 0 else 16.0), Color(GOLD, .85), 1, true)
-	draw_circle(center, 10.5, Color(INK, .9))
-	draw_arc(center, 10.5, 0, TAU, 32, GOLD, 1, true)
+	if _hud_icons.has("sol"): _pixel_sun(center, xp)
+	else:
+		draw_circle(center, 24, Color(INK, .55))
+		draw_arc(center, 24, 0, TAU, 48, Color(GOLD, .22), 2, true)
+		if xp > 0: draw_arc(center, 24, -PI * .5, -PI * .5 + TAU * xp, 48, Color("b9c7a9"), 2.5, true)
+		for index in range(8):
+			var direction := Vector2.RIGHT.rotated(index * TAU / 8 + PI / 8)
+			draw_line(center + direction * 12.5, center + direction * (18.0 if index % 2 == 0 else 16.0), Color(GOLD, .85), 1, true)
+		draw_circle(center, 10.5, Color(INK, .9))
+		draw_arc(center, 10.5, 0, TAU, 32, GOLD, 1, true)
 	var label := str(level)
 	var width := title_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	_text(label, center + Vector2(-width * .5, 5), 14, IVORY, true)
 
 func _skill_slot(rect: Rect2, key: String, remaining: float, _total: float) -> void:
-	draw_rect(rect, Color(INK, .78))
-	draw_rect(rect, Color(GOLD, .75 if remaining <= 0 else .35), false, 1)
+	var frame := "moldura_arma" if rect.size.x > 40 else "moldura_selo"
+	if not _pixel_icon(frame, rect.get_center(), rect.size.x, Color.WHITE if remaining <= 0 else Color(.62, .62, .62)):
+		draw_rect(rect, Color(INK, .78))
+		draw_rect(rect, Color(GOLD, .75 if remaining <= 0 else .35), false, 1)
 	if remaining <= 0 and _ready_flash > 0 and key == "Q":
-		draw_rect(rect.grow(2 + (1.0 - _ready_flash / .45) * 4), Color(GOLD, _ready_flash / .45 * .8), false, 1.5)
+		var glow := 1.0 - _ready_flash / .45
+		var frame_icon: Texture2D = _hud_icons.get(frame)
+		if frame_icon == null: draw_rect(rect.grow(2 + glow * 4), Color(GOLD, _ready_flash / .45 * .8), false, 1.5)
+		else:
+			# Brilho de "pronta" em pixels inteiros, abrindo a partir da moldura de bronze.
+			var whole := pixel_scale(_factor, frame_icon.get_size(), rect.size.x)
+			var box := frame_icon.get_size() * whole
+			var edge := Rect2((_offset + rect.get_center() * _factor - box * .5).floor(), box).grow(roundf(1 + glow * 5) * whole)
+			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+			draw_rect(edge, Color(GOLD, _ready_flash / .45 * .8), false, 2 * whole)
+			draw_set_transform(_offset, 0, Vector2.ONE * _factor)
 
 ## Varredura no sentido horário: a parte escura é o que ainda falta recarregar.
 func _slot_cooldown(rect: Rect2, remaining: float, total: float) -> void:
 	if remaining <= 0: return
+	# Com a moldura de bronze, a varredura escurece só o fundo, não o metal.
+	if _hud_icons.has("moldura_arma"): rect = rect.grow(-3.5)
 	var frac := clampf(remaining / total, 0, 1)
 	var center := rect.get_center()
 	var points := PackedVector2Array([center])
@@ -1077,10 +997,55 @@ func _slot_cooldown(rect: Rect2, remaining: float, total: float) -> void:
 	_text(label, center + Vector2(-width * .5, point * .35), point, IVORY, true)
 
 func _slot_key(rect: Rect2, key: String) -> void:
-	var badge := Rect2(rect.end - Vector2(13, 13), Vector2(15, 15))
-	draw_rect(badge, Color(INK, .95))
-	draw_rect(badge, Color(GOLD, .6), false, 1)
-	_text(key, badge.position + Vector2(3.5, 12), 11, IVORY)
+	_key_badge(rect.end - Vector2(5.5, 5.5), key)
+
+## Placa da tecla: bronze em pixel art (v1) ou o quadrado de tinta anterior.
+func _key_badge(center: Vector2, key: String) -> void:
+	var badge := Rect2(center - Vector2(7.5, 7.5), Vector2(15, 15))
+	if not _pixel_icon("tecla", center, 15):
+		draw_rect(badge, Color(INK, .95))
+		draw_rect(badge, Color(GOLD, .6), false, 1)
+	var width := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	_text(key, Vector2(center.x - width * .5, badge.position.y + 12), 11, IVORY)
+
+## Escala inteira de um ícone v1: a mais perto de `room` unidades do HUD, nunca abaixo de 1.
+static func pixel_scale(factor: float, native: Vector2, room: float) -> float:
+	return maxf(1.0, roundf(room * factor / maxf(1.0, maxf(native.x, native.y))))
+
+## Desenha um ícone v1 do HUD centrado em `center` (unidades do HUD), em pixels de tela.
+## Devolve false quando o arquivo não existe, para o desenho anterior assumir.
+func _pixel_icon(icon: String, center: Vector2, room: float, tint: Color = Color.WHITE) -> bool:
+	var texture: Texture2D = _hud_icons.get(icon)
+	if texture == null: return false
+	_pixel_texture(texture, center, room, tint)
+	return true
+
+func _pixel_texture(texture: Texture2D, center: Vector2, room: float, tint: Color = Color.WHITE) -> void:
+	var box := texture.get_size() * pixel_scale(_factor, texture.get_size(), room)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_texture_rect(texture, Rect2((_offset + center * _factor - box * .5).floor(), box), false, tint)
+	draw_set_transform(_offset, 0, Vector2.ONE * _factor)
+
+## Sol v1: a face em pixel art e o anel de XP recortado, em fatias, da textura do anel aceso.
+func _pixel_sun(center: Vector2, xp: float) -> void:
+	var face: Texture2D = _hud_icons["sol"]
+	var box := face.get_size() * pixel_scale(_factor, face.get_size(), 48)
+	var origin := (_offset + center * _factor - box * .5).floor()
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_texture_rect(face, Rect2(origin, box), false)
+	var ring: Texture2D = _hud_icons.get("sol_xp")
+	if ring != null and xp >= 1: draw_texture_rect(ring, Rect2(origin, box), false)
+	elif ring != null and xp > 0:
+		var middle := origin + box * .5
+		var steps := maxi(1, ceili(48 * xp))
+		var white := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE])
+		var last := middle + Vector2.UP * box.x
+		for index in range(1, steps + 1):
+			var angle := -PI * .5 + TAU * xp * index / steps
+			var point := middle + Vector2(cos(angle), sin(angle)) * box.x
+			draw_primitive(PackedVector2Array([middle, last, point]), white, PackedVector2Array([Vector2(.5, .5), (last - origin) / box, (point - origin) / box]), ring)
+			last = point
+	draw_set_transform(_offset, 0, Vector2.ONE * _factor)
 
 ## Glifo de Mercúrio desenhado à mão para o Selo.
 func _mercury(center: Vector2, color: Color) -> void:
@@ -1133,3 +1098,10 @@ func _tab_order(mode: String) -> int:
 # Carta das Margens em tela cheia (13/12/2026), aberta por M ou pelo caderno.
 const PortChart = preload("res://scripts/ui/port_chart.gd")
 var _chart_return := ""
+
+# --- Fase 2 (15/12/2026): menu da torre (scripts/ui/tower_panel.gd) ---
+const TowerPanel = preload("res://scripts/ui/tower_panel.gd")
+# --- Árvore das Emanações em tela própria (15/12/2026): scripts/ui/emanations_screen.gd ---
+const EmanationsScreen = preload("res://scripts/ui/emanations_screen.gd")
+## Para onde a tela da árvore volta com Esc: "tower" (aberta pelo totem) ou o jogo ("").
+var _tree_return := ""
