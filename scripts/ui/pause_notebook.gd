@@ -162,11 +162,11 @@ func _controls_page() -> void:
 	_heading("Controles", "Configurações · comandos da jornada")
 	_label(self, "MOVIMENTO E EXPLORAÇÃO", Rect2(155, 181, 292, 25), 11, FADED)
 	_label(self, "COMBATE", Rect2(523, 86, 310, 25), 12, FADED)
-	var left := [["WASD / setas", "Andar"], ["Shift", "Correr"], ["Espaço", "Rolar / esquivar"], ["E", "Interagir / recolher"], ["M / N / T", "Mapa / missões / habilidades"], ["Esc", "Abrir / fechar o caderno"]]
+	var left := [["WASD / setas", "Andar"], ["Shift", "Correr"], ["Espaço", "Rolar / esquivar"], ["E", "Interagir / recolher"], ["Z / X", "Girar a sala (casas)"], ["M / N / T", "Mapa / missões / habilidades"], ["Esc", "Abrir / fechar o caderno"]]
 	var right := [["J / botão esquerdo", "Ataque leve"], ["F", "Ataque forte"], ["K / botão direito", "Aparar"], ["Q", "Poder da arma"], ["Tab", "Trocar arma encontrada"], ["R", "Usar bálsamo"], ["C", "Selo de Mercúrio¹"]]
 	for i in range(left.size()):
-		_label(self, left[i][0], Rect2(155, 217 + i * 32, 99, 30), 12, INK)
-		_label(self, left[i][1], Rect2(262, 217 + i * 32, 185, 30), 12, FADED)
+		_label(self, left[i][0], Rect2(155, 214 + i * 29, 99, 28), 12, INK)
+		_label(self, left[i][1], Rect2(262, 214 + i * 29, 185, 28), 12, FADED)
 	for i in range(right.size()):
 		_label(self, right[i][0], Rect2(523, 133 + i * 37, 161, 31), 12, INK)
 		_label(self, right[i][1], Rect2(692, 133 + i * 37, 140, 31), 12, FADED)

@@ -310,7 +310,7 @@ func activate(item: PortInteractable) -> bool:
 			return Life.activate(self, item)
 		"iri_mark", "iri_relic", "npc", "fisher_bell":
 			return Story.activate(self, item)
-		"door", "house_chest", "house_note", "shopkeeper", "questgiver":
+		"door", "house_chest", "house_note", "shopkeeper", "questgiver", "talker":
 			return Houses.activate(self, item)
 		"quest_object":
 			return Quests.activate(self, item)

@@ -1,0 +1,1862 @@
+{
+	"canvas": [
+		128,
+		144
+	],
+	"columns": 8,
+	"frames": 80,
+	"pivot": [
+		64,
+		112
+	],
+	"pixel_art": true,
+	"source": "res://art/pixelorama/interiors_decor_v1/interiors_decor_v1.pxo",
+	"sprites": {
+		"amphora_rack": {
+			"fps": 1.0,
+			"frames": [
+				48
+			],
+			"ground_base": [
+				[
+					-24.0,
+					-20.0
+				],
+				[
+					40.0,
+					12.0
+				],
+				[
+					24.0,
+					20.0
+				],
+				[
+					-40.0,
+					-12.0
+				]
+			],
+			"painted_columns": [
+				-41,
+				41
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"amulet_strings_l": {
+			"fps": 1.0,
+			"frames": [
+				47
+			],
+			"painted_columns": [
+				-17,
+				18
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"anchor_stones": {
+			"fps": 1.0,
+			"frames": [
+				75
+			],
+			"ground_base": [
+				[
+					-5.59999942779541,
+					-11.6000003814697
+				],
+				[
+					23.2000007629395,
+					2.79999971389771
+				],
+				[
+					5.59999942779541,
+					11.6000003814697
+				],
+				[
+					-23.2000007629395,
+					-2.79999971389771
+				]
+			],
+			"painted_columns": [
+				-13,
+				17
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"bales": {
+			"fps": 1.0,
+			"frames": [
+				30
+			],
+			"ground_base": [
+				[
+					-4.79999923706055,
+					-12.0
+				],
+				[
+					24.0,
+					2.39999961853027
+				],
+				[
+					4.79999923706055,
+					12.0
+				],
+				[
+					-24.0,
+					-2.39999961853027
+				]
+			],
+			"painted_columns": [
+				-22,
+				21
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"bellows": {
+			"fps": 2.5,
+			"frames": [
+				0,
+				1
+			],
+			"ground_base": [
+				[
+					-6.39999961853027,
+					-11.1999998092651
+				],
+				[
+					22.3999996185303,
+					3.19999980926514
+				],
+				[
+					6.39999961853027,
+					11.1999998092651
+				],
+				[
+					-22.3999996185303,
+					-3.19999980926514
+				]
+			],
+			"painted_columns": [
+				-18,
+				28
+			],
+			"placement": "floor",
+			"sequence": [
+				0,
+				1
+			]
+		},
+		"blades_board_r": {
+			"fps": 1.0,
+			"frames": [
+				43
+			],
+			"painted_columns": [
+				-16,
+				16
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"bow_quiver_l": {
+			"fps": 1.0,
+			"frames": [
+				42
+			],
+			"painted_columns": [
+				-9,
+				14
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"charcoal_sacks": {
+			"fps": 1.0,
+			"frames": [
+				7
+			],
+			"ground_base": [
+				[
+					-4.79999923706055,
+					-12.0
+				],
+				[
+					24.0,
+					2.39999961853027
+				],
+				[
+					4.79999923706055,
+					12.0
+				],
+				[
+					-24.0,
+					-2.39999961853027
+				]
+			],
+			"painted_columns": [
+				-18,
+				20
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"cloak_pegs_l": {
+			"fps": 1.0,
+			"frames": [
+				20
+			],
+			"painted_columns": [
+				-19,
+				20
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"copper_vessels": {
+			"fps": 1.0,
+			"frames": [
+				77
+			],
+			"ground_base": [
+				[
+					-3.19999980926514,
+					-11.2000007629395
+				],
+				[
+					22.4000015258789,
+					1.59999990463257
+				],
+				[
+					3.19999980926514,
+					11.2000007629395
+				],
+				[
+					-22.4000015258789,
+					-1.59999990463257
+				]
+			],
+			"painted_columns": [
+				-23,
+				12
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"counter_back": {
+			"fps": 1.0,
+			"frames": [
+				39
+			],
+			"ground_base": [
+				[
+					-23.0,
+					-19.0
+				],
+				[
+					38.0,
+					11.5
+				],
+				[
+					23.0,
+					19.0
+				],
+				[
+					-38.0,
+					-11.5
+				]
+			],
+			"painted_columns": [
+				-39,
+				39
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"crate_stack": {
+			"fps": 1.0,
+			"frames": [
+				49
+			],
+			"ground_base": [
+				[
+					-3.19999980926514,
+					-12.7999992370605
+				],
+				[
+					25.5999984741211,
+					1.59999990463257
+				],
+				[
+					3.19999980926514,
+					12.7999992370605
+				],
+				[
+					-25.5999984741211,
+					-1.59999990463257
+				]
+			],
+			"painted_columns": [
+				-25,
+				23
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"crucible": {
+			"fps": 3.0,
+			"frames": [
+				2,
+				3
+			],
+			"ground_base": [
+				[
+					0.0,
+					-8.0
+				],
+				[
+					16.0,
+					0.0
+				],
+				[
+					0.0,
+					8.0
+				],
+				[
+					-16.0,
+					0.0
+				]
+			],
+			"painted_columns": [
+				-17,
+				15
+			],
+			"placement": "floor",
+			"sequence": [
+				0,
+				1,
+				0,
+				0,
+				1
+			]
+		},
+		"cubit_rods_r": {
+			"fps": 1.0,
+			"frames": [
+				61
+			],
+			"painted_columns": [
+				-16,
+				17
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"cushions": {
+			"fps": 1.0,
+			"frames": [
+				29
+			],
+			"ground_base": [
+				[
+					-6.39999961853027,
+					-12.8000001907349
+				],
+				[
+					25.6000003814697,
+					3.19999980926514
+				],
+				[
+					6.39999961853027,
+					12.8000001907349
+				],
+				[
+					-25.6000003814697,
+					-3.19999980926514
+				]
+			],
+			"painted_columns": [
+				-18,
+				17
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"djed_relief_r": {
+			"fps": 1.0,
+			"frames": [
+				12
+			],
+			"painted_columns": [
+				-11,
+				12
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"dried_fish_l": {
+			"fps": 1.0,
+			"frames": [
+				73
+			],
+			"painted_columns": [
+				-17,
+				18
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"easel_back": {
+			"fps": 1.0,
+			"frames": [
+				40
+			],
+			"ground_base": [
+				[
+					-18.0,
+					-1.0
+				],
+				[
+					5.0,
+					-10.0
+				],
+				[
+					13.0,
+					-2.0
+				],
+				[
+					3.0,
+					7.0
+				],
+				[
+					-1.0,
+					7.0
+				]
+			],
+			"painted_columns": [
+				-10,
+				11
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"fish_baskets": {
+			"fps": 1.0,
+			"frames": [
+				72
+			],
+			"ground_base": [
+				[
+					-4.80000019073486,
+					-10.3999996185303
+				],
+				[
+					20.7999992370605,
+					2.40000009536743
+				],
+				[
+					4.80000019073486,
+					10.3999996185303
+				],
+				[
+					-20.7999992370605,
+					-2.40000009536743
+				]
+			],
+			"painted_columns": [
+				-15,
+				16
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"fish_rack": {
+			"fps": 1.0,
+			"frames": [
+				70
+			],
+			"ground_base": [
+				[
+					-13.6000003814697,
+					-12.4000005722046
+				],
+				[
+					24.8000011444092,
+					6.80000019073486
+				],
+				[
+					13.6000003814697,
+					12.4000005722046
+				],
+				[
+					-24.8000011444092,
+					-6.80000019073486
+				]
+			],
+			"painted_columns": [
+				-20,
+				21
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"flap_l": {
+			"fps": 1.0,
+			"frames": [
+				34
+			],
+			"painted_columns": [
+				-9,
+				9
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"furnace_back": {
+			"fps": 1.0,
+			"frames": [
+				37
+			],
+			"ground_base": [
+				[
+					-9.0,
+					-21.5
+				],
+				[
+					43.0,
+					4.5
+				],
+				[
+					9.0,
+					21.5
+				],
+				[
+					-43.0,
+					-4.5
+				]
+			],
+			"painted_columns": [
+				-44,
+				45
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"grain_sacks": {
+			"fps": 1.0,
+			"frames": [
+				52
+			],
+			"ground_base": [
+				[
+					-6.39999961853027,
+					-12.8000001907349
+				],
+				[
+					25.6000003814697,
+					3.19999980926514
+				],
+				[
+					6.39999961853027,
+					12.8000001907349
+				],
+				[
+					-25.6000003814697,
+					-3.19999980926514
+				]
+			],
+			"painted_columns": [
+				-24,
+				22
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"great_balance": {
+			"fps": 1.0,
+			"frames": [
+				55
+			],
+			"ground_base": [
+				[
+					0.0,
+					-11.1999998092651
+				],
+				[
+					22.3999996185303,
+					0.0
+				],
+				[
+					0.0,
+					11.1999998092651
+				],
+				[
+					-22.3999996185303,
+					0.0
+				]
+			],
+			"painted_columns": [
+				-30,
+				31
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"herbs_l": {
+			"fps": 1.0,
+			"frames": [
+				26
+			],
+			"painted_columns": [
+				-20,
+				21
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"incense": {
+			"fps": 4.0,
+			"frames": [
+				13,
+				14,
+				15
+			],
+			"ground_base": [
+				[
+					0.0,
+					-6.40000009536743
+				],
+				[
+					12.8000001907349,
+					0.0
+				],
+				[
+					0.0,
+					6.40000009536743
+				],
+				[
+					-12.8000001907349,
+					0.0
+				]
+			],
+			"painted_columns": [
+				-7,
+				8
+			],
+			"placement": "floor",
+			"sequence": [
+				0,
+				1,
+				2
+			]
+		},
+		"ingots": {
+			"fps": 1.0,
+			"frames": [
+				4
+			],
+			"ground_base": [
+				[
+					-4.0,
+					-11.6000003814697
+				],
+				[
+					23.2000007629395,
+					2.0
+				],
+				[
+					4.0,
+					11.6000003814697
+				],
+				[
+					-23.2000007629395,
+					-2.0
+				]
+			],
+			"painted_columns": [
+				-24,
+				24
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"khopesh_pair_r": {
+			"fps": 1.0,
+			"frames": [
+				41
+			],
+			"painted_columns": [
+				-13,
+				13
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"kilim_r": {
+			"fps": 1.0,
+			"frames": [
+				32
+			],
+			"painted_columns": [
+				-20,
+				21
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"lamp_stand": {
+			"fps": 3.0,
+			"frames": [
+				62,
+				63
+			],
+			"ground_base": [
+				[
+					0.0,
+					-5.59999990463257
+				],
+				[
+					11.1999998092651,
+					0.0
+				],
+				[
+					0.0,
+					5.59999990463257
+				],
+				[
+					-11.1999998092651,
+					0.0
+				]
+			],
+			"painted_columns": [
+				-6,
+				7
+			],
+			"placement": "floor",
+			"sequence": [
+				0,
+				1,
+				0,
+				1,
+				1
+			]
+		},
+		"lotus_basin": {
+			"fps": 1.0,
+			"frames": [
+				25
+			],
+			"ground_base": [
+				[
+					-3.19999980926514,
+					-9.60000038146973
+				],
+				[
+					19.2000007629395,
+					1.59999990463257
+				],
+				[
+					3.19999980926514,
+					9.60000038146973
+				],
+				[
+					-19.2000007629395,
+					-1.59999990463257
+				]
+			],
+			"painted_columns": [
+				-20,
+				21
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"manifest_board_r": {
+			"fps": 1.0,
+			"frames": [
+				54
+			],
+			"painted_columns": [
+				-16,
+				16
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"mats": {
+			"fps": 1.0,
+			"frames": [
+				19
+			],
+			"ground_base": [
+				[
+					-7.19999980926514,
+					-10.7999992370605
+				],
+				[
+					21.5999984741211,
+					3.59999990463257
+				],
+				[
+					7.19999980926514,
+					10.7999992370605
+				],
+				[
+					-21.5999984741211,
+					-3.59999990463257
+				]
+			],
+			"painted_columns": [
+				-24,
+				21
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"mortar": {
+			"fps": 1.0,
+			"frames": [
+				23
+			],
+			"ground_base": [
+				[
+					0.0,
+					-8.0
+				],
+				[
+					16.0,
+					0.0
+				],
+				[
+					0.0,
+					8.0
+				],
+				[
+					-16.0,
+					0.0
+				]
+			],
+			"painted_columns": [
+				-17,
+				19
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"naos": {
+			"fps": 1.0,
+			"frames": [
+				65
+			],
+			"ground_base": [
+				[
+					-4.80000019073486,
+					-10.3999996185303
+				],
+				[
+					20.7999992370605,
+					2.40000009536743
+				],
+				[
+					4.80000019073486,
+					10.3999996185303
+				],
+				[
+					-20.7999992370605,
+					-2.40000009536743
+				]
+			],
+			"painted_columns": [
+				-22,
+				22
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"naos_back": {
+			"fps": 1.0,
+			"frames": [
+				66
+			],
+			"ground_base": [
+				[
+					-4.80000019073486,
+					-10.3999996185303
+				],
+				[
+					20.7999992370605,
+					2.40000009536743
+				],
+				[
+					4.80000019073486,
+					10.3999996185303
+				],
+				[
+					-20.7999992370605,
+					-2.40000009536743
+				]
+			],
+			"painted_columns": [
+				-22,
+				22
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"nefertem_r": {
+			"fps": 1.0,
+			"frames": [
+				27
+			],
+			"painted_columns": [
+				-12,
+				12
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"net_hooks_l": {
+			"fps": 1.0,
+			"frames": [
+				79
+			],
+			"painted_columns": [
+				-19,
+				20
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"oars_rack": {
+			"fps": 1.0,
+			"frames": [
+				76
+			],
+			"ground_base": [
+				[
+					-14.4000005722046,
+					-12.0
+				],
+				[
+					24.0,
+					7.20000028610229
+				],
+				[
+					14.4000005722046,
+					12.0
+				],
+				[
+					-24.0,
+					-7.20000028610229
+				]
+			],
+			"painted_columns": [
+				-25,
+				25
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"offering_table": {
+			"fps": 1.0,
+			"frames": [
+				64
+			],
+			"ground_base": [
+				[
+					-4.80000019073486,
+					-10.7199993133545
+				],
+				[
+					21.439998626709,
+					2.40000009536743
+				],
+				[
+					4.80000019073486,
+					10.7199993133545
+				],
+				[
+					-21.439998626709,
+					-2.40000009536743
+				]
+			],
+			"painted_columns": [
+				-22,
+				22
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"ore_basket": {
+			"fps": 1.0,
+			"frames": [
+				6
+			],
+			"ground_base": [
+				[
+					0.0,
+					-8.0
+				],
+				[
+					16.0,
+					0.0
+				],
+				[
+					0.0,
+					8.0
+				],
+				[
+					-16.0,
+					0.0
+				]
+			],
+			"painted_columns": [
+				-12,
+				21
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"patrol_map_r": {
+			"fps": 1.0,
+			"frames": [
+				22
+			],
+			"painted_columns": [
+				-14,
+				14
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"perfume_niche_r": {
+			"fps": 1.0,
+			"frames": [
+				44
+			],
+			"painted_columns": [
+				-14,
+				14
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"ptah_relief_r": {
+			"fps": 1.0,
+			"frames": [
+				67
+			],
+			"painted_columns": [
+				-15,
+				15
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"rack_back": {
+			"fps": 1.0,
+			"frames": [
+				38
+			],
+			"ground_base": [
+				[
+					-17.5,
+					-13.75
+				],
+				[
+					27.5,
+					8.75
+				],
+				[
+					17.5,
+					13.75
+				],
+				[
+					-27.5,
+					-8.75
+				]
+			],
+			"painted_columns": [
+				-29,
+				28
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"recipe_scrolls_l": {
+			"fps": 1.0,
+			"frames": [
+				45
+			],
+			"painted_columns": [
+				-16,
+				16
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"rope_coils": {
+			"fps": 1.0,
+			"frames": [
+				51
+			],
+			"ground_base": [
+				[
+					-4.80000019073486,
+					-10.3999996185303
+				],
+				[
+					20.7999992370605,
+					2.40000009536743
+				],
+				[
+					4.80000019073486,
+					10.3999996185303
+				],
+				[
+					-20.7999992370605,
+					-2.40000009536743
+				]
+			],
+			"painted_columns": [
+				-15,
+				13
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"route_hide_r": {
+			"fps": 1.0,
+			"frames": [
+				46
+			],
+			"painted_columns": [
+				-17,
+				18
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"salt_heap": {
+			"fps": 1.0,
+			"frames": [
+				71
+			],
+			"ground_base": [
+				[
+					-3.19999980926514,
+					-12.7999992370605
+				],
+				[
+					25.5999984741211,
+					1.59999990463257
+				],
+				[
+					3.19999980926514,
+					12.7999992370605
+				],
+				[
+					-25.5999984741211,
+					-1.59999990463257
+				]
+			],
+			"painted_columns": [
+				-21,
+				21
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"salt_slabs": {
+			"fps": 1.0,
+			"frames": [
+				31
+			],
+			"ground_base": [
+				[
+					-6.40000009536743,
+					-9.60000038146973
+				],
+				[
+					19.2000007629395,
+					3.20000004768372
+				],
+				[
+					6.40000009536743,
+					9.60000038146973
+				],
+				[
+					-19.2000007629395,
+					-3.20000004768372
+				]
+			],
+			"painted_columns": [
+				-18,
+				18
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"salt_tools_r": {
+			"fps": 1.0,
+			"frames": [
+				74
+			],
+			"painted_columns": [
+				-15,
+				18
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"salting_vat": {
+			"fps": 1.0,
+			"frames": [
+				69
+			],
+			"ground_base": [
+				[
+					-11.1999998092651,
+					-16.7999992370605
+				],
+				[
+					33.5999984741211,
+					5.59999990463257
+				],
+				[
+					11.1999998092651,
+					16.7999992370605
+				],
+				[
+					-33.5999984741211,
+					-5.59999990463257
+				]
+			],
+			"painted_columns": [
+				-35,
+				35
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"scribe_desk": {
+			"fps": 1.0,
+			"frames": [
+				57
+			],
+			"ground_base": [
+				[
+					-7.19999980926514,
+					-12.3999996185303
+				],
+				[
+					24.7999992370605,
+					3.59999990463257
+				],
+				[
+					7.19999980926514,
+					12.3999996185303
+				],
+				[
+					-24.7999992370605,
+					-3.59999990463257
+				]
+			],
+			"painted_columns": [
+				-26,
+				26
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"seal_tags_l": {
+			"fps": 1.0,
+			"frames": [
+				53
+			],
+			"painted_columns": [
+				-18,
+				19
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"sealed_jars": {
+			"fps": 1.0,
+			"frames": [
+				50
+			],
+			"ground_base": [
+				[
+					-5.59999942779541,
+					-11.6000003814697
+				],
+				[
+					23.2000007629395,
+					2.79999971389771
+				],
+				[
+					5.59999942779541,
+					11.6000003814697
+				],
+				[
+					-23.2000007629395,
+					-2.79999971389771
+				]
+			],
+			"painted_columns": [
+				-21,
+				21
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"senet": {
+			"fps": 1.0,
+			"frames": [
+				18
+			],
+			"ground_base": [
+				[
+					-4.80000019073486,
+					-10.3999996185303
+				],
+				[
+					20.7999992370605,
+					2.40000009536743
+				],
+				[
+					4.80000019073486,
+					10.3999996185303
+				],
+				[
+					-20.7999992370605,
+					-2.40000009536743
+				]
+			],
+			"painted_columns": [
+				-22,
+				22
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"shelf_a_back": {
+			"fps": 1.0,
+			"frames": [
+				35
+			],
+			"ground_base": [
+				[
+					-20.0,
+					-14.5
+				],
+				[
+					29.0,
+					10.0
+				],
+				[
+					20.0,
+					14.5
+				],
+				[
+					-29.0,
+					-10.0
+				]
+			],
+			"painted_columns": [
+				-30,
+				31
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"shelf_b_back": {
+			"fps": 1.0,
+			"frames": [
+				36
+			],
+			"ground_base": [
+				[
+					-14.0,
+					-14.5
+				],
+				[
+					29.0,
+					7.0
+				],
+				[
+					14.0,
+					14.5
+				],
+				[
+					-29.0,
+					-7.0
+				]
+			],
+			"painted_columns": [
+				-30,
+				31
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"shelf_molds_r": {
+			"fps": 1.0,
+			"frames": [
+				9
+			],
+			"painted_columns": [
+				-25,
+				20
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"ship_relief_r": {
+			"fps": 1.0,
+			"frames": [
+				78
+			],
+			"painted_columns": [
+				-18,
+				18
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"spear_rack": {
+			"fps": 1.0,
+			"frames": [
+				16
+			],
+			"ground_base": [
+				[
+					-12.8000001907349,
+					-11.2000007629395
+				],
+				[
+					22.4000015258789,
+					6.40000009536743
+				],
+				[
+					12.8000001907349,
+					11.2000007629395
+				],
+				[
+					-22.4000015258789,
+					-6.40000009536743
+				]
+			],
+			"painted_columns": [
+				-23,
+				23
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"spice_baskets": {
+			"fps": 1.0,
+			"frames": [
+				24
+			],
+			"ground_base": [
+				[
+					-8.0,
+					-12.0
+				],
+				[
+					24.0,
+					4.0
+				],
+				[
+					8.0,
+					12.0
+				],
+				[
+					-24.0,
+					-4.0
+				]
+			],
+			"painted_columns": [
+				-19,
+				20
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"tack_l": {
+			"fps": 1.0,
+			"frames": [
+				33
+			],
+			"painted_columns": [
+				-16,
+				16
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"tally_r": {
+			"fps": 1.0,
+			"frames": [
+				21
+			],
+			"painted_columns": [
+				-15,
+				16
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"tariff_tablet_l": {
+			"fps": 1.0,
+			"frames": [
+				60
+			],
+			"painted_columns": [
+				-7,
+				8
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"thoth_relief_l": {
+			"fps": 1.0,
+			"frames": [
+				58
+			],
+			"painted_columns": [
+				-11,
+				11
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"tools_board_l": {
+			"fps": 1.0,
+			"frames": [
+				8
+			],
+			"painted_columns": [
+				-21,
+				22
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"vestment_pegs_l": {
+			"fps": 1.0,
+			"frames": [
+				68
+			],
+			"painted_columns": [
+				-17,
+				18
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"water_jar": {
+			"fps": 1.0,
+			"frames": [
+				17
+			],
+			"ground_base": [
+				[
+					0.0,
+					-8.0
+				],
+				[
+					16.0,
+					0.0
+				],
+				[
+					0.0,
+					8.0
+				],
+				[
+					-16.0,
+					0.0
+				]
+			],
+			"painted_columns": [
+				-10,
+				15
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"waterskins": {
+			"fps": 1.0,
+			"frames": [
+				28
+			],
+			"ground_base": [
+				[
+					-4.0,
+					-9.19999980926514
+				],
+				[
+					18.3999996185303,
+					2.0
+				],
+				[
+					4.0,
+					9.19999980926514
+				],
+				[
+					-18.3999996185303,
+					-2.0
+				]
+			],
+			"painted_columns": [
+				-15,
+				17
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"weighing_scene_r": {
+			"fps": 1.0,
+			"frames": [
+				59
+			],
+			"painted_columns": [
+				-17,
+				17
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"weights_table": {
+			"fps": 1.0,
+			"frames": [
+				56
+			],
+			"ground_base": [
+				[
+					-11.9999990463257,
+					-14.7999992370605
+				],
+				[
+					29.5999984741211,
+					5.99999952316284
+				],
+				[
+					11.9999990463257,
+					14.7999992370605
+				],
+				[
+					-29.5999984741211,
+					-5.99999952316284
+				]
+			],
+			"painted_columns": [
+				-31,
+				31
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		},
+		"window_l": {
+			"fps": 1.0,
+			"frames": [
+				10
+			],
+			"painted_columns": [
+				-10,
+				11
+			],
+			"placement": "wall_left",
+			"sequence": [
+				0
+			]
+		},
+		"window_r": {
+			"fps": 1.0,
+			"frames": [
+				11
+			],
+			"painted_columns": [
+				-10,
+				11
+			],
+			"placement": "wall_right",
+			"sequence": [
+				0
+			]
+		},
+		"workbench": {
+			"fps": 1.0,
+			"frames": [
+				5
+			],
+			"ground_base": [
+				[
+					-20.0,
+					-18.7999992370605
+				],
+				[
+					37.5999984741211,
+					10.0
+				],
+				[
+					20.0,
+					18.7999992370605
+				],
+				[
+					-37.5999984741211,
+					-10.0
+				]
+			],
+			"painted_columns": [
+				-39,
+				39
+			],
+			"placement": "floor",
+			"sequence": [
+				0
+			]
+		}
+	},
+	"texture": "res://assets/world/interiors_decor_v1.png",
+	"version": 1
+}

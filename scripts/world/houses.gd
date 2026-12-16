@@ -11,8 +11,9 @@ const Economy = preload("res://scripts/economy/economy.gd")
 const Sfx = preload("res://scripts/audio/sfx.gd")
 const InteriorArt = preload("res://scripts/world/interior_art.gd")
 const Quests = preload("res://scripts/world/port_quests.gd")
+const HouseView = preload("res://scripts/world/house_view.gd")
 const FADE := .22
-const KINDS := ["door", "house_chest", "house_note", "shopkeeper", "questgiver"]
+const KINDS := ["door", "house_chest", "house_note", "shopkeeper", "questgiver", "talker"]
 const CAMERA_OFFSET := Vector2(0, -20)
 
 
@@ -21,6 +22,14 @@ class HouseFixture extends PortInteractable:
 	var house_id := ""
 	var leads_inside := false
 	var marker_offset := Vector2.ZERO
+	## Lojista (móvel) sobre quem o "!" aparece; segue a sala girada.
+	var keeper: Node2D
+	## Posição física com a sala no lado 0 (só os objetos de dentro).
+	var base_tile := Vector2.ZERO
+	## Baú espelhado nos lados ímpares da sala girada.
+	var mirrored := false
+	## Próxima fala de quem só conversa ("talker"); não é salva.
+	var line := 0
 
 	func _draw() -> void:
 		var gold := Color("dcc28c")
@@ -29,9 +38,10 @@ class HouseFixture extends PortInteractable:
 			draw_arc(Vector2.ZERO, 21, 0, TAU, 24, gold, 1)
 			draw_set_transform(Vector2.ZERO)
 		match kind:
-			"shopkeeper", "questgiver":
+			"shopkeeper", "questgiver", "talker":
 				if puzzle_value in [1, 2]:
-					var at := marker_offset + Vector2(0, -49 + roundf(sin(time * 2.0)))
+					var offset := keeper.position - position if is_instance_valid(keeper) else marker_offset
+					var at := offset + Vector2(0, -49 + roundf(sin(time * 2.0)))
 					draw_rect(Rect2(at - Vector2(3, 6), Vector2(6, 15)), Color("14252c"))
 					draw_rect(Rect2(at - Vector2(1, 4), Vector2(2, 7)), gold)
 					draw_rect(Rect2(at + Vector2(-1, 5), Vector2(2, 2)), Color("8fc6b1") if puzzle_value == 2 else gold)
@@ -41,9 +51,12 @@ class HouseFixture extends PortInteractable:
 				if highlighted:
 					draw_colored_polygon(PackedVector2Array([Vector2(-8, 0), Vector2(0, 4), Vector2(8, 0), Vector2(0, -4)]), Color(.96, .85, .58, .35 + sin(time * 4.0) * .1))
 			"house_chest":
+				if mirrored:
+					draw_set_transform(Vector2.ZERO, 0, Vector2(-1, 1))
 				for polygon in Geometry2D.offset_polygon(InteriorArt.footprint("chest_closed"), 2.0):
 					draw_colored_polygon(polygon, Color(.01, .025, .03, .24))
 				if InteriorArt.draw(self, "chest_open" if opened else "chest_closed"):
+					draw_set_transform(Vector2.ZERO)
 					return
 				draw_colored_polygon(PackedVector2Array([Vector2(-13, -2), Vector2(0, 5), Vector2(14, -2), Vector2(14, -13), Vector2(0, -6), Vector2(-13, -13)]), Color("5d4630"))
 				draw_colored_polygon(PackedVector2Array([Vector2(0, 5), Vector2(14, -2), Vector2(14, -13), Vector2(0, -6)]), Color("4b3826"))
@@ -56,16 +69,18 @@ class HouseFixture extends PortInteractable:
 					draw_colored_polygon(PackedVector2Array([Vector2(-13, -13), Vector2(0, -20), Vector2(14, -13), Vector2(0, -6)]), Color("6d553a"))
 					draw_rect(Rect2(-2, -9, 4, 4), Color("c9a25a"))
 			"house_note":
-				# Bilhete preso à parede do fundo, um pouco acima do chão.
-				draw_colored_polygon(PackedVector2Array([Vector2(-6, -30), Vector2(6, -24), Vector2(6, -12), Vector2(-6, -18)]), Color("cbbf9c"))
-				for row in range(3):
-					draw_line(Vector2(-4, -25 + row * 3), Vector2(3, -21.5 + row * 3), Color("6a5e48"), 1)
-				draw_rect(Rect2(-1, -30, 2, 2), Color("8a5a3a"))
+				# O papel fica pregado na parede (peça "note" do catálogo, interior_decor.gd):
+				# assim ele gira com a sala; aqui só a marca de interação.
+				pass
 
 
 static func build(game) -> void:
 	game.inside_house = ""
 	game.house_busy = false
+	var turner := HouseView.new()
+	turner.name = "HouseView"
+	turner.game = game
+	game.add_child(turner)
 	for id in Catalog.HOUSES:
 		var house: Dictionary = Catalog.HOUSES[id]
 		var room := Interior.new()
@@ -77,17 +92,28 @@ static func build(game) -> void:
 			furniture.kind = piece[0]
 			furniture.position = Layout.iso(piece[1])
 			furniture.fit_to_floor(house)
+			furniture.remember_base()
+			furniture.house_id = id
 			game.actors.add_child(furniture)
 		var district := _district_label(house["district"])
 		_fixture(game, id, "porta_" + id, "door", house["door"], "Entrar · " + str(house["name"])).leads_inside = true
-		_fixture(game, id, "saida_" + id, "door", house["exit"], "Sair para " + district)
+		var exit_door := _fixture(game, id, "saida_" + id, "door", house["exit"], "Sair para " + district)
+		exit_door.base_tile = house["exit"]
+		var keeper_kind := Catalog.keeper_kind(house)
 		for fixture in house["fixtures"]:
-			var caption: String = {"house_chest": "Abrir o baú", "house_note": "Ler o bilhete", "shopkeeper": "Falar com " + str(house.get("keeper", "")), "questgiver": "Falar com Tarek"}[fixture[0]]
+			var talk := "Falar com " + str(house.get("keeper", ""))
+			var note: Array = Catalog.NOTES.get(fixture[1], [])
+			var caption: String = {"house_chest": "Abrir o baú", "house_note": str(note[2]) if note.size() > 2 else "Ler o bilhete",
+				"shopkeeper": talk, "questgiver": "Falar com Tarek", "talker": talk}[fixture[0]]
 			var item := _fixture(game, id, fixture[1], fixture[0], fixture[2], caption)
-			if fixture[0] in ["shopkeeper", "questgiver"]:
+			item.base_tile = fixture[2]
+			if fixture[0] in ["shopkeeper", "questgiver", "talker"]:
 				for piece in house["furniture"]:
-					if piece[0] == house.get("shop", "tarek"):
+					if piece[0] == keeper_kind:
 						item.marker_offset = Layout.iso(piece[1]) - item.position
+				for node in game.actors.get_children():
+					if node is Interior.Furniture and node.house_id == id and node.kind == keeper_kind:
+						item.keeper = node
 			if fixture[0] == "house_chest" and fixture[1] in game.store.data["collected"]:
 				item.opened = true
 				item.active = false
@@ -110,7 +136,20 @@ static func activate(game, item: PortInteractable) -> bool:
 			return true
 		"questgiver":
 			return Quests.talk(game, "tarek")
+		"talker":
+			return _talk(game, item)
 	return false
+
+## Quem só conversa: uma fala por vez, em ordem, voltando ao começo, no balão que
+## aponta para o morador (npc_speech_bubble.gd segue `keeper`, também na sala girada).
+static func _talk(game, item: HouseFixture) -> bool:
+	var house: Dictionary = Catalog.HOUSES[item.house_id]
+	var lines: Array = house.get("talk", [])
+	if lines.is_empty():
+		return false
+	game.hud.show_conversation(str(house.get("keeper_title", house.get("keeper", ""))), str(lines[item.line % lines.size()]), item.item_id)
+	item.line += 1
+	return true
 
 static func inside(game) -> bool:
 	return str(game.inside_house) != ""
@@ -145,6 +184,10 @@ static func _arrive(game, id: String, entering: bool) -> void:
 	player.velocity = Vector2.ZERO
 	# Só a posição muda: reset_at curaria Senu a cada porta.
 	player.position = Layout.iso(house["spawn"] if entering else house["outside"])
+	# A sala sempre abre e fecha parada no lado de quem entra pela porta.
+	var turner: Node = game.get_node_or_null("HouseView")
+	if turner != null:
+		turner.reset()
 	if entering:
 		game.inside_house = id
 		# O setor continua sendo o distrito da porta: a casa não entra em "visited".
@@ -152,6 +195,9 @@ static func _arrive(game, id: String, entering: bool) -> void:
 		# A sala cabe inteira na tela; a câmera fica parada no centro dela.
 		camera.top_level = true
 		camera.global_position = Interior.camera_point(house)
+		if not game.has_meta("house_turn_hint"):
+			game.set_meta("house_turn_hint", true)
+			game.hud.toast("Z / X · girar a sala", Color("e2c693"), 4)
 	else:
 		game.inside_house = ""
 		game.current_room = Layout.room_at(player.position)

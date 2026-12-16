@@ -2,12 +2,16 @@ extends Node2D
 
 ## Piso, paredes e colisão de uma casa. Fica abaixo dos atores, como o piso do
 ## Porto; os móveis são nós `Furniture` no mundo ordenado por profundidade.
-## As paredes do fundo (lados de x e y menores) sobem inteiras; as da frente são
-## só um rebordo baixo, para não esconder Senu.
+## As paredes do fundo sobem inteiras; as da frente são só um rebordo baixo, para
+## não esconder Senu. A sala pode girar (room_view.gd, house_view.gd): as quatro
+## paredes físicas trocam de papel e cada uma tem seus detalhes.
 
 const Art = preload("res://scripts/world/port_art.gd")
 const Layout = preload("res://scripts/world/port_layout.gd")
 const Catalog = preload("res://scripts/world/house_catalog.gd")
+const Decor = preload("res://scripts/world/interior_decor.gd")
+const DecorLight = preload("res://scripts/world/interior_light.gd")
+const RoomView = preload("res://scripts/world/room_view.gd")
 const WALL_HEIGHT := 62.0
 const LIP_HEIGHT := 7.0
 ## O fundo escuro passa da metade da tela em volta da sala: a câmera fica parada no centro.
@@ -15,6 +19,10 @@ const BACKDROP_MARGIN := 420.0
 
 var house_id := ""
 var house: Dictionary = {}
+## Vista atual, dividida com a luz; parada no lado 0 até a sala girar.
+var view: RoomView
+var _body: StaticBody2D
+var _light: Node2D
 
 ## Ponto onde a câmera fica parada; sobe um pouco para mostrar as paredes.
 static func camera_point(data: Dictionary) -> Vector2:
@@ -25,16 +33,39 @@ func _ready() -> void:
 	name = "Interior_" + house_id
 	z_index = -15
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_to_group("house_interiors")
+	if view == null:
+		view = RoomView.new(house)
 	_build_collision()
+	if not house.get("lights", []).is_empty():
+		_light = DecorLight.new()
+		_light.name = "Light"
+		_light.house = house
+		_light.view = view
+		add_child(_light)
+	queue_redraw()
+
+## Troca a vista (girando ou parada). Parada, a colisão das bordas é refeita.
+func set_view(next: RoomView) -> void:
+	view = next
+	if _light != null:
+		_light.view = next
+	if next.at_rest():
+		_build_collision()
 	queue_redraw()
 
 func _build_collision() -> void:
 	# Mesmo método de port_layout._build_boundaries: um segmento por borda sem vizinho.
+	if _body != null:
+		_body.queue_free()
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
 	body.collision_mask = 6
 	add_child(body)
-	var tiles := Catalog.tiles_of(house)
+	_body = body
+	var tiles: Array[Vector2i] = []
+	for tile in Catalog.tiles_of(house):
+		tiles.append(Vector2i(view.view_tile(Vector2(tile)).round()))
 	var edges := {Vector2i(1, 0): [Vector2(32, 0), Vector2(0, 16)], Vector2i(0, 1): [Vector2(0, 16), Vector2(-32, 0)], Vector2i(-1, 0): [Vector2(-32, 0), Vector2(0, -16)], Vector2i(0, -1): [Vector2(0, -16), Vector2(32, 0)]}
 	for tile in tiles:
 		for direction in edges:
@@ -48,46 +79,77 @@ func _build_collision() -> void:
 			body.add_child(collision)
 
 func _draw() -> void:
-	var tiles := Catalog.tiles_of(house)
-	var origin: Vector2i = house["origin"]
-	var last: Vector2i = origin + house["size"] - Vector2i.ONE
-	var exit_tile := Vector2i(Vector2(house["exit"]).round())
-	var bounds := Rect2(Layout.iso(Vector2(origin)), Vector2.ZERO)
-	for tile in tiles:
-		bounds = bounds.expand(Layout.iso(Vector2(tile)))
+	var bounds := Rect2(view.project(Vector2(house["origin"])), Vector2.ZERO)
+	for tile in Catalog.tiles_of(house):
+		bounds = bounds.expand(view.project(Vector2(tile)))
 	draw_rect(bounds.grow(BACKDROP_MARGIN), Color("070d10"))
-	var floor_color: Color = house["color"]
-	tiles.sort_custom(func(a, b): return a.x + a.y < b.x + b.y)
-	for tile in tiles:
-		var center := Layout.iso(Vector2(tile))
-		if not Art.draw_tile(self, center, house["theme"], tile):
-			draw_colored_polygon(PackedVector2Array([center + Vector2(0, -16), center + Vector2(32, 0), center + Vector2(0, 16), center + Vector2(-32, 0)]), floor_color)
-		# Penumbra: o piso escurece longe do braseiro do fundo.
-		var shade := clampf(float((tile.x - origin.x) + (tile.y - origin.y)) / float(house["size"].x + house["size"].y) * .28, 0, .28)
-		draw_colored_polygon(PackedVector2Array([center + Vector2(0, -16), center + Vector2(32, 0), center + Vector2(0, 16), center + Vector2(-32, 0)]), Color(.02, .03, .035, shade))
-	for rug in house.get("rugs", []):
-		_rug(rug[0], rug[1], rug[2])
-	var wall: Color = house["wall"]
-	for tile in tiles:
-		var center := Layout.iso(Vector2(tile))
-		if tile.x == origin.x:
-			_wall(center + Vector2(-32, 0), center + Vector2(0, -16), wall.darkened(.28), tile.y)
-		if tile.y == origin.y:
-			_wall(center + Vector2(0, -16), center + Vector2(32, 0), wall, tile.x)
-	for tile in tiles:
-		var center := Layout.iso(Vector2(tile))
-		if tile.y == last.y and tile != exit_tile:
-			_lip(center + Vector2(0, 16), center + Vector2(-32, 0), wall.darkened(.45))
-		if tile.x == last.x:
-			_lip(center + Vector2(32, 0), center + Vector2(0, 16), wall.darkened(.35))
-	# Soleira: uma faixa de luz do dia entra pela porta.
-	var door := Layout.iso(Vector2(exit_tile))
-	draw_colored_polygon(PackedVector2Array([door + Vector2(0, 16), door + Vector2(-32, 0), door + Vector2(-26, -3), door + Vector2(6, 13)]), Color("8c7b58"))
-	draw_colored_polygon(PackedVector2Array([door + Vector2(-26, -3), door + Vector2(6, 13), door + Vector2(18, 7), door + Vector2(-14, -9)]), Color(.96, .86, .6, .1))
+	# O piso é desenhado parado no lado mais próximo; girando, uma transformação
+	# afim o leva ao ângulo do momento.
+	draw_set_transform_matrix(view.floor_transform())
+	_draw_floor(view if view.at_rest() else view.rest())
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	var door := door_wall(house)
+	var color: Color = house["wall"]
+	for wall in RoomView.WALLS:
+		if view.is_back(wall):
+			_back_wall(wall, color)
+	for wall in RoomView.WALLS:
+		if view.is_back(wall):
+			Decor.draw_frieze(self, view, wall)
+	Decor.draw_soot(self, view)
+	if view.is_back(door):
+		Decor.draw_doorway(self, view, door, _door_along())
+	Decor.draw_wall_pieces(self, view)
+	for wall in RoomView.WALLS:
+		if not view.is_back(wall):
+			_front_wall(wall, color, wall == door)
 
-func _rug(center: Vector2, size: Vector2, color: Color) -> void:
+## Parede física da porta de saída: a da fileira em que fica o tile da soleira.
+static func door_wall(data: Dictionary) -> String:
+	var exit_tile := Vector2i(Vector2(data["exit"]).round())
+	var origin: Vector2i = data["origin"]
+	var last: Vector2i = origin + data["size"] - Vector2i.ONE
+	if exit_tile.y == last.y: return "y1"
+	if exit_tile.x == last.x: return "x1"
+	if exit_tile.x == origin.x: return "x0"
+	return "y0"
+
+func _door_along() -> float:
+	var exit := Vector2(house["exit"]).round()
+	return exit.y if door_wall(house) in ["x0", "x1"] else exit.x
+
+func _draw_floor(rest: RoomView) -> void:
+	var tiles := Catalog.tiles_of(house)
+	var origin := Vector2(rest.view_origin())
+	var size := Vector2(rest.view_size())
+	var floor_color: Color = house["color"]
+	tiles.sort_custom(func(a, b): return rest.view_tile(Vector2(a)).x + rest.view_tile(Vector2(a)).y < rest.view_tile(Vector2(b)).x + rest.view_tile(Vector2(b)).y)
+	for tile in tiles:
+		var turned := rest.view_tile(Vector2(tile)).round()
+		var center := Layout.iso(turned)
+		var diamond := PackedVector2Array([center + Vector2(0, -16), center + Vector2(32, 0), center + Vector2(0, 16), center + Vector2(-32, 0)])
+		# A textura segue a pedra física: o mesmo tile mantém o mesmo desenho ao girar.
+		if not Art.draw_tile(self, center, house["theme"], tile):
+			draw_colored_polygon(diamond, floor_color)
+		# Penumbra: o piso escurece para a frente da vista, longe das paredes do fundo.
+		var shade := clampf(((turned.x - origin.x) + (turned.y - origin.y)) / (size.x + size.y) * .28, 0, .28)
+		draw_colored_polygon(diamond, Color(.02, .03, .035, shade))
+	Decor.draw_floor_marks(self, house, rest)
+	for rug in house.get("rugs", []):
+		_rug(rest, rug[0], rug[1], rug[2])
+	# Soleira: uma faixa de luz do dia entra pela porta.
+	var wall := door_wall(house)
+	var inward: Vector2 = RoomView.INWARD[wall]
+	var along: Vector2 = RoomView.TANGENT[wall]
+	var exit := Vector2(house["exit"]).round()
+	var edge := exit - inward * .5
+	var point := func(a: float, d: float) -> Vector2: return rest.project(edge + along * a + inward * d)
+	draw_colored_polygon(PackedVector2Array([point.call(-.5, 0.0), point.call(.5, 0.0), point.call(.5, .1875), point.call(-.5, .1875)]), Color("8c7b58"))
+	draw_colored_polygon(PackedVector2Array([point.call(-.5, .1875), point.call(.5, .1875), point.call(.5, .5625), point.call(-.5, .5625)]), Color(.96, .86, .6, .1))
+
+func _rug(rest: RoomView, center: Vector2, size: Vector2, color: Color) -> void:
 	var half := size * .5
-	var corners := PackedVector2Array([Layout.iso(center - half), Layout.iso(center + Vector2(half.x, -half.y)), Layout.iso(center + half), Layout.iso(center + Vector2(-half.x, half.y))])
+	var corners := PackedVector2Array([rest.project(center - half), rest.project(center + Vector2(half.x, -half.y)), rest.project(center + half), rest.project(center + Vector2(-half.x, half.y))])
 	draw_colored_polygon(corners, color)
 	var border := corners.duplicate()
 	border.append(corners[0])
@@ -98,6 +160,29 @@ func _rug(center: Vector2, size: Vector2, color: Color) -> void:
 		middle.append(corners[index].lerp(corners[(index + 1) % 4], .5))
 	middle.append(middle[0])
 	draw_polyline(middle, Color("c9a25a"), 1)
+
+## Uma parede do fundo, um tile por vez, com o sombreamento do lado em que está:
+## a esquerda (face para x) mais escura, a direita clara.
+func _back_wall(wall: String, color: Color) -> void:
+	var span := view.wall_range(wall)
+	var normal := view.rotate(RoomView.INWARD[wall])
+	var tone := color.darkened(.28 * normal.x * normal.x)
+	for index in range(int(round(span.y - span.x))):
+		var a := view.wall_point(wall, span.x + index)
+		var b := view.wall_point(wall, span.x + index + 1)
+		_wall(a if a.x <= b.x else b, b if a.x <= b.x else a, tone, int(round(span.x + index + .5)))
+
+## Uma parede da frente vira rebordo baixo; a da porta deixa o vão da soleira.
+func _front_wall(wall: String, color: Color, has_door: bool) -> void:
+	var span := view.wall_range(wall)
+	var normal := view.rotate(RoomView.INWARD[wall])
+	var tone := color.darkened(.35 + .1 * normal.y * normal.y)
+	var gap := _door_along() if has_door else INF
+	for index in range(int(round(span.y - span.x))):
+		var middle := span.x + index + .5
+		if absf(middle - gap) < .01:
+			continue
+		_lip(view.wall_point(wall, span.x + index), view.wall_point(wall, span.x + index + 1), tone)
 
 func _wall(a: Vector2, b: Vector2, color: Color, seed: int) -> void:
 	var up := Vector2(0, -WALL_HEIGHT)
@@ -121,7 +206,7 @@ func _wall(a: Vector2, b: Vector2, color: Color, seed: int) -> void:
 	draw_line(a + up, b + up, color.lightened(.22), 2)
 	# Recessed panels and a bronze cornice tie each room to the port's masonry.
 	draw_line(a + Vector2(0, -49), b + Vector2(0, -49), Color("a09a7e").darkened(.25), 1)
-	if posmod(seed, 3) == 0:
+	if posmod(seed, 3) == 0 and house.get("panels", true):
 		var left := a.lerp(b, .25) + Vector2(0, -43)
 		var right := a.lerp(b, .75) + Vector2(0, -43)
 		var panel := PackedVector2Array([left, right, right + Vector2(0, 22), left + Vector2(0, 22)])
@@ -146,14 +231,33 @@ class Furniture extends Node2D:
 	const Layout = preload("res://scripts/world/port_layout.gd")
 	## Móveis longos medidos em tiles (comprimento em x, em y, altura em px):
 	## o desenho e a base sólida saem da mesma caixa isométrica.
-	const BOXES := {"counter": Vector3(2.4, .6, 14), "shelf": Vector3(1.5, .3, 40), "furnace": Vector3(2.0, .9, 46), "rack": Vector3(1.4, .25, 34), "cords": Vector3(1.4, .25, 38), "trade_chest": Vector3(1.6, .55, 12)}
-	const ANIMATED := ["brazier", "merit", "furnace", "nakht", "adiam", "tarek", "coal"]
+	const BOXES := {"counter": Vector3(2.4, .6, 14), "shelf": Vector3(1.5, .3, 40), "furnace": Vector3(2.0, .9, 46), "rack": Vector3(1.4, .25, 34), "cords": Vector3(1.4, .25, 38), "trade_chest": Vector3(1.6, .55, 12), "workbench": Vector3(1.8, .55, 15),
+		"spear_rack": Vector3(1.1, .3, 50), "mats": Vector3(.9, .45, 10), "spice_baskets": Vector3(1.0, .5, 10), "cushions": Vector3(1.0, .6, 8), "bales": Vector3(.9, .6, 23),
+		# Mercado das Cinzas (15/12/2026): as altas ficam translúcidas na sala girada.
+		"amphora_rack": Vector3(2.0, .5, 31), "crate_stack": Vector3(.9, .7, 34), "weights_table": Vector3(1.3, .55, 9), "scribe_desk": Vector3(1.0, .55, 8),
+		"naos": Vector3(.8, .5, 41), "salting_vat": Vector3(1.4, .7, 10), "fish_rack": Vector3(1.2, .35, 37), "oars_rack": Vector3(1.2, .3, 48)}
+	const ANIMATED := ["brazier", "merit", "furnace", "nakht", "adiam", "tarek", "coal", "bellows", "crucible", "incense", "lamp_stand",
+		"huy", "paser", "iuny", "nebet", "wenamun"]
 	const InteriorArt = preload("res://scripts/world/interior_art.gd")
+	## Peças com frente decorada na face +y (a da esquerda na vista inicial): de
+	## costas, com a sala girada, usam a arte "<peça>_back" de interiors_decor_v1.
+	const FRONT_Y := ["shelf", "furnace", "rack", "counter", "easel", "naos"]
 	## Largura de cada fatia de profundidade das caixas, em pixels.
 	const SLICE_WIDTH := 4
 	var kind := "crate"
+	var house_id := ""
+	## Posição física (tile) com a sala no lado 0; a vista girada parte dela.
+	var base_tile := Vector2.ZERO
+	var _placed := false
+	## Lado de repouso da vista (0..3), arte espelhada e vista de costas.
+	var view_k := 0
+	var mirrored := false
+	var back := false
 	var _time := 0.0
 	var _slices: Array[Node2D] = []
+	var _shadow: ContactShadow
+	var _shape: CollisionPolygon2D
+	var _body: StaticBody2D
 
 	## Fatia vertical de uma caixa longa, ordenada pela borda da frente naquela
 	## coluna: Senu atrás da ponta do balcão já não é desenhado por cima dele.
@@ -187,6 +291,7 @@ class Furniture extends Node2D:
 		# Same contact rim as exterior PortProp: grow the actual painted base.
 		shadow.polygons = Geometry2D.offset_polygon(ground_footprint(), 2.0)
 		add_child(shadow)
+		_shadow = shadow
 		var body := StaticBody2D.new()
 		body.collision_layer = 1
 		body.collision_mask = 6
@@ -194,6 +299,63 @@ class Furniture extends Node2D:
 		shape.polygon = ground_footprint()
 		body.add_child(shape)
 		add_child(body)
+		_shape = shape
+		_body = body
+		if BOXES.has(kind) and InteriorArt.has(_art_name()):
+			_slice_art()
+
+	## Guarda a posição atual (já ajustada ao piso) como a do lado 0.
+	func remember_base() -> void:
+		base_tile = Layout.unproject(position)
+		_placed = true
+
+	## Arte para o lado `k` da sala: espelhada nos lados ímpares (a base troca de
+	## eixo), de costas quando a frente decorada não está virada para a câmera.
+	## Lojistas 3D+2D giram a direção em vez de espelhar.
+	func set_view(k: int) -> void:
+		var next_mirror := k % 2 == 1 and not InteriorArt.turns(kind)
+		var next_back := kind in FRONT_Y and k in [1, 2]
+		var changed := next_mirror != mirrored or next_back != back
+		view_k = k
+		mirrored = next_mirror
+		back = next_back
+		if changed and is_inside_tree():
+			_refresh_contact()
+		queue_redraw()
+
+	## Peça alta que, com a sala girada, fica diante de quem está no ponto `feet`
+	## (pés na tela): estantes, forno, armeiro e cordas encostados numa parede que
+	## virou frente. Na vista inicial elas ficam no fundo e nunca escondem ninguém.
+	func hides(feet: Vector2) -> bool:
+		if not BOXES.has(kind) or BOXES[kind].z < 30:
+			return false
+		var base := _footprint()
+		var bounds := InteriorArt.column_bounds(_art_name())
+		if mirrored:
+			bounds = Vector2i(-bounds.y, -bounds.x)
+		var x := feet.x - position.x
+		if x < bounds.x - 4 or x > bounds.y + 4:
+			return false
+		var top := INF
+		for point in base:
+			top = minf(top, point.y)
+		var y := feet.y - position.y
+		return y < _front_edge(base, x) and y > top - BOXES[kind].z * .5
+
+	## A física só leva o corpo para a posição nova no quadro seguinte: sem isto, logo
+	## depois do giro Senu seria empurrado pelo móvel ainda no lugar antigo.
+	func sync_physics() -> void:
+		if _body != null:
+			_body.force_update_transform()
+
+	func _refresh_contact() -> void:
+		var base := ground_footprint()
+		_shadow.polygons = Geometry2D.offset_polygon(base, 2.0)
+		_shadow.queue_redraw()
+		_shape.polygon = base
+		for slice in _slices:
+			slice.queue_free()
+		_slices.clear()
 		if BOXES.has(kind) and InteriorArt.has(_art_name()):
 			_slice_art()
 
@@ -201,6 +363,8 @@ class Furniture extends Node2D:
 		y_sort_enabled = true
 		var base := _footprint()
 		var bounds := InteriorArt.column_bounds(_art_name())
+		if mirrored:
+			bounds = Vector2i(-bounds.y, -bounds.x)
 		for column in range(bounds.x, bounds.y, SLICE_WIDTH):
 			var slice := ArtSlice.new()
 			slice.furniture = self
@@ -209,7 +373,7 @@ class Furniture extends Node2D:
 			slice.position = Vector2(column + SLICE_WIDTH * .5, _front_edge(base, column + SLICE_WIDTH * .5)).round()
 			add_child(slice)
 			_slices.append(slice)
-		if kind == "furnace":
+		if kind == "furnace" and not back:
 			var glow := FloorGlow.new()
 			glow.furniture = self
 			glow.z_index = -1
@@ -226,11 +390,22 @@ class Furniture extends Node2D:
 		return lerpf(front.y, right.y, clampf((x - front.x) / maxf(1.0, right.x - front.x), 0, 1))
 
 	func draw_slice(slice: ArtSlice) -> void:
+		if mirrored:
+			# Espelhada: as colunas de tela [from, to) mostram as colunas [-to, -from) da arte.
+			slice.draw_set_transform(Vector2.ZERO, 0, Vector2(-1, 1))
+			InteriorArt.draw_columns(slice, _art_name(), _time, -slice.to, -slice.from, Vector2(-slice.position.x, slice.position.y))
+			slice.draw_set_transform(Vector2.ZERO)
+			return
 		InteriorArt.draw_columns(slice, _art_name(), _time, slice.from, slice.to, slice.position)
 
 	func draw_glow(canvas: Node2D) -> void:
-		var base := _footprint()
-		canvas.draw_circle(base[3].lerp(base[2], .5) + Vector2(0, 2), 34, Color(1, .5, .18, .1 + sin(_time * 11.0) * .04))
+		canvas.draw_circle(_mouth(), 34, Color(1, .5, .18, .1 + sin(_time * 11.0) * .04))
+
+	## Diante da boca do forno (face +y), já com o espelhamento.
+	func _mouth() -> Vector2:
+		var base := _raw_footprint()
+		var spot := base[3].lerp(base[2], .5) + Vector2(0, 2)
+		return Vector2(-spot.x, spot.y) if mirrored else spot
 
 	func _process(delta: float) -> void:
 		if kind not in ANIMATED: return
@@ -240,24 +415,43 @@ class Furniture extends Node2D:
 			slice.queue_redraw()
 
 	func _art_name() -> String:
-		# As prateleiras alternam frascos e rolos.
+		var name := kind
+		# As prateleiras alternam frascos e rolos, pela posição no lado 0.
 		if kind == "shelf":
-			return "shelf_b" if posmod(roundi(position.x / 54.0), 2) == 1 else "shelf_a"
-		return kind
+			var x := Layout.iso(base_tile).x if _placed else position.x
+			name = "shelf_b" if posmod(roundi(x / 54.0), 2) == 1 else "shelf_a"
+		if back and InteriorArt.has(name + "_back"):
+			return name + "_back"
+		return name
 
-	func _footprint() -> PackedVector2Array:
+	## Base da arte como foi pintada (sem espelhar).
+	func _raw_footprint() -> PackedVector2Array:
 		var painted := InteriorArt.footprint(_art_name())
 		if not painted.is_empty(): return painted
 		var box: Vector3 = BOXES[kind]
 		var half := Vector2(box.x, box.y) * .5
 		return PackedVector2Array([Layout.iso(Vector2(-half.x, -half.y)), Layout.iso(Vector2(half.x, -half.y)), Layout.iso(half), Layout.iso(Vector2(-half.x, half.y))])
 
+	func _footprint() -> PackedVector2Array:
+		return _mirror(_raw_footprint()) if mirrored else _raw_footprint()
+
 	func ground_footprint() -> PackedVector2Array:
-		var painted := InteriorArt.footprint(_art_name())
-		if not painted.is_empty(): return painted
-		if BOXES.has(kind): return _footprint()
-		if kind in ["crate", "brazier"]: return Art.footprint(kind)
-		return PackedVector2Array([Vector2(0, -5), Vector2(6, -2), Vector2(0, 1), Vector2(-6, -2)])
+		var base := InteriorArt.footprint(_art_name())
+		if base.is_empty():
+			if BOXES.has(kind): base = _raw_footprint()
+			elif kind in ["crate", "brazier"]: base = Art.footprint(kind)
+			else: base = PackedVector2Array([Vector2(0, -5), Vector2(6, -2), Vector2(0, 1), Vector2(-6, -2)])
+		return _mirror(base) if mirrored else base
+
+	## Espelho horizontal mantendo a ordem fundo, direita, frente, esquerda.
+	static func _mirror(points: PackedVector2Array) -> PackedVector2Array:
+		var result := PackedVector2Array()
+		if points.is_empty():
+			return result
+		result.append(Vector2(-points[0].x, points[0].y))
+		for index in range(points.size() - 1, 0, -1):
+			result.append(Vector2(-points[index].x, points[index].y))
+		return result
 
 	## Keep every ground contact on the floor, including the back of shelves.
 	## Catalog positions used to describe the center of code-drawn furniture;
@@ -279,7 +473,7 @@ class Furniture extends Node2D:
 
 	## Caixa isométrica: topo e as duas faces viradas para a câmera.
 	func _box(top: Color, left: Color, right: Color) -> PackedVector2Array:
-		var base := _footprint()
+		var base := _raw_footprint()
 		var up := Vector2(0, -BOXES[kind].z)
 		draw_colored_polygon(PackedVector2Array([base[3], base[2], base[2] + up, base[3] + up]), left)
 		draw_colored_polygon(PackedVector2Array([base[1], base[2], base[2] + up, base[1] + up]), right)
@@ -290,17 +484,24 @@ class Furniture extends Node2D:
 	func _draw() -> void:
 		if not _slices.is_empty():
 			return
-		if kind == "furnace":
+		if kind == "furnace" and not back:
 			# O clarão do fogo cai no chão diante da boca, por baixo da arte.
-			var base := _footprint()
-			draw_circle(base[3].lerp(base[2], .5) + Vector2(0, 2), 34, Color(1, .5, .18, .1 + sin(_time * 11.0) * .04))
+			draw_circle(_mouth(), 34, Color(1, .5, .18, .1 + sin(_time * 11.0) * .04))
+		# Espelhada nos lados ímpares; a reserva abaixo usa a base sem espelhar.
+		if mirrored:
+			draw_set_transform(Vector2.ZERO, 0, Vector2(-1, 1))
 		# Arte do Pixelorama (interiors_v1); o desenho abaixo é a reserva sem a folha exportada.
-		if InteriorArt.draw(self, _art_name(), _time):
+		if InteriorArt.draw(self, _art_name(), _time, view_k):
+			draw_set_transform(Vector2.ZERO)
 			return
+		_draw_fallback()
+		draw_set_transform(Vector2.ZERO)
+
+	func _draw_fallback() -> void:
 		match kind:
 			"furnace":
 				var lid := _box(Color("5a4e44"), Color("4a3f37"), Color("3a312b"))
-				var base := _footprint()
+				var base := _raw_footprint()
 				var mouth: Vector2 = base[3].lerp(base[2], .5) + Vector2(0, -6)
 				var flicker := sin(_time * 11.0) * .08 + sin(_time * 3.7) * .05
 				draw_circle(mouth + Vector2(0, 8), 34, Color(1, .5, .18, .1 + flicker * .5))
@@ -313,14 +514,14 @@ class Furniture extends Node2D:
 				draw_rect(Rect2(top + Vector2(-6, -26), Vector2(4, 26)), Color("5a4e44"))
 			"rack":
 				_box(Color("6d553a"), Color("5a4630"), Color("46362a"))
-				var base := _footprint()
+				var base := _raw_footprint()
 				for blade in range(4):
 					var foot: Vector2 = base[3].lerp(base[2], .18 + blade * .21) + Vector2(0, -6)
 					draw_line(foot, foot + Vector2(0, -22), Color("b8bcc0"), 2)
 					draw_line(foot + Vector2(-3, -5), foot + Vector2(3, -5), Color("c9a25a"), 1)
 			"cords":
 				_box(Color("8a6a46"), Color("6d553a"), Color("5a4630"))
-				var base := _footprint()
+				var base := _raw_footprint()
 				var colors := ["c9a25a", "7a3a2c", "d8cfb8", "3f6c68", "a5683f"]
 				for cord in range(5):
 					var top: Vector2 = base[3].lerp(base[2], .12 + cord * .19) + Vector2(0, -34)
@@ -330,7 +531,7 @@ class Furniture extends Node2D:
 						draw_rect(Rect2(top + Vector2(-1, 6 + knot * 7), Vector2(3, 2)), tint.lightened(.2))
 			"trade_chest":
 				var lid := _box(Color("7a5236"), Color("5e3e28"), Color("4b311f"))
-				var front := _footprint()
+				var front := _raw_footprint()
 				draw_line(front[3] + Vector2(0, -6), front[2] + Vector2(0, -6), Color("c9a25a"), 1)
 				var center := (lid[0] + lid[2]) * .5
 				# Um rolo de pano e um saquinho de especiarias sobre o baú.
@@ -390,7 +591,7 @@ class Furniture extends Node2D:
 				draw_rect(Rect2(2, -31 + breath, 1, 1), Color("1f1a17"))
 			"counter":
 				var lid := _box(Color("8a6a46"), Color("5e4630"), Color("4b3826"))
-				var front := _footprint()
+				var front := _raw_footprint()
 				draw_line(front[3] + Vector2(0, -4), front[2] + Vector2(0, -4), Color("a68a55"), 1)
 				# Balança de pratos e frascos sobre o tampo.
 				var center := (lid[0] + lid[2]) * .5
@@ -403,7 +604,7 @@ class Furniture extends Node2D:
 					draw_rect(Rect2(center + jar[0] + Vector2(1, -2), Vector2(2, 2)), Color(jar[1]).darkened(.3))
 			"shelf":
 				_box(Color("6d553a"), Color("5a4630"), Color("46362a"))
-				var base := _footprint()
+				var base := _raw_footprint()
 				# Três tábuas e frascos de cores que Merit só reconhece pelo cheiro.
 				var colors := ["7fa59a", "b47a4a", "c8b78a", "8e6a8a", "a8a46a"]
 				for board in range(3):
