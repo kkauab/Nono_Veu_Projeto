@@ -88,12 +88,15 @@ func _test_smoothness() -> void:
 	for node in world.actors.get_children():
 		if node is PortProp and node.kind == "boat":
 			ships += 1
+			# Barco pequeno (objetos_3d.gd): desenhado e assentado no filho BarcoArte, posto na vaga.
+			if Objetos3D.on() and node.has_node("BarcoArte"):
+				node = node.get_node("BarcoArte")
 			var material := node.material as ShaderMaterial
 			if material != null and material.shader == Sea.MOORED_SHADER and node.has_node("ShipWater") and material.get_shader_parameter("hull_bottom") != null:
 				seated += 1
 			# Navio 3D com textura (objetos_3d.gd): mesma água, no shader do casco 2x, com anéis próprios.
 			elif Objetos3D.on() and material != null and material.shader == Objetos3D.WATER_SHADER and node.has_node("ObjetosAgua") \
-					and material.get_shader_parameter("hull_bottom") is Texture2D and float(material.get_shader_parameter("depth")) >= (Objetos3D.DEPTH_PEQUENO if Objetos3D.boat_art(node)[0].begins_with("barco_") else 6.0) \
+					and material.get_shader_parameter("hull_bottom") is Texture2D and float(material.get_shader_parameter("depth")) >= (Objetos3D.DEPTH_PEQUENO if str(node.get_meta("arte", "")).begins_with("barco_") else 6.0) \
 					and node.get_node("ObjetosAgua").is_processing():
 				seated += 1
 	_check(ships > 0 and seated == ships, "every moored ship sits in the water (%d of %d)" % [seated, ships])

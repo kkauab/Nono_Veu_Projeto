@@ -37,6 +37,14 @@ func _corpos(w) -> Array:
 	lista.sort()
 	return lista
 
+func _mudou(antes, depois, onde: String) -> void:
+	if antes is Dictionary and depois is Dictionary:
+		for chave in depois: _mudou(antes.get(chave), depois[chave], onde + "/" + str(chave))
+	elif JSON.stringify(antes) != JSON.stringify(depois): print("MUDOU ", onde, ": ", str(antes).left(120), " -> ", str(depois).left(120))
+
+func _remendos(w) -> int:
+	return w.layout.find_children("*", "Sprite2D", true, false).filter(func(q) -> bool: return q.texture != null and "remendo_" in q.texture.resource_path).size()
+
 func _senu(ponto: Vector2) -> void:
 	world.player.global_position = ponto
 	world.player.get_node("IsometricCamera").reset_smoothing()
@@ -59,6 +67,7 @@ func _run() -> void:
 	var sem := _corpos(world)
 	var dados_sem := JSON.stringify(world.store.data)
 	check(world.layout.find_child("ViajantesNorte", true, false) == null, "com a chave desligada não há viajantes")
+	check(_remendos(world) == 0, "com a chave desligada o muro fica como era")
 	world.queue_free()
 	for k in 3: await process_frame
 	Arte3D2D.set_on("viajantes_norte", true)
@@ -71,7 +80,9 @@ func _run() -> void:
 	node.set_process(false)
 	node.rng.seed = 11
 	check(_corpos(world) == sem, "colisões iguais com e sem viajantes")
-	check(JSON.stringify(world.store.data) == dados_sem, "progresso igual com e sem viajantes")
+	var dados_antes := JSON.stringify(world.store.data)
+	check(dados_antes == dados_sem, "progresso igual com e sem viajantes")
+	check(_remendos(world) == 2, "o chão se abre nas duas brechas do muro")
 	_folhas()
 	_estradas()
 	for inimigo in get_nodes_in_group("enemies"): inimigo.set_physics_process(false)
@@ -80,7 +91,13 @@ func _run() -> void:
 	await _combate()
 	await _longe()
 	await _muro()
-	check(JSON.stringify(world.store.data["puzzles"]) == JSON.stringify(JSON.parse_string(dados_sem)["puzzles"]) or world.store.data["puzzles"].hash() != 0, "puzzles no lugar")
+	# "visited" muda porque o próprio teste leva o Senu às três saídas e o mundo anota os bairros.
+	var era: Dictionary = JSON.parse_string(dados_antes)
+	var ficou: Dictionary = JSON.parse_string(JSON.stringify(world.store.data))
+	era.erase("visited")
+	ficou.erase("visited")
+	_mudou(era, ficou, "")
+	check(JSON.stringify(ficou) == JSON.stringify(era), "nada no progresso mudou depois de todo o movimento, fora os bairros visitados")
 	_fim()
 
 func _fim() -> void:
@@ -103,7 +120,7 @@ func _estradas() -> void:
 		var fora := 0
 		var s := 2.0
 		while s < estrada.fim:
-			for lateral in [0.0, 7.0, -7.0, 18.0, -18.0]:
+			for lateral in [0.0, 12.0, -12.0, 16.0, -16.0, 22.0, -22.0]:
 				var p: Vector2 = estrada.no(s, lateral * estrada.aberta(s))
 				for no in estrada.obstaculos: if no.blocks_ground_point(p, 3.0): bate += 1
 				if s > estrada.sai + 12.0 and not world.layout.tiles.has(Vector2i((PortLayout.unproject(p) + Vector2(.5, .5)).floor())): fora += 1
@@ -133,6 +150,7 @@ func _vida(nome: String) -> void:
 	var ultimo := -1
 	var seen: Rect2 = node.visto()
 	var passou := {}
+	var cruza := INF
 	for t in (7200 if nome != "deserto" else 14400):
 		var atuais := {}
 		node._process(1.0 / 30.0)
@@ -153,6 +171,9 @@ func _vida(nome: String) -> void:
 				if t % 6 == 0:
 					for no in estrada.obstaculos: if no.blocks_ground_point(quem.position, 2.0): parede += 1
 				if nome == "alexandria" and g.na_passagem() and node._portao["agora"] != 2: fechado += 1
+		if na_estrada.size() > 1:
+			for a in na_estrada[0].gente:
+				for b in na_estrada[1].gente: cruza = minf(cruza, Viajantes.Estrada.chao(a.position - b.position).length())
 		if estrada.ultimo != ultimo: ultimo = estrada.ultimo
 		for quem in antes: if not atuais.has(quem) and Viajantes.aparece(antes[quem], seen): sumiu += 1
 		antes = atuais
@@ -163,9 +184,10 @@ func _vida(nome: String) -> void:
 	check(salto < 2.6, "%s: ninguém dá salto (%.2f px)" % [nome, salto])
 	check(parede == 0, "%s: ninguém atravessa objeto (%d)" % [nome, parede])
 	check(fechado == 0, "%s: ninguém atravessa o portão fechado (%d)" % [nome, fechado])
+	check(cruza > 19.0, "%s: dois grupos se cruzam sem passar um por dentro do outro (%.1f)" % [nome, cruza])
 	check(cheio <= int(estrada.dados["limite"]), "%s: poucos ao mesmo tempo (%d)" % [nome, cheio])
 	for quem in antes: check(not quem is CollisionObject2D and quem.find_children("*", "CollisionObject2D", true, false).is_empty() and not quem.is_in_group("enemies") and not quem.is_in_group("townsfolk"), "viajante é só desenho")
-	print("VIDA ", nome, " nasceram ", nasceu, " entraram ", entrou, " saíram ", saiu, " maior passo ", snappedf(salto, .01))
+	print("VIDA ", nome, " nasceram ", nasceu, " entraram ", entrou, " saíram ", saiu, " maior passo ", snappedf(salto, .01), " cruzam a ", snappedf(cruza, .1))
 
 ## Com o Senu parado no meio da estrada, eles dão a volta ou esperam, sem passar por dentro dele.
 func _senu_no_meio() -> void:

@@ -9,6 +9,7 @@ const DIR := "res://assets/sprites/viajantes_norte_v1/"
 const PERTO := 900.0         # px do Senu até a saída para a estrada acordar
 const LONGE := 1200.0        # e para tudo sumir, bem fora da tela
 const ALERTA := 560.0        # inimigo atento até aqui: ninguém entra na cena
+const ESPERA := 100.0        # px de chão antes do vão: quem espera fica aqui, já na faixa dele
 const FREIO := 45.0          # px/s², arrancar e parar sem tranco
 ## Pontos em px do mundo, de longe até dentro do Porto. `fora` é quantos ficam antes do muro; a passagem vai de fora-2 a fora+1.
 const ESTRADAS := {
@@ -52,6 +53,7 @@ class Viajante extends Node2D:
 	var _tempo := 0.0
 	var _quadro := -1
 	var _apoio := PackedFloat32Array()
+	var _sombra := PackedFloat32Array()   # a sombra fica no meio dos dois pés, não no pé mais à frente
 
 	static func folha(nome_: String):
 		if not folhas.has(nome_):
@@ -71,6 +73,9 @@ class Viajante extends Node2D:
 				var sola := 0.0
 				for linha in folha(nome).clips[clip]["direcoes"][str(d)]: sola = maxf(sola, float(linha[5]) + float(linha[3]))
 				_apoio.append(sola - 1.0)
+				var solas: Array = folha(nome).clips[clip]["direcoes"][str(d)].map(func(linha: Array) -> float: return float(linha[5]) + float(linha[3]))
+				solas.sort()
+				_sombra.append(roundf(solas[solas.size() / 2] - sola))
 
 	## Leva o viajante ao ponto novo. `achata` é quanto a tela encolhe a profundidade na câmera de cada arte.
 	func mover(ponto: Vector2, delta: float) -> void:
@@ -113,8 +118,9 @@ class Viajante extends Node2D:
 		var s = folha(nome)
 		var i := quadro()
 		var largo := 22.0 if camelo else 8.0
-		draw_rect(Rect2(-largo + 3, -3, largo * 2 - 6, 6), Color(.015, .025, .03, .20))
-		draw_rect(Rect2(-largo, -1, largo * 2, 2), Color(.015, .025, .03, .20))
+		var baixo := 0.0 if camelo else _sombra[olhar + (8 if andando else 0)]
+		draw_rect(Rect2(-largo + 3, -3 + baixo, largo * 2 - 6, 6), Color(.015, .025, .03, .20))
+		draw_rect(Rect2(-largo, -1 + baixo, largo * 2, 2), Color(.015, .025, .03, .20))
 		var cel: Array = s.cel(clipe(), olhar, i)
 		var recorte: Rect2 = cel[0]
 		var ponta := Vector2.ZERO
@@ -204,6 +210,7 @@ class Grupo:
 	var ritmo := 28.0
 	var cauda := 0.0
 	var parado := 0.0
+	var vez := false             # reservou o vão; só um grupo por vez, até o último passar da faixa de espera
 
 	func onde(quem: Viajante) -> float:
 		return s - sentido * quem.atras
@@ -214,6 +221,11 @@ class Grupo:
 
 	func na_passagem() -> bool:
 		return falta() < 0.0 and not saiu()
+
+	## Quanto o último já andou depois do vão.
+	func depois() -> float:
+		var ultimo := s - sentido * cauda
+		return ultimo - estrada.sai if sentido > 0 else estrada.entra - ultimo
 
 	## O último já passou do muro.
 	func saiu() -> bool:
@@ -382,10 +394,10 @@ func nascer(estrada: Estrada, ja_andava := false, qual := -1, sentido := 0) -> b
 		if k > 0:
 			var antes := String(nomes[k - 1]).begins_with("camelo_")
 			var agora := String(nomes[k]).begins_with("camelo_")
-			cauda += 78.0 if antes and agora else 46.0 if antes or agora else 24.0
+			cauda += 98.0 if antes and agora else 46.0 if antes or agora else 24.0
 		atras.append(cauda)
 	var seen := visto().grow(30.0)
-	var s := estrada.entra - 40.0 if sentido > 0 else estrada.sai + 40.0
+	var s := estrada.entra - ESPERA - 10.0 if sentido > 0 else estrada.sai + ESPERA + 10.0
 	while true:
 		if sentido > 0 and s - cauda < 6.0 or sentido < 0 and s + cauda > estrada.fim - 6.0: return false
 		var ok := true
@@ -411,8 +423,8 @@ func nascer(estrada: Estrada, ja_andava := false, qual := -1, sentido := 0) -> b
 		var quem := Viajante.new()
 		quem.nome = nomes[k]
 		quem.atras = atras[k]
-		quem.lado = 7.0 * sentido
-		if k > 0 and not String(nomes[k]).begins_with("camelo_"): quem.lado += 11.0 * sentido
+		quem.lado = (16.0 if cauda > 30.0 or String(nomes[0]).begins_with("camelo_") else 12.0) * sentido
+		if k > 0 and not String(nomes[k]).begins_with("camelo_"): quem.lado += 10.0 * sentido
 		if nomes[k] == "camelo_carga" and k > 0: quem.guia = g.gente[k - 1] if nomes[k - 1] == "condutor" else null
 		quem.passo = rng.randf_range(0.0, 34.0)
 		quem.position = estrada.no(g.onde(quem), quem.lado * estrada.aberta(g.onde(quem)))
@@ -439,7 +451,9 @@ func _andar(g: Grupo, delta: float, senu: Vector2) -> void:
 	quer = minf(quer, sqrt(maxf(0.0, 2.0 * FREIO * (resto - 1.0))))
 	# Antes do muro: espera a passagem vagar, o portão abrir e o combate acabar.
 	var falta := g.falta()
-	if falta > -1.0 and not _passagem_livre(g): quer = minf(quer, sqrt(maxf(0.0, 2.0 * FREIO * (falta - 16.0))))
+	_pedir_vez(g, falta)
+	if not g.vez and falta > -1.0: quer = minf(quer, sqrt(maxf(0.0, 2.0 * FREIO * (falta - ESPERA))))
+	elif falta > -1.0 and _portao_fechado(estrada): quer = minf(quer, sqrt(maxf(0.0, 2.0 * FREIO * (falta - 16.0))))
 	# Não encosta no grupo da frente que vai para o mesmo lado.
 	for outro in grupos:
 		if outro == g or outro.estrada != estrada or outro.sentido != g.sentido: continue
@@ -455,10 +469,17 @@ func _andar(g: Grupo, delta: float, senu: Vector2) -> void:
 		quem.mover(estrada.no(s, quem.lado * estrada.aberta(s) + quem.desvio), delta)
 
 
-func _passagem_livre(g: Grupo) -> bool:
-	if alerta: return false
-	for outro in grupos: if outro != g and outro.estrada == g.estrada and outro.na_passagem(): return false
-	return not (g.estrada.nome == "alexandria" and not _portao.is_empty() and _abre < 1.0)
+## Reserva e devolve o vão. Dois grupos só se cruzam na estrada aberta, cada um na sua faixa.
+func _pedir_vez(g: Grupo, falta: float) -> void:
+	if g.vez:
+		if g.depois() > ESPERA - 10.0 or alerta and falta > 20.0: g.vez = false
+	elif falta > -1.0 and falta < ESPERA + 24.0 and not alerta:
+		for outro in grupos: if outro != g and outro.estrada == g.estrada and outro.vez: return
+		g.vez = true
+
+
+func _portao_fechado(estrada: Estrada) -> bool:
+	return estrada.nome == "alexandria" and not _portao.is_empty() and _abre < 1.0
 
 
 ## O Senu no caminho: dá a volta pelo lado livre; sem lado, espera ele sair. Devolve a velocidade que ainda cabe.
@@ -500,7 +521,7 @@ func _mexer_portao(delta: float) -> void:
 	if _portao.is_empty() or not is_instance_valid(_portao["peca"]): return
 	var abrir := false
 	for g in grupos:
-		if g.estrada.nome == "alexandria" and (g.na_passagem() or g.falta() > 0.0 and g.falta() < 80.0 and not alerta): abrir = true
+		if g.estrada.nome == "alexandria" and (g.na_passagem() or g.vez and g.falta() > 0.0 and g.falta() < 80.0): abrir = true
 	_abre = move_toward(_abre, 1.0 if abrir else 0.0, delta / .8)
 	var agora := 0 if _abre < .12 else 1 if _abre < .75 else 2
 	if agora == _portao["agora"]: return
