@@ -29,7 +29,9 @@ func _run() -> void:
 			# Barcos pequenos das bacias fechadas: grava a vaga deles também com a chave desligada.
 			var small: Variant = Objetos3D._tile_key(node, Objetos3D.PEQUENOS)
 			if small != null:
-				Objetos3D.berth(node.global_position, "", Objetos3D.PEQUENOS[small])
+				Objetos3D.small_berth(Objetos3D.PEQUENOS[small])
+				if Objetos3D.PEQUENOS[small].has("extra"):
+					Objetos3D.small_berth(Objetos3D.PEQUENOS[small]["extra"])
 	Objetos3D.save_project()
 	var data := Objetos3D.saved_data()
 	print("VAGAS gravadas ", data["vagas"].size(), " vagas, ", data["encalhados"].size(), " encalhados, assinatura ", data["assinatura"])

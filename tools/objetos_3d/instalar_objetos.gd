@@ -21,7 +21,7 @@ func _init() -> void:
 			SHIPS.append("navio_%s_%s_cheio" % [heading, sail])
 	SHIPS.append("navio_encalhado")
 	# Barcos pequenos sem mastro das bacias fechadas (Cais dos Esquecidos, Ponte dos Barqueiros).
-	for kind in ["canoa", "pesca", "balsa"]:
+	for kind in ["canoa", "canoa2", "pesca", "balsa"]:
 		for heading in ["ne", "nw", "se", "sw"]:
 			SHIPS.append("barco_%s_%s" % [kind, heading])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TARGET))

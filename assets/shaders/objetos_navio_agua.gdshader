@@ -10,6 +10,11 @@ uniform float columns = 512.0;
 uniform float half = 256.0;
 // Onde o pivô da arte foi desenhado, a partir do nó.
 uniform vec2 shift = vec2(0.0);
+// Barco pequeno (filho na vaga, y-sort aninhado): o VERTEX do filho não chega relativo ao filho, então
+// o ponto da arte sai do UV da textura (UV * tamanho - pivô), que não depende de onde o nó está.
+uniform bool por_uv = false;
+uniform vec2 tamanho = vec2(512.0);
+uniform vec2 pivo = vec2(256.0);
 uniform float depth = 11.0;
 uniform float phase = 0.0;
 uniform vec4 water : source_color = vec4(0.11, 0.24, 0.27, 1.0);
@@ -19,7 +24,7 @@ varying vec2 local;
 varying float bob;
 
 void vertex() {
-	local = VERTEX - shift;
+	local = por_uv ? UV * tamanho - pivo : VERTEX - shift;
 	bob = floor(sin(TIME * 1.1 + phase) * 1.4 + 0.5);
 	VERTEX.y += bob;
 }

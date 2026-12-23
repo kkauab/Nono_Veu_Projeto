@@ -37,6 +37,11 @@ func _corpos(w) -> Array:
 	lista.sort()
 	return lista
 
+func _mudou(antes, depois, onde: String) -> void:
+	if antes is Dictionary and depois is Dictionary:
+		for chave in depois: _mudou(antes.get(chave), depois[chave], onde + "/" + str(chave))
+	elif JSON.stringify(antes) != JSON.stringify(depois): print("MUDOU ", onde, ": ", str(antes).left(120), " -> ", str(depois).left(120))
+
 func _remendos(w) -> int:
 	return w.layout.find_children("*", "Sprite2D", true, false).filter(func(q) -> bool: return q.texture != null and "remendo_" in q.texture.resource_path).size()
 
@@ -82,11 +87,18 @@ func _run() -> void:
 	_estradas()
 	for inimigo in get_nodes_in_group("enemies"): inimigo.set_physics_process(false)
 	for nome: String in SAIDAS: await _vida(nome)
+	await _carga()
 	await _senu_no_meio()
 	await _combate()
 	await _longe()
 	await _muro()
-	check(JSON.stringify(world.store.data) == dados_antes, "nada no progresso mudou depois de todo o movimento")
+	# "visited" muda porque o próprio teste leva o Senu às três saídas e o mundo anota os bairros.
+	var era: Dictionary = JSON.parse_string(dados_antes)
+	var ficou: Dictionary = JSON.parse_string(JSON.stringify(world.store.data))
+	era.erase("visited")
+	ficou.erase("visited")
+	_mudou(era, ficou, "")
+	check(JSON.stringify(ficou) == JSON.stringify(era), "nada no progresso mudou depois de todo o movimento, fora os bairros visitados")
 	_fim()
 
 func _fim() -> void:
@@ -109,7 +121,7 @@ func _estradas() -> void:
 		var fora := 0
 		var s := 2.0
 		while s < estrada.fim:
-			for lateral in [0.0, 7.0, -7.0, 18.0, -18.0]:
+			for lateral in [0.0, 12.0, -12.0, 16.0, -16.0, 22.0, -22.0]:
 				var p: Vector2 = estrada.no(s, lateral * estrada.aberta(s))
 				for no in estrada.obstaculos: if no.blocks_ground_point(p, 3.0): bate += 1
 				if s > estrada.sai + 12.0 and not world.layout.tiles.has(Vector2i((PortLayout.unproject(p) + Vector2(.5, .5)).floor())): fora += 1
@@ -139,6 +151,8 @@ func _vida(nome: String) -> void:
 	var ultimo := -1
 	var seen: Rect2 = node.visto()
 	var passou := {}
+	var cruza := INF
+	var espera := 0.0
 	for t in (7200 if nome != "deserto" else 14400):
 		var atuais := {}
 		node._process(1.0 / 30.0)
@@ -149,6 +163,7 @@ func _vida(nome: String) -> void:
 				passou[g] = true
 				if g.sentido > 0: entrou += 1
 				else: saiu += 1
+			if g.falta() > -1.0 and not node.alerta and g.gente.any(func(q) -> bool: return Viajantes.aparece(q.position, seen)): espera = maxf(espera, g.parado)
 			for quem in g.gente:
 				atuais[quem] = quem.position
 				if not vistos.has(quem):
@@ -159,6 +174,9 @@ func _vida(nome: String) -> void:
 				if t % 6 == 0:
 					for no in estrada.obstaculos: if no.blocks_ground_point(quem.position, 2.0): parede += 1
 				if nome == "alexandria" and g.na_passagem() and node._portao["agora"] != 2: fechado += 1
+		if na_estrada.size() > 1:
+			for a in na_estrada[0].gente:
+				for b in na_estrada[1].gente: cruza = minf(cruza, Viajantes.Estrada.chao(a.position - b.position).length())
 		if estrada.ultimo != ultimo: ultimo = estrada.ultimo
 		for quem in antes: if not atuais.has(quem) and Viajantes.aparece(antes[quem], seen): sumiu += 1
 		antes = atuais
@@ -169,9 +187,51 @@ func _vida(nome: String) -> void:
 	check(salto < 2.6, "%s: ninguém dá salto (%.2f px)" % [nome, salto])
 	check(parede == 0, "%s: ninguém atravessa objeto (%d)" % [nome, parede])
 	check(fechado == 0, "%s: ninguém atravessa o portão fechado (%d)" % [nome, fechado])
+	check(cruza > 19.0, "%s: dois grupos se cruzam sem passar um por dentro do outro (%.1f)" % [nome, cruza])
+	check(espera <= 2.0, "%s: ninguém espera a vez parado por mais de 2 s (%.1f)" % [nome, espera])
 	check(cheio <= int(estrada.dados["limite"]), "%s: poucos ao mesmo tempo (%d)" % [nome, cheio])
 	for quem in antes: check(not quem is CollisionObject2D and quem.find_children("*", "CollisionObject2D", true, false).is_empty() and not quem.is_in_group("enemies") and not quem.is_in_group("townsfolk"), "viajante é só desenho")
-	print("VIDA ", nome, " nasceram ", nasceu, " entraram ", entrou, " saíram ", saiu, " maior passo ", snappedf(salto, .01))
+	print("VIDA ", nome, " nasceram ", nasceu, " entraram ", entrou, " saíram ", saiu, " maior passo ", snappedf(salto, .01), " cruzam a ", snappedf(cruza, .1), " maior espera ", snappedf(espera, .1))
+
+## O camelo de carga vai com a corda esticada até a mão, com o condutor ao lado, e ninguém raspa em nada.
+func _carga() -> void:
+	for nome in ["alexandria", "caravanas"]:
+		var estrada = node.estradas[nome]
+		var qual: int = estrada.dados["grupos"].find_custom(func(g) -> bool: return g[1] == ["condutor", "camelo_carga"])
+		for sentido in [1, -1]:
+			_limpa()
+			await _senu(PortLayout.iso(SAIDAS[nome]))
+			for e in node.estradas.values(): e.pausa = 9999.0; e.acordada = true
+			check(node.nascer(estrada, false, qual, sentido), "%s %d: a carga sai" % [nome, sentido])
+			if node.grupos.is_empty(): continue
+			var g = node.grupos[0]
+			var condutor = g.gente[0]
+			var camelo = g.gente[1]
+			var curta := INF
+			var longa := 0.0
+			var onde_longa := ""
+			var bate := 0
+			var ao_lado := 0
+			var quadros := 0
+			for t in 3000:
+				node._process(1.0 / 30.0)
+				if node.grupos.is_empty(): break
+				var pontas: Array = Viajantes.Viajante.fio(camelo, condutor)
+				curta = minf(curta, pontas[0].distance_to(pontas[1]))
+				if pontas[0].distance_to(pontas[1]) > longa:
+					longa = pontas[0].distance_to(pontas[1])
+					onde_longa = "s=%d dir=%d lado=%.0f" % [int(g.s), camelo.olhar, condutor.ao_lado]
+				quadros += 1
+				var r: Vector2 = estrada.rumo(g.onde(condutor))
+				if absf(Viajantes.Estrada.chao(condutor.position - estrada.ponto(g.onde(condutor))).dot(Vector2(-r.y, r.x)) - Viajantes.Estrada.chao(camelo.position - estrada.ponto(g.onde(camelo))).dot(Vector2(-estrada.rumo(g.onde(camelo)).y, estrada.rumo(g.onde(camelo)).x))) > 8.0: ao_lado += 1
+				if t % 3 == 0:
+					for quem in g.gente:
+						for no in estrada.obstaculos: if no.blocks_ground_point(quem.position, 2.0): bate += 1
+			check(camelo.guia == condutor and condutor.puxa == camelo, "%s %d: a corda liga os dois" % [nome, sentido])
+			check(curta > 5.0 and longa < 62.0, "%s %d: a corda nunca some nem estica demais (%.1f a %.1f)" % [nome, sentido, curta, longa])
+			check(ao_lado > quadros * .5, "%s %d: o condutor anda ao lado do camelo (%d de %d)" % [nome, sentido, ao_lado, quadros])
+			check(bate == 0, "%s %d: a carga não raspa em nada (%d)" % [nome, sentido, bate])
+			print("CARGA ", nome, " ", sentido, " corda ", snappedf(curta, .1), " a ", snappedf(longa, .1), " (", onde_longa, ") ao lado ", ao_lado, "/", quadros)
 
 ## Com o Senu parado no meio da estrada, eles dão a volta ou esperam, sem passar por dentro dele.
 func _senu_no_meio() -> void:

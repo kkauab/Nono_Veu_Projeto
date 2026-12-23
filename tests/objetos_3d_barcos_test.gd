@@ -12,6 +12,7 @@ extends SceneTree
 const MainScene = preload("res://scenes/boot/main.tscn")
 const Layout = preload("res://scripts/world/port_layout.gd")
 const Objetos3D = preload("res://scripts/world/objetos_3d.gd")
+const Margem = preload("res://scripts/world/margem.gd")
 const Sea = preload("res://scripts/world/sea.gd")
 
 var checks := 0
@@ -37,6 +38,12 @@ func _floor_hits(points: PackedVector2Array, at: Vector2) -> int:
 	return hits
 
 
+## O barco pequeno tem a corda até o poste ou o cais (Line2D parada, com barriga).
+func _rope(label: String, node: Node) -> void:
+	var rope: Line2D = node.get_node_or_null("Amarra")
+	check(rope != null and rope.points.size() == 3, "%s: amarrado com corda até o poste ou o cais" % label)
+
+
 ## Confere um navio parado desenhado com a arte `name` e o pivô em `at` (px do mundo).
 func _moored(label: String, name: String, at: Vector2, must_dock: bool) -> void:
 	var item := Objetos3D.entry(name)
@@ -53,9 +60,25 @@ func _moored(label: String, name: String, at: Vector2, must_dock: bool) -> void:
 		var heading := name.get_slice("_", 2) if name.begins_with("barco_") else name.get_slice("_", 1)
 		check(heading in ["ne", "sw", "nw", "se"], "%s: atracado com o costado paralelo a um eixo do mapa (%s)" % [label, heading])
 		var near := Objetos3D._sampled(name, "linha_dagua", Objetos3D.GAP_MIN)
-		var far := Objetos3D._broadside(Objetos3D._sampled(name, "linha_dagua", Objetos3D.GAP_MAX), heading)
+		# Barco pequeno: encosta de lado ("lado") ou pela ponta ("ponta", a balsa de travessia).
+		var mode := Objetos3D.small_mode(name)
+		var far := Objetos3D._contact(name, heading, mode == "ponta") if mode != "" else Objetos3D._broadside(Objetos3D._sampled(name, "linha_dagua", Objetos3D.GAP_MAX), heading)
 		check(_floor_hits(near, at) == 0, "%s: pelo menos %d px de água entre o casco e o cais" % [label, int(Objetos3D.GAP_MIN)])
-		check(_floor_hits(far, at) > 0, "%s: o costado encosta no cais a até %d px" % [label, int(Objetos3D.GAP_MAX)])
+		check(_floor_hits(far, at) > 0, "%s: o %s encosta no cais a até %d px" % [label, "ponta" if mode == "ponta" else "costado", int(Objetos3D.GAP_MAX)])
+		if mode != "":
+			# Nenhuma parte (casco, vara, remos, cabo) toca areia, margem, água rasa, tablado ou ponte, com 2 px de
+			# folga; e quem encosta é um cais de verdade (tablado ou pedra), não a praia.
+			var touched := 0
+			for p in Objetos3D._sampled(name, "chao", 2.0):
+				if Objetos3D.over_floor(p + at) or Margem.tipo(p + at) == Margem.AGUA_RASA:
+					touched += 1
+			check(touched == 0, "%s: nada do barco pequeno toca areia, água rasa, tablado ou ponte (%d pontos)" % [label, touched])
+			var quay := false
+			for q in far:
+				quay = quay or Objetos3D.over_quay(q + at)
+			check(quay, "%s: amarrado junto a um cais de madeira ou pedra, não na praia" % label)
+			if mode == "lado":
+				check(Objetos3D._broadside_touch(far, at, heading), "%s: o cais encosta no costado da proa à popa, de um lado só (paralelo à borda)" % label)
 		# Ângulo: o chão que o costado encosta fica de lado (perpendicular à proa), não na proa nem na popa.
 		var touch := Vector2.ZERO
 		var n := 0
@@ -63,9 +86,18 @@ func _moored(label: String, name: String, at: Vector2, must_dock: bool) -> void:
 			if Objetos3D.over_floor(q + at):
 				touch += q
 				n += 1
-		if n > 0:
-			var side := Layout.unproject(at + touch / n) - Layout.unproject(at)
+		if n > 0 and mode != "lado":   # barco pequeno de lado: conferido acima (_broadside_touch)
+			# Barco pequeno: o costado fica a poucos px do meio do casco, então mede do meio (média do costado
+			# dos dois lados) e não do pivô, que fica 6 px abaixo dele; o navio grande segue medido do pivô.
+			var middle := Vector2.ZERO
+			if name.begins_with("barco_") and mode != "ponta":
+				for q in far:
+					middle += q
+				middle /= far.size()
+			var side := Layout.unproject(at + touch / n) - Layout.unproject(at + middle)
 			var along_x := heading in ["nw", "se"]   # proa ao longo do eixo x do mapa: o cais fica em y
+			if mode == "ponta":
+				along_x = not along_x   # pela ponta: o cais fica na direção da proa
 			var ratio := absf(side.y) / maxf(absf(side.x), .001) if along_x else absf(side.x) / maxf(absf(side.y), .001)
 			check(ratio >= 2.0, "%s: casco paralelo à borda do cais (desvio %.0f°)" % [label, rad_to_deg(atan(1.0 / maxf(ratio, .001)))])
 	_sprite_over_floor(label, name, at)
@@ -132,8 +164,29 @@ func _run() -> void:
 			boats += 1
 			var art := Objetos3D.boat_art(node)
 			var label := "barco do cais em %s" % str(Layout.unproject(node.position).snapped(Vector2(.1, .1)))
+			if art[0] == "":
+				check(false, "%s: barco pequeno sem vaga em água funda junto ao cais (vaga vazia)" % label)
+				continue
 			_moored(label, art[0], node.global_position + art[1], art[0] != "navio_encalhado")
-			_water(label, node)
+			if art[0].begins_with("barco_"):
+				# Desenhado no filho BarcoArte, posto na vaga: a profundidade é a da vaga, não a do nó.
+				var arte: Node2D = node.get_node_or_null("BarcoArte")
+				check(arte != null and arte.position == art[1] + Vector2(0, Objetos3D.SORT_PEQUENO), "%s: barco pequeno desenhado na vaga (BarcoArte)" % label)
+				check(node.y_sort_enabled, "%s: o nó ordena os filhos pela vaga (y-sort)" % label)
+				if arte != null:
+					_water(label, arte)
+					_rope(label, arte)
+			else:
+				_water(label, node)
+			if art[0].begins_with("barco_"):
+				var extra: Node2D = node.get_node_or_null("BarcoExtra")
+				if Objetos3D.PEQUENOS.values().any(func(spec): return spec.has("extra") and str(spec["arte"]) == art[0].get_slice("_", 1)):
+					check(extra != null, "%s: o segundo barco pequeno está no cais" % label)
+				if extra != null:
+					_moored(label + " (barco extra)", str(extra.get_meta("arte")), node.global_position + Vector2(extra.get_meta("shift")), true)
+					check(extra.position == Vector2(extra.get_meta("shift")) + Vector2(0, Objetos3D.SORT_PEQUENO), "%s: barco extra desenhado na vaga dele" % label)
+					_water(label + " (barco extra)", extra)
+					_rope(label + " (barco extra)", extra)
 	check(boats >= 5, "os barcos do cais estão no mapa (%d)" % boats)
 	for ship in get_nodes_in_group("trade_ships"):
 		for i in 4000:

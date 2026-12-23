@@ -26,8 +26,19 @@ const MOORED := "navio_ne_enrolada_cheio"
 const BOAT_BY_TILE := {Vector2(89.6, 71.8): "navio_encalhado"}
 ## Bacias sem saída para o mar (tests/navios_mar_test.gd): no lugar do navio de mastro, barco pequeno sem mastro,
 ## amarrado paralelo ao cais como o navio (canoa de junco e barco de pesca no Cais dos Esquecidos, balsa na Ponte).
-const PEQUENOS := {Vector2(8, 5): "canoa", Vector2(15, 5.5): "pesca", Vector2(37, 13): "balsa"}
+## "alvo" é o tile perto do cais onde procurar a vaga; "poste", o poste de amarração (port_dressing.gd "bollard")
+## onde vai a corda (sem poste, a corda vai à borda do cais mais perto); "estacas" (x da borda, passo em y):
+## corda curta do canto do casco à estaca mais perto da ponte. "extra": outro barco só de arte no
+## mesmo nó (sem missão nem interação; os barcos são passáveis, sem colisão própria, como os outros).
+const PEQUENOS := {
+	Vector2(8, 5): {"arte": "canoa", "alvo": Vector2(11.2, 3.0), "proas": ["se", "nw"], "modo": "lado", "poste": Vector2(10, 2),
+		"extra": {"arte": "canoa2", "alvo": Vector2(7.6, 3.0), "proas": ["se", "nw"], "modo": "lado", "poste": Vector2(6, 2)}},
+	Vector2(15, 5.5): {"arte": "pesca", "alvo": Vector2(16.1, 4.5), "proas": ["ne", "sw", "nw", "se"], "modo": "lado"},
+	Vector2(37, 13): {"arte": "balsa", "alvo": Vector2(35.8, 13.5), "proas": ["se", "nw"], "modo": "ponta", "estacas": Vector2(34.5, 1.0)},
+}
 ## Barco pequeno: casco baixo, pouca água sobre ele e anéis menores.
+## Barco pequeno: ordena SORT_PEQUENO px abaixo do pivô, à frente das estacas e da face do cais em que encosta.
+const SORT_PEQUENO := 48.0
 const DEPTH_PEQUENO := 3.0
 const RING_PEQUENO := 30.0
 ## Atracado, o navio fica com o costado paralelo à borda do chão mais próxima (píer, cais ou praia),
@@ -53,7 +64,10 @@ static var _casco_tried := false
 ## Chave dos barcos pequenos nas bacias fechadas: desligada até o print ser aprovado.
 ## Liga com [nono_veu] arte_3d2d/barcos_pequenos=true no project.godot ou com "-- --barcos-pequenos".
 static func pequenos_on() -> bool:
-	return bool(ProjectSettings.get_setting("nono_veu/arte_3d2d/barcos_pequenos", false)) or "--barcos-pequenos" in OS.get_cmdline_user_args()
+	# Ligados por padrão (23/12, aprovados); só eles voltam com `-- --sem-barcos-pequenos` ou a chave em false.
+	if "--sem-barcos-pequenos" in OS.get_cmdline_user_args():
+		return false
+	return bool(ProjectSettings.get_setting("nono_veu/arte_3d2d/barcos_pequenos", true))
 
 
 static func on() -> bool:
@@ -154,6 +168,54 @@ static func over_floor(point: Vector2) -> bool:
 
 
 static var _over := {}
+
+
+## Barco pequeno: folga, em px, entre a pegada inteira (casco, vara, remos, cabo) e qualquer chão ou água rasa.
+const FOLGA_PEQUENO := 3.0
+
+
+## O ponto cai sobre o tampo ou a face de um cais de verdade (tablado de madeira ou cais de pedra do
+## catálogo), não sobre margem de terra, areia ou praia.
+static func over_quay(point: Vector2) -> bool:
+	if _quay.is_empty():
+		_quay = Layout.tile_catalog()   # monta o catálogo uma vez só (tile_catalog refaz tudo a cada chamada)
+	var catalog := _quay
+	floor_tiles()
+	for s in [0.0, 5.0, 10.0, 11.0, 15.0, 16.0, 20.0]:
+		var tile := Vector2i((Layout.unproject(point - Vector2(0, s)) + Vector2(.5, .5)).floor())
+		if catalog.has(tile) and float(_depth.get(tile, 0.0)) >= s:
+			return true
+	return false
+
+
+## Água funda sob toda a pegada: nada sobre chão, margem desenhada ou água rasa (areia molhada).
+static func _deep(points: PackedVector2Array, at: Vector2) -> bool:
+	for p in points:
+		if over_floor(p + at) or _shallow(p + at):
+			return false
+	return true
+
+
+static var _rasa := {}
+static var _quay := {}
+
+
+## Água rasa desenhada (Margem.AGUA_RASA) no ponto, com cache por px.
+static func _shallow(point: Vector2) -> bool:
+	var key := Vector2i(point.round())
+	if not _rasa.has(key):
+		_rasa[key] = Margem.tipo(Vector2(key)) == Margem.AGUA_RASA
+	return _rasa[key]
+
+
+## Modo de encosto de uma arte de barco pequeno ("lado" ou "ponta"); "" se não for barco pequeno.
+static func small_mode(name: String) -> String:
+	var arte := name.get_slice("_", 1)
+	for spec in PEQUENOS.values():
+		for item in [spec, spec.get("extra", {})]:
+			if str(item.get("arte", "")) == arte:
+				return str(item.get("modo", "lado"))
+	return ""
 
 
 static func _diamond(tile: Vector2) -> PackedVector2Array:
@@ -271,8 +333,8 @@ static func _blocks_senu(points: PackedVector2Array, at: Vector2) -> bool:
 
 ## Vaga do navio 2x perto de `origin` (px do mundo): {"heading", "shift"} com o casco paralelo à borda
 ## do cais e a folga certa, ou {} se não há chão perto (mar aberto: fica como está).
-static func berth(origin: Vector2, sail := "enrolada", small := "") -> Dictionary:
-	var key := str(origin.round()) + (sail if small == "" else small)
+static func berth(origin: Vector2, sail := "enrolada") -> Dictionary:
+	var key := str(origin.round()) + sail
 	_read_saved()
 	if _berths.has(key):
 		return _berths[key]
@@ -290,7 +352,7 @@ static func berth(origin: Vector2, sail := "enrolada", small := "") -> Dictionar
 			towards = (Layout.iso(land[0]) - origin).normalized()
 	var best_cost := INF
 	for heading in headings:
-		var name := "navio_%s_%s_cheio" % [heading, sail] if small == "" else "barco_%s_%s" % [small, heading]
+		var name := "navio_%s_%s_cheio" % [heading, sail]
 		var item := entry(name)
 		if item.is_empty() or item["chao"].is_empty():
 			continue
@@ -312,8 +374,6 @@ static func berth(origin: Vector2, sail := "enrolada", small := "") -> Dictionar
 					continue
 				if _on_floor(near, at) or not _on_floor(far, at):
 					continue
-				if not _side_touch(far, at, heading):
-					continue
 				var cost := (at - origin).length()
 				if cost < best_cost:
 					best_cost = cost
@@ -323,20 +383,119 @@ static func berth(origin: Vector2, sail := "enrolada", small := "") -> Dictionar
 	return result
 
 
-## O chão que o costado encosta fica de lado (perpendicular à proa), não na quina do cais.
-static func _side_touch(far: PackedVector2Array, at: Vector2, heading: String) -> bool:
+# ---------------------------------------------------------------- barcos pequenos (bacias fechadas)
+
+## Vaga de um barco pequeno junto a um cais de verdade (PEQUENOS): perto de `alvo` (tile), com uma das `proas`,
+## em água funda sob a pegada inteira (FOLGA_PEQUENO px de folga de chão, margem e água rasa), 6 a 12 px de
+## água entre o casco e o cais, e o cais (tablado ou pedra, não praia) encostando no costado ("lado") ou na
+## ponta ("ponta", a balsa de travessia que embarca pela ponta). Sem lugar assim, a vaga fica vazia.
+## Devolve {heading, at} com `at` em px do mundo.
+static func small_berth(spec: Dictionary) -> Dictionary:
+	var origin := Layout.iso(spec["alvo"])
+	var key := "pequeno:%s@%s" % [spec["arte"], str(origin.round())]
+	_read_saved()
+	if _berths.has(key):
+		var saved: Dictionary = _berths[key]
+		return {} if saved.is_empty() else {"heading": saved["heading"], "at": origin + Vector2(saved["shift"])}
+	var result := {}
+	var best_cost := INF
+	var end_on: bool = str(spec.get("modo", "lado")) == "ponta"
+	for heading in spec["proas"]:
+		var name := "barco_%s_%s" % [spec["arte"], heading]
+		var item := entry(name)
+		if item.is_empty() or item["chao"].is_empty():
+			continue
+		var whole := _sampled(name, "chao", FOLGA_PEQUENO)
+		var near := _sampled(name, "linha_dagua", GAP_MIN)
+		var contact := _contact(name, heading, end_on)
+		var axis := heading_vector(heading)
+		var push := axis if end_on else axis.orthogonal()   # para onde o barco anda até encostar
+		var slide := axis.orthogonal() if end_on else axis   # ao longo da borda
+		for way in [1.0, -1.0]:
+			for along in range(-32, 33, 8):
+				for step in range(-40, 81, 3):
+					var at: Vector2 = (origin + push * way * step + slide * along).round()
+					# Do mais barato ao mais caro: 6 px de água, cais encostando, água funda sob tudo.
+					if _on_floor(near, at) or not _quay_touch(contact, at, heading, end_on):
+						continue
+					if not _deep(whole, at):
+						continue
+					var cost := (at - origin).length()
+					if cost < best_cost:
+						best_cost = cost
+						result = {"heading": heading, "shift": at - origin}
+	_berths[key] = result
+	_save_user()
+	return {} if result.is_empty() else {"heading": result["heading"], "at": origin + result["shift"]}
+
+
+## Pontos da linha d'água a GAP_MAX px que encostam no cais: o costado (meio do casco) ou as pontas.
+static func _contact(name: String, heading: String, end_on: bool) -> PackedVector2Array:
+	var points := _sampled(name, "linha_dagua", GAP_MAX)
+	if not end_on:
+		return _broadside(points, heading)
+	var axis := heading_vector(heading)
+	var reach := 0.0
+	for p in points:
+		reach = maxf(reach, absf(p.dot(axis)))
+	var out := PackedVector2Array()
+	for p in points:
+		if absf(p.dot(axis)) > reach * .7:
+			out.append(p)
+	return out
+
+
+## O cais de verdade encosta onde deve: de lado (perpendicular à proa) ou na ponta (ao longo da proa),
+## medido do meio do casco.
+static func _quay_touch(contact: PackedVector2Array, at: Vector2, heading: String, end_on: bool) -> bool:
+	if not end_on:
+		return _broadside_touch(contact, at, heading)
 	var touch := Vector2.ZERO
 	var n := 0
-	for q in far:
-		if over_floor(q + at):
+	var middle := Vector2.ZERO
+	for q in contact:
+		middle += q
+		if over_quay(q + at):
 			touch += q
 			n += 1
 	if n == 0:
 		return false
-	var side := Layout.unproject(at + touch / n) - Layout.unproject(at)
-	if heading in ["nw", "se"]:
+	middle /= contact.size()
+	if end_on:
+		middle = Vector2.ZERO   # as duas pontas se anulam: o meio é o pivô
+	var side := Layout.unproject(at + touch / n) - Layout.unproject(at + middle)
+	var along_x := heading in ["nw", "se"]
+	if end_on:
+		along_x = not along_x
+	if along_x:
 		return absf(side.y) >= 2.0 * absf(side.x)
 	return absf(side.x) >= 2.0 * absf(side.y)
+
+
+## De lado: o cais encosta no costado da proa até a popa (nas duas metades do casco) e de um lado só,
+## o que só acontece com o casco paralelo a uma borda reta; na quina, as metades tocam lados diferentes.
+## (O ângulo pelo centro do toque, usado nos navios grandes, oscila demais num casco de 60 px.)
+static func _broadside_touch(contact: PackedVector2Array, at: Vector2, heading: String) -> bool:
+	var axis := heading_vector(heading)
+	var perp := axis.orthogonal()
+	var fore := false
+	var aft := false
+	var sides := {}
+	for q in contact:
+		if over_quay(q + at):
+			if q.dot(axis) > 0.0:
+				fore = true
+			else:
+				aft = true
+			sides[signf(q.dot(perp) - _mid(contact).dot(perp))] = true
+	return fore and aft and sides.size() == 1
+
+
+static func _mid(points: PackedVector2Array) -> Vector2:
+	var m := Vector2.ZERO
+	for p in points:
+		m += p
+	return m / maxf(points.size(), 1)
 
 
 static func _tile_key(canvas: Node2D, table: Dictionary) -> Variant:
@@ -354,10 +513,16 @@ static func boat_art(canvas: Node2D) -> Array:
 		return [BOAT_BY_TILE[key], aground(BOAT_BY_TILE[key], canvas.global_position)]
 	var small: Variant = _tile_key(canvas, PEQUENOS) if pequenos_on() else null
 	if small != null:
-		var spot := berth(canvas.global_position, "", PEQUENOS[small])
+		var spot := small_berth(PEQUENOS[small])
+		canvas.set_meta("barco_ficha", small)
+		canvas.set_meta("barco_poste", PEQUENOS[small].get("poste", null))
+		canvas.set_meta("barco_estacas", PEQUENOS[small].get("estacas", null))
 		if not spot.is_empty():
-			return ["barco_%s_%s" % [PEQUENOS[small], spot["heading"]], spot["shift"]]
-		return ["barco_%s_ne" % PEQUENOS[small], Vector2.ZERO]
+			return ["barco_%s_%s" % [PEQUENOS[small]["arte"], spot["heading"]], (spot["at"] - canvas.global_position).round()]
+		# Sem vaga que preste: não força nem volta o navio de mastro; a vaga fica vazia (arte "", nada
+		# desenhado) e os testes acusam (navios_mar_test, objetos_3d_barcos_test).
+		push_warning("barco pequeno sem vaga em água funda junto ao cais: %s" % str(PEQUENOS[small]["arte"]))
+		return ["", Vector2.ZERO]
 	var place := berth(canvas.global_position)
 	if place.is_empty():
 		return [MOORED, Vector2.ZERO]
@@ -475,10 +640,15 @@ static func seat_node(node: Node2D) -> bool:
 		art = [trade_art(str(node.state), str(node.heading)), Vector2.ZERO]
 	else:
 		art = boat_art(node)
+	if art[0] == "":
+		return true   # vaga vazia de barco pequeno: nada a assentar
 	if entry(art[0]).is_empty():
 		return false
 	node.set_meta("objetos_navio", art[0] + str(art[1]))
-	_seat(node, art[0], art[1])
+	if art[0].begins_with("barco_"):
+		_small_seat(node, art[0], art[1])
+	else:
+		_seat(node, art[0], art[1])
 	return true
 
 
@@ -487,6 +657,8 @@ static func draw_boat(canvas: CanvasItem) -> bool:
 	if not on() or not canvas is Node2D:
 		return false
 	var art := boat_art(canvas)
+	if art[0] == "":
+		return true   # vaga vazia de barco pequeno: não desenha nada (nem o barco antigo)
 	return draw_ship(canvas, art[0], art[1])
 
 
@@ -495,6 +667,13 @@ static func draw_ship(canvas: CanvasItem, name: String, shift := Vector2.ZERO) -
 	var item := entry(name)
 	if item.is_empty():
 		return false
+	# Barco pequeno: desenhado num filho na vaga (BarcoArte), para a profundidade usar a posição dele
+	# e não a do nó (a estaca do cais na frente do nó ficava por cima do barco).
+	if name.begins_with("barco_") and not canvas is Extra:
+		if canvas.get_meta("objetos_navio", "") != name + str(shift):
+			canvas.set_meta("objetos_navio", name + str(shift))
+			_small_seat.call_deferred(canvas, name, shift)
+		return true
 	canvas.draw_texture(item["texture"], shift - Vector2(item["pivot"]))
 	if canvas.get_meta("objetos_navio", "") != name + str(shift):
 		canvas.set_meta("objetos_navio", name + str(shift))
@@ -527,6 +706,49 @@ static func heading_of(move: Vector2) -> String:
 ## Arte do navio mercante pelo estado do trade_ship: vela enrolada só atracado.
 static func trade_art(state: String, heading: String, full := true) -> String:
 	return "navio_%s_%s_%s" % [heading, "enrolada" if state == "docked" else "aberta", "cheio" if full else "vazio"]
+
+
+## Assenta o barco pequeno num filho BarcoArte posto na vaga (y-sort aninhado: ordena pela vaga),
+## com água, anéis e corda dele; o segundo barco (BarcoExtra) segue igual, filho do nó.
+static func _small_seat(canvas: CanvasItem, name: String, shift: Vector2) -> void:
+	if not is_instance_valid(canvas):
+		return
+	var node := canvas as Node2D
+	node.y_sort_enabled = true
+	for old in ["ShipWater", "ObjetosAgua", "CascoOpaco", "Amarra"]:
+		var gone := node.get_node_or_null(old)
+		if gone != null:
+			gone.queue_free()
+	var item := entry(name)
+	var arte: Extra = node.get_node_or_null("BarcoArte")
+	if arte == null:
+		arte = Extra.new()
+		arte.name = "BarcoArte"
+		node.add_child(arte)
+	arte.texture = item["texture"]
+	arte.position = shift + Vector2(0, SORT_PEQUENO)
+	arte.at = -Vector2(item["pivot"]) - Vector2(0, SORT_PEQUENO)
+	arte.set_meta("arte", name)
+	arte.set_meta("shift", shift)
+	for key in ["barco_poste", "barco_estacas"]:
+		if node.has_meta(key):
+			arte.set_meta(key, node.get_meta(key))
+	arte.queue_redraw()
+	_seat_small(arte, name, shift)
+	_extra(node)
+
+
+## Barco pequeno num filho (BarcoArte/BarcoExtra) posto SORT_PEQUENO px abaixo do pivô: anéis, casco opaco
+## e corda no lugar do pivô; o shader acha o ponto da arte pelo UV (com y-sort aninhado o VERTEX do filho
+## não chega relativo a ele).
+static func _seat_small(child: Node2D, name: String, shift: Vector2) -> void:
+	_seat(child, name, Vector2(0, -SORT_PEQUENO))
+	var material := child.material as ShaderMaterial
+	var item := entry(name)
+	if material != null and not item.is_empty():
+		material.set_shader_parameter("por_uv", true)
+		material.set_shader_parameter("tamanho", Vector2(item["texture"].get_size()))
+		material.set_shader_parameter("pivo", Vector2(item["pivot"]))
 
 
 ## Linha d'água no casco (shader próprio, como harbor_pixel_moored mas para arte de qualquer tamanho),
@@ -568,6 +790,112 @@ static func _seat(canvas: CanvasItem, name: String, shift: Vector2) -> void:
 	opaque.texture = item.get("casco", null)
 	opaque.at = shift - Vector2(item["pivot"])
 	opaque.queue_redraw()
+	if name.begins_with("barco_"):
+		_amarra(canvas, shift)
+		_extra(canvas)
+
+
+## Corda do barco pequeno até o poste de amarração (ou até a borda do cais mais perto), com barriga.
+## Desenhada uma vez (Line2D parada), sem _process.
+static func _amarra(canvas: CanvasItem, shift: Vector2) -> void:
+	var node := canvas as Node2D
+	var centre := shift + Vector2(0, -6)
+	var target := Vector2.INF
+	var poste: Variant = node.get_meta("barco_poste") if node.has_meta("barco_poste") else null
+	var estacas: Variant = node.get_meta("barco_estacas") if node.has_meta("barco_estacas") else null
+	var name := str(node.get_meta("arte", ""))
+	if estacas is Vector2 and name != "":
+		# Corda curta: do canto do casco mais perto de uma estaca da borda (x fixo, y em passos) até ela.
+		var base := node.global_position + shift
+		var best := INF
+		var start := Vector2.ZERO
+		for q in _sampled(name, "linha_dagua", 0.0):
+			var tile := Layout.unproject(base + q)
+			var stake := Layout.iso(Vector2(estacas.x, roundf(tile.y / estacas.y) * estacas.y)) + Vector2(0, 4)
+			var d := (base + q).distance_to(stake)
+			if d < best:
+				best = d
+				start = q + shift + Vector2(0, -3)
+				target = stake - node.global_position
+		_rope_line(node, start, target)
+		return
+	if poste is Vector2:
+		target = Layout.iso(poste) - node.global_position + Vector2(0, -12)
+	else:
+		for r in range(6, 48, 2):
+			for k in 16:
+				var probe := centre + Vector2.from_angle(k * TAU / 16.0) * Vector2(r, r * .5)
+				if over_quay(node.global_position + probe):
+					target = probe + Vector2(0, -6)
+					break
+			if target != Vector2.INF:
+				break
+	var rope: Line2D = node.get_node_or_null("Amarra")
+	if target == Vector2.INF:
+		if rope != null:
+			rope.queue_free()
+		return
+	if rope == null:
+		rope = Line2D.new()
+		rope.name = "Amarra"
+		rope.width = 1.0
+		rope.default_color = Color("5b4630")
+		node.add_child(rope)
+	var start := centre + (target - centre).normalized() * 7.0
+	rope.points = PackedVector2Array([start.round(), ((start + target) * .5 + Vector2(0, 3)).round(), target.round()])
+
+
+static func _rope_line(node: Node2D, start: Vector2, target: Vector2) -> void:
+	var rope: Line2D = node.get_node_or_null("Amarra")
+	if rope == null:
+		rope = Line2D.new()
+		rope.name = "Amarra"
+		rope.width = 1.0
+		rope.default_color = Color("5b4630")
+		node.add_child(rope)
+	var sag := clampf(start.distance_to(target) * .15, 2.0, 4.0)
+	rope.points = PackedVector2Array([start.round(), ((start + target) * .5 + Vector2(0, sag)).round(), target.round()])
+
+
+## Segundo barco pequeno, só de arte, no mesmo nó (PEQUENOS "extra"), assentado na água do mesmo jeito.
+static func _extra(canvas: CanvasItem) -> void:
+	var node := canvas as Node2D
+	if node is Extra or not node.has_meta("barco_ficha"):
+		return
+	var spec: Dictionary = PEQUENOS[node.get_meta("barco_ficha")].get("extra", {})
+	if spec.is_empty():
+		return
+	var spot := small_berth(spec)
+	var child: Extra = node.get_node_or_null("BarcoExtra")
+	if spot.is_empty():
+		if child != null:
+			child.queue_free()
+		push_warning("barco extra sem vaga em água funda junto ao cais: %s" % str(spec["arte"]))
+		return
+	var name := "barco_%s_%s" % [spec["arte"], spot["heading"]]
+	var shift: Vector2 = (spot["at"] - node.global_position).round()
+	if child == null:
+		child = Extra.new()
+		child.name = "BarcoExtra"
+		node.add_child(child)
+	var item := entry(name)
+	child.texture = item["texture"]
+	child.position = shift + Vector2(0, SORT_PEQUENO)   # na vaga, para ordenar pela profundidade dela (y-sort aninhado)
+	child.at = -Vector2(item["pivot"]) - Vector2(0, SORT_PEQUENO)
+	child.set_meta("arte", name)
+	child.set_meta("shift", shift)
+	child.set_meta("barco_poste", spec.get("poste", null))
+	child.queue_redraw()
+	_seat_small(child, name, shift)
+
+
+class Extra extends Node2D:
+	var texture: Texture2D
+	var at := Vector2.ZERO
+
+	func _draw() -> void:
+		if texture != null:
+			draw_texture(texture, at)
 
 
 ## Casco opaco por cima do navio translúcido: quando alguém passa atrás e o cenário fica transparente
@@ -700,6 +1028,8 @@ static func reset() -> void:
 	_floor.clear()
 	_depth.clear()
 	_over.clear()
+	_rasa.clear()
+	_quay.clear()
 	_saved_read = false
 	_signature = ""
 	_samples.clear()

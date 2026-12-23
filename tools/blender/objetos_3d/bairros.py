@@ -3059,6 +3059,34 @@ def obs_esfera(v=0):
     return (0.66, 0.66)
 
 
+def obs_esfera_grande():
+    """Marco do Observatório (pedido do Kauã: GRANDE): esfera armilar de bronze de ~2 m de diâmetro sobre coluna
+    alta de pedra, na mesma base da obs_esfera escalada (0,86 m, mesma colisão). Aros grossos com marcas
+    douradas, eclíptica dourada, globo azul; vazada, para a marca de Iri seguir visível atrás. ~125 px."""
+    m = arq_mats()
+    bronze = T.bronze("bronze_armilar_v1", (0.56, 0.36, 0.13), (0.18, 0.42, 0.33))
+    box((0.86, 0.86, 0.18), (0.0, 0.0, 0.09), m["calcario"], "soco")
+    box((0.64, 0.64, 0.16), (0.0, 0.0, 0.26), m["calcario_liso"], "degrau")
+    M.cylinder(0.17, 2.0, 0.34, m["calcario_liso"], 14, name="coluna")
+    M.frustum(0.17, 0.3, 0.2, 2.34, m["pinta_azul"], 14, "capitel")
+    M.cylinder(0.32, 0.05, 2.54, m["ouro_s"], 16, name="abaco")
+    c = (0.0, 0.0, 3.62)
+    R = 1.0
+    anel(R, c, (math.radians(90), 0, math.radians(45)), bronze, "meridiano", esp=0.05, seg=40)
+    anel(R, c, (0, 0, 0), bronze, "equador", esp=0.05, seg=40)
+    anel(R * 0.95, c, (math.radians(23), 0, math.radians(-45)), m["ouro_s"], "ecliptica", esp=0.055, seg=40)
+    anel(R * 0.86, c, (math.radians(90), 0, math.radians(-45)), bronze, "coluro", esp=0.035, seg=36)
+    anel(R * 0.7, (c[0], c[1], c[2] + 0.55), (0, 0, 0), bronze, "tropico_n", esp=0.025, seg=32)
+    anel(R * 0.7, (c[0], c[1], c[2] - 0.55), (0, 0, 0), bronze, "tropico_s", esp=0.025, seg=32)
+    tube("eixo", [(c[0] - 0.25, c[1] - 0.25, c[2] - R - 0.18), (c[0] + 0.25, c[1] + 0.25, c[2] + R + 0.18)], 0.035, bronze, 6)
+    elipse((0.34, 0.34, 0.34), c, m["pinta_azul"], "globo", seg=12)
+    tube("suporte", [(0.0, 0.0, 2.59), (0.0, 0.0, c[2] - R + 0.03)], 0.07, bronze, 8)
+    for k in range(12):
+        a_ = 2 * math.pi * k / 12
+        box((0.09, 0.09, 0.09), (c[0] + math.cos(a_) * R, c[1] + math.sin(a_) * R, c[2]), m["ouro_s"], "marca")
+    return (0.86, 0.86)
+
+
 def obs_estela(v=0):
     """Estela astronômica: placa de granito com o céu pintado (faixa azul com estrelas douradas e a deusa do céu
     em arco) sobre colunas de decanos gravadas. v1 com a lista de decanos em tabela e a ponta quebrada."""
@@ -3133,7 +3161,7 @@ def obs_babuino():
     return (0.6, 0.6)
 
 
-for _name, _fn, _cv in (("obs_esfera", escala(lambda: obs_esfera(0), 1.3), MID), ("obs_esfera_b", escala(lambda: obs_esfera(1), 1.15), MID),
+for _name, _fn, _cv in (("obs_esfera", escala(lambda: obs_esfera(0), 1.3), MID), ("obs_esfera_grande", obs_esfera_grande, LARGE), ("obs_esfera_b", escala(lambda: obs_esfera(1), 1.15), MID),
         ("obs_estela", lambda: obs_estela(0), SMALL), ("obs_estela_b", lambda: obs_estela(1), SMALL),
         ("obs_mesa", lambda: obs_mesa(0), SMALL), ("obs_mesa_b", lambda: obs_mesa(1), SMALL), ("obs_babuino", obs_babuino, SMALL)):
     BUILDERS[_name] = (_fn, _cv)

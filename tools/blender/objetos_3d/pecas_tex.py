@@ -779,6 +779,26 @@ def barco_canoa():
     return (2.7, 0.62)
 
 
+def barco_canoa2():
+    """Segunda canoa do Cais dos Esquecidos: casco de tábuas pintado de azul com faixa ocre, olho de Hórus na
+    proa e carga de jarros e fardos amarrados (outra cor e outra carga, mesma base da canoa de junco)."""
+    m = mats()
+    hw, xs = _casco_pequeno(m, 2.7, 0.62, 0.3, 0.28, m["blue"])
+    for side in (-1, 1):
+        tube("faixa", [(x, side * (hw(x) * 0.96 + 0.02), 0.24) for x in xs[3:-3]], 0.025, m["gold"], 4)
+        tube("borda", [(x, side * (hw(x) + 0.01), 0.3 + 0.28 * max(0.0, abs(x) / 1.35 - 0.55) / 0.45) for x in xs[2:-2]], 0.025, m["rail"], 4)
+        box((0.12, 0.02, 0.05), (0.95, side * (hw(0.95) + 0.03), 0.28), m["white"], "olho")
+        box((0.04, 0.02, 0.04), (0.95, side * (hw(0.95) + 0.04), 0.28), m["black"], "pupila")
+    box((0.08, hw(0.0) * 2 - 0.04, 0.04), (0.0, 0, 0.27), m["beam"], "bancada")
+    for x, y in ((-0.6, -0.08), (-0.35, 0.1), (-0.6, 0.12)):
+        M.cylinder(0.08, 0.2, 0.08, m["clay"], 10, at=(x, y), name="jarro")
+        M.cylinder(0.04, 0.05, 0.28, m["clay"], 8, at=(x, y), name="gargalo")
+    box((0.36, 0.3, 0.16), (0.45, 0.0, 0.16), m["sack"], "fardo")
+    tube("corda_fardo", [(0.45, -0.16, 0.25), (0.45, 0.0, 0.33), (0.45, 0.16, 0.25)], 0.015, m["rope_dark"], 4)
+    tube("remo", [(-0.9, 0.05, 0.32), (0.9, -0.05, 0.36)], 0.02, m["wood"], 4)
+    return (2.7, 0.62)
+
+
 def barco_pesca():
     """Barco de pesca sem mastro: casco de tábuas com faixa vermelha, olho na proa, dois remos nos
     toletes, rede com boias secando na borda, cesto de peixe e um jarro."""
@@ -793,11 +813,20 @@ def barco_pesca():
         box((0.1, hw(x) * 2 - 0.04, 0.05), (x, 0, 0.36), m["beam"], "bancada")
     for side in (-1, 1):
         tube("remo", [(-0.1, side * 0.3, 0.42), (0.2, side * 0.95, 0.12)], 0.022, m["wood"], 4)
-    tube("rede", [(-1.1, -0.42, 0.45), (-0.6, -0.5, 0.3), (-0.1, -0.46, 0.44)], 0.05, m["rope"], 6)
-    for x in (-0.95, -0.6, -0.25):
-        M.cylinder(0.04, 0.05, 0.36, m["gold"], 8, at=(x, -0.52), name="boia")
-    M.frustum(0.13, 0.17, 0.2, 0.06, m["reed"], 10, "cesto", at=(0.75, 0.05))
-    M.cylinder(0.15, 0.02, 0.26, m["white"], 10, at=(0.75, 0.05), name="peixes")
+    # Rede dobrada em monte na popa (camadas de malha escura e clara, alta o bastante para aparecer acima
+    # da borda), boias douradas por cima e uma ponta de rede pendurada na borda.
+    for k, (w, h) in enumerate(((0.62, 0.1), (0.54, 0.09), (0.44, 0.08), (0.32, 0.07))):
+        box((w, w * 0.9, h), (-0.95 + 0.02 * k, 0.02 * (k % 2), 0.4 + sum(hh for _, hh in ((0.62, 0.1), (0.54, 0.09), (0.44, 0.08))[:k])),
+            m["rope"] if k % 2 == 0 else m["rope_dark"], "rede_dobrada", (0, 0, 0.18 * (k % 2) - 0.09))
+    for x, y in ((-1.1, -0.12), (-0.9, 0.16), (-0.82, -0.18)):
+        M.cylinder(0.05, 0.06, 0.74, m["gold"], 8, at=(x, y), name="boia")
+    tube("rede_borda", [(-0.7, -0.3, 0.6), (-0.55, -0.5, 0.48), (-0.45, -0.52, 0.3)], 0.045, m["rope"], 6)
+    # Cesto de junco alto e largo com os peixes prateados saindo por cima (cabeças e caudas).
+    M.frustum(0.18, 0.24, 0.34, 0.12, m["reed"], 12, "cesto", at=(0.72, 0.0))
+    tube("aro_cesto", [(0.72 + 0.24 * math.cos(a), 0.24 * math.sin(a), 0.46) for a in [i * math.pi / 6 for i in range(13)]], 0.025, m["strap"], 4)
+    for k, (dx, dy, ang) in enumerate(((-0.08, -0.06, 0.4), (0.07, 0.05, -0.6), (0.0, 0.1, 1.4), (0.1, -0.09, 2.3))):
+        a0 = (0.72 + dx, dy, 0.44)
+        tube("peixe", [a0, (a0[0] + 0.2 * math.cos(ang), a0[1] + 0.2 * math.sin(ang), 0.56 + 0.03 * k)], lambda t: 0.05 - 0.035 * t, m["white"], 6)
     M.cylinder(0.09, 0.22, 0.06, m["clay"], 10, at=(-0.9, 0.18), name="jarro")
     return (3.2, 0.95)
 
@@ -822,14 +851,15 @@ def barco_balsa():
             box((0.07, 0.07, 0.42), (x, y, 0.55), m["beam"], "pilarete")
             pts.append((x, y, 0.74))
         tube("guarda", pts, 0.018, m["rope"], 4)
-    tube("vara", [(-1.4, 0.2, 0.37), (1.6, -0.1, 0.39)], 0.025, m["wood"], 5)
-    tube("argola", [(1.48, -0.1, 0.6), (1.48, 0.1, 0.6)], 0.03, m["iron"], 5)
-    tube("cabo_guia", [(1.48, 0, 0.6), (2.2, 0, 0.62)], 0.015, m["rope_dark"], 3)
+    # Vara recolhida no convés, dentro do tablado (nada passa da borda), e o cabo-guia enrolado na proa.
+    tube("vara", [(-1.25, 0.12, 0.4), (1.25, -0.05, 0.41)], 0.035, m["rail"], 5)
+    tube("argola", [(1.3, -0.1, 0.6), (1.3, 0.1, 0.6)], 0.03, m["iron"], 5)
+    tube("cabo_guia", [(1.15 + 0.12 * math.cos(a), 0.3 + 0.12 * math.sin(a), 0.37 + 0.004 * i) for i, a in enumerate([j * math.pi / 5 for j in range(21)])], 0.015, m["rope_dark"], 3)
     box((0.5, 0.4, 0.3), (-0.8, 0.25, 0.5), m["crate"], "caixa_travessia")
     return (L, W)
 
 
-for _nome, _fn in (("canoa", barco_canoa), ("pesca", barco_pesca), ("balsa", barco_balsa)):
+for _nome, _fn in (("canoa", barco_canoa), ("canoa2", barco_canoa2), ("pesca", barco_pesca), ("balsa", barco_balsa)):
     for _dir in ("ne", "nw", "se", "sw"):
         _key = f"barco_{_nome}_{_dir}"
         BUILDERS[_key] = girar(_fn, HEADINGS[_dir], _key)
