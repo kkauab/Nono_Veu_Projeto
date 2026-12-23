@@ -1,0 +1,25 @@
+{
+  "name": "forn_lenha_c",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    110,
+    163,
+    54,
+    60
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 60,
+  "metodo": "textura_v3"
+}

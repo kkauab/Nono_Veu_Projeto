@@ -1,0 +1,25 @@
+{
+  "name": "geral_obelisco_c",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    83,
+    93,
+    27,
+    69
+  ],
+  "base_m": [
+    0.62,
+    0.62
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 69,
+  "metodo": "textura_v3"
+}

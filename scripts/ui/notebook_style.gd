@@ -18,6 +18,7 @@ const RIBBONS := {
 	"pause": Color("3f6660"),      # verde-azulado da capa do Senu
 	"journal": Color("8a6a3e"),    # ocre
 	"map": Color("5f6a44"),        # oliva
+	"notes": Color("4a4f6a"),      # anil das anotações do Senu
 	"tree": Color("46496e"),       # índigo
 	"inventory": Color("7d4a2c"),  # ferrugem
 	"settings": Color("5b5248"),   # terra

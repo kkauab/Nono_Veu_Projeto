@@ -33,7 +33,7 @@ static func build(layout) -> ImageTexture:
 	_depths.resize(size.x * size.y)
 	_depths.fill(MAX_DEPTH)
 	var queue: Array[Vector2i] = []
-	var ground: Array = layout.tiles.keys() + layout.land.keys()
+	var ground: Array = layout.tiles.keys() + layout.land.keys() + layout.far_land.keys()   # far_land: terra ao norte (docs/CONTINENTE_NORTE.md)
 	for tile: Vector2i in ground:
 		var local := tile - origin
 		if local.x < 0 or local.y < 0 or local.x >= size.x or local.y >= size.y:

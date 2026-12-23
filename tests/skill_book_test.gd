@@ -44,7 +44,7 @@ func _run() -> void:
 	hud.add_child(page)
 	page.configure(hud, game)
 	await process_frame
-	_check(page.nodes.size() == 13, "All 13 real skill nodes are available for selection")
+	_check(page.nodes.size() == Catalog.ORDER.size(), "All real skill nodes are available for selection")
 	page.nodes["intelecto"].pressed.emit()
 	_check(page.selected_id == "intelecto" and hud._selected_skill == "intelecto", "A node click selects it and remembers the selection")
 	_check(game.store.data["skills"].is_empty() and game.buy_calls == 0, "Selecting a node never learns it")
@@ -102,7 +102,8 @@ func _run() -> void:
 	page.advance_hold(3)
 	_check(not page.holding and game.buy_calls == 1, "Leaving the screen cancels without learning off screen")
 	page.free()
-	for id in Catalog.ORDER:
+	# Fase 5: medalhões só nas sefirot; caminhos são losangos e folhas, contas.
+	for id in Catalog.ORDER.filter(func(n): return Catalog.NODES[n]["kind"] == "sefira"):
 		for state in ["aprendida", "disponivel", "bloqueada"]:
 			var medal := Screen.medal_texture(str(Catalog.NODES[id]["branch_id"]), state)
 			_check(medal != null and medal.get_width() == 40 and medal.get_height() == 40, "%s has a 40 px %s medallion" % [id, state])

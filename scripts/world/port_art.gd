@@ -48,6 +48,14 @@ static func prop_extent(kind: String) -> Vector2:
 	return Vector2(float(size[0]), float(size[1]))
 
 static func draw_prop(canvas: CanvasItem, kind: String, _variant: int = 0) -> bool:
+	# Bairros 3D (bairros_3d.gd): a peça desta posição tem desenho próprio.
+	var bairro := Bairros3D.art_for(canvas)
+	if not bairro.is_empty():
+		Bairros3D.draw(canvas, bairro)
+		return true
+	# Objetos 3D com textura (objetos_3d.gd): o navio de cenário 2x, com água própria.
+	if kind == "boat" and Objetos3D.draw_boat(canvas):
+		return true
 	var big := _big_entry(kind)
 	if not big.is_empty():
 		canvas.draw_texture(big["texture"], -Vector2(big["pivot"]))
@@ -68,6 +76,10 @@ static func draw_prop(canvas: CanvasItem, kind: String, _variant: int = 0) -> bo
 ## A run of columns of a prop frame, at the same pivot as draw_prop. `from` and
 ## `to` count from the center of the cell.
 static func draw_prop_columns(canvas: CanvasItem, kind: String, from: int, to: int) -> bool:
+	var bairro := Bairros3D.art_for(canvas)
+	if not bairro.is_empty():
+		Bairros3D.draw_columns(canvas, bairro, from, to)
+		return true
 	var big := _big_entry(kind)
 	if not big.is_empty():
 		var pivot: Vector2i = big["pivot"]
@@ -237,6 +249,8 @@ static func draw_water(canvas: CanvasItem, rect: Rect2, _clock: float) -> bool:
 # frente da base. Só vale com a chave Arte3D2D "monumentos" e o manifesto
 # instalado; sem ele, tudo segue o atlas v7.
 const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
+const Objetos3D = preload("res://scripts/world/objetos_3d.gd")
+const Bairros3D = preload("res://scripts/world/bairros_3d.gd")
 ## Testes podem apontar para outro manifesto (e chamar reset_monuments).
 static var big_manifest := "res://assets/world/monumentos_3d2d_v1/manifest.json"
 static var _big: Dictionary = {}
@@ -259,6 +273,9 @@ static func _big_entry(kind: String) -> Dictionary:
 						"canvas": Vector2i(item["canvas"][0], item["canvas"][1]),
 						"content_size": Vector2(item["content_size"][0], item["content_size"][1]),
 						"foundations": item.get("foundations", [])}
+	if kind == "boat":
+		var ship := Objetos3D.boat_entry()
+		if not ship.is_empty(): return ship
 	# Colunas e estátuas pequenas ("pillar", "statue") continuam do atlas v7: o
 	# obelisco grande é um tipo próprio, posto à mão onde a praça pede um marco.
 	if kind in ["pillar", "statue"]: return {}

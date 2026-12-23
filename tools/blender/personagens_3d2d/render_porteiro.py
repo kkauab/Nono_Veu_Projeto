@@ -33,7 +33,7 @@ SCRATCH = ROOT / "tmp/porteiro_3d2d_render.png"
 R.TILE = (256, 256)
 R.PIVOT = (128, 160)
 NUMERIC = ("narrow", "yaw", "drop", "fwd", "side", "hip_twist", "pitch", "twist", "roll", "stretch", "head_level",
-           "glow")
+           "glow", "mostra")
 STONE = (0.47, 0.45, 0.39)
 
 
@@ -81,6 +81,9 @@ def pose_clip(scene, rig, clip, u, cape=None):
     R.apply_pose(rig, pose_src(scene, rig, a, b, e))
     P.update()
     P.apply_offsets(rig, off)
+    if off.get("mostra"):
+        import golpes_presets
+        golpes_presets.mostrar_arma(rig, off["mostra"])
     F.pose(rig, off.get("glow", 0.5), off["grip"] if off["has_grip"] else None, off.get("narrow", 0.0))
     F.pose_cape(rig, cape)
 
@@ -130,6 +133,9 @@ def render_cel(scene, rig, clip, u, direction, cape=None):
 
 def setup():
     scene, rig = R.reset_scene("porteiro")
+    if "--golpes" in sys.argv:      # dois golpes dos presets CC0 (no jogo desde 21/12/2026)
+        import golpes_porteiro
+        golpes_porteiro.ligar(C, rig)
     return scene, rig
 
 
@@ -193,7 +199,8 @@ def build_all(scene, rig):
     }
     started = time.time()
     states, _ = cape_states()
-    for name in C.ORDER:
+    only = sys.argv[sys.argv.index("--so") + 1].split(",") if "--so" in sys.argv else C.ORDER
+    for name in only:      # --so a,b: renderiza só esses clipes (a capa ainda é simulada com todos)
         clip = C.CLIPS[name]
         frames = [f for f in clip["frames"] if f[1] > 0]
         info = {"loop": clip["loop"], "ticks": [f[1] for f in frames], "eventos": {}, "direcoes": {}}

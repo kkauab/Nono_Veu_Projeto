@@ -423,6 +423,15 @@ func _draw_3d2d() -> bool:
 		return Art3D2D.draw(self, name, "walk", Art3D2D.walk_time(name, walk_distance()), Art3D2D.direction_of(move_dir))
 	var clip := ""
 	var act: String = stops[_stop]["act"] if _acting and not stops.is_empty() else ""
+	var life := _life_clip(name, act)
+	if not life.is_empty():
+		if str(life[0]).begins_with("sit"):
+			# Sentado: a direção 1 espelhada, a vista em que as pernas se leem melhor.
+			draw_set_transform(Vector2.ZERO, 0, Vector2(1.0 if facing >= 0.0 else -1.0, 1))
+			var seated := Art3D2D.draw(self, name, life[0], life[1], 1)
+			draw_set_transform(Vector2.ZERO)
+			return seated
+		return Art3D2D.draw(self, name, life[0], life[1], side)
 	if act == "fish":
 		clip = "fish"
 	elif act == "play":
@@ -448,6 +457,29 @@ func _draw_3d2d() -> bool:
 			_fishing_line_3d2d()
 		return drawn
 	return Art3D2D.draw(self, name, clip, time + float(look) * .37, side)
+
+
+## Descanso, aceno e bancada dos presets CC0 (`<nome>_vida`): [clipe, tempo], ou [] para a pose de sempre.
+## Só desenho: segue o relógio da parada, sem mudar rota, tempo nem colisão.
+const SIT_FROM := 5.0      ## paradas mais curtas que isso são de pé
+const WORK_CYCLE := 8.0    ## vendedor: trabalha na bancada e depois olha o movimento
+const WORK_TIME := 5.0
+
+func _life_clip(name: String, act: String) -> Array:
+	if carrying:
+		return []
+	if kind == "vendor":
+		var beat := fposmod(time + float(look) * .37, WORK_CYCLE)
+		return ["work", beat] if _gesture <= 0.0 and beat < WORK_TIME and Art3D2D.has_clip(name, "work") else []
+	if act == "chat" and Art3D2D.has_clip(name, "wave") and _clock < Art3D2D.clip_length(name, "wave"):
+		return ["wave", _clock]
+	if act == "idle" and float(stops[_stop]["time"]) >= SIT_FROM and Art3D2D.has_clip(name, "sit"):
+		var down := Art3D2D.clip_length(name, "sit_down")
+		var up_at := float(stops[_stop]["time"]) - Art3D2D.clip_length(name, "sit_up")
+		if _clock < down:
+			return ["sit_down", _clock]
+		return ["sit", _clock - down] if _clock < up_at else ["sit_up", _clock - up_at]
+	return []
 
 
 ## Linha e boia a partir da ponta da vara do atlas 3D+2D (direções 1/3, espelhadas).

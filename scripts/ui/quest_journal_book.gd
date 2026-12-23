@@ -2,6 +2,9 @@ extends Control
 ## The notebook is a view over the saved quests. Selecting a page never mutates
 ## progress, awards rewards, or invents completed objectives.
 const Quests = preload("res://scripts/world/port_quests.gd")
+const Ink = preload("res://scripts/ui/notebook_ink.gd")
+const PaperScroll = preload("res://scripts/ui/notebook_scroll.gd")
+const Inventory = preload("res://scripts/ui/inventory_book_page.gd")
 const PAPER := Color("d9c6a0")
 const INK := Color("30291e")
 const FADED := Color("77664a")
@@ -50,7 +53,8 @@ func configure(owner_hud: Control) -> void:
 	if not entries.any(func(entry): return entry["id"] == selected_id):
 		selected_id = "" if entries.is_empty() else str(entries[0]["id"])
 	hud.set("_selected_quest", selected_id)
-	_build()
+	if embedded: _build_v2()
+	else: _build()
 	_focus_selected.call_deferred()
 	queue_redraw()
 
@@ -207,6 +211,12 @@ func select_quest(id: String) -> void:
 	if not rows.has(id): return
 	selected_id = id
 	hud.set("_selected_quest", id)
+	if embedded:
+		_selected_button = rows[id]
+		_keep_selected_visible()
+		if detail_scroll != null: detail_scroll.refresh(true)
+		queue_redraw()
+		return
 	for key in rows:
 		var row: Button = rows[key]
 		var style := StyleBoxFlat.new()
@@ -352,10 +362,10 @@ func _theme_scroll(scroll: ScrollContainer) -> void:
 	for key in ["grabber", "grabber_highlight", "grabber_pressed"]: bar.add_theme_stylebox_override(key, grabber)
 
 func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * _ui_scale)
 	if embedded:
-		_draw_page_marks()
+		_draw_v2()
 		return
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * _ui_scale)
 	draw_rect(Rect2(Vector2.ZERO, Vector2(960, 540)), Color(.025, .05, .06, .98))
 	for origin in [Vector2(18, 17), Vector2(942, 17), Vector2(942, 522), Vector2(18, 522)]:
 		var direction := Vector2(1 if origin.x < 480 else -1, 1 if origin.y < 270 else -1)
@@ -418,3 +428,207 @@ func _book_style(fill: Color, border: Color, radius: int) -> StyleBoxFlat:
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(radius)
 	return style
+
+# ---------------------------------------------------------------- caderno v2 (16/12/2026)
+# Dentro do caderno de pausa a página é desenhada no design de 1920 × 1080 (notebook_ink.gd): lista à
+# esquerda por grupo (principal, secundárias, concluídas) e o registro da missão aberta à direita.
+# As linhas continuam sendo botões (clique, foco, teclado); o texto é desenhado por cima delas.
+
+const LIST_TOP := 204.0
+const LIST_BOTTOM := 860.0
+const ROW_HEIGHT := 76.0
+const PAGE_TOP := 84.0
+const LEFT_X := 316.0
+const RIGHT_X := 1016.0
+const COLUMN := 572.0
+const OCHRE := Color("8a6a3e")
+const OLIVE := Color("5f6a44")
+
+func _groups() -> Array:
+	var main := entries.filter(func(e): return e["category"] == "main")
+	var side := entries.filter(func(e): return e["category"] == "side" and not e["done"])
+	var done := entries.filter(func(e): return e["category"] == "side" and e["done"])
+	var result := [["Principal", main, "MainQuestsHeading"], ["Secundárias · %d" % side.size(), side, "SideQuestsHeading"]]
+	if not done.is_empty(): result.append(["Concluídas · %d" % done.size(), done, "DoneQuestsHeading"])
+	return result
+
+func _build_v2() -> void:
+	list_scroll = ScrollContainer.new()
+	list_scroll.name = "QuestListScroll"
+	list_scroll.position = Vector2(LEFT_X, LIST_TOP) * .5 * _ui_scale
+	list_scroll.size = Vector2(COLUMN, LIST_BOTTOM - LIST_TOP) * .5 * _ui_scale
+	list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	list_scroll.follow_focus = false
+	list_scroll.get_v_scroll_bar().value_changed.connect(func(_v): queue_redraw())
+	add_child(list_scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", roundi(2 * _ui_scale))
+	list_scroll.add_child(list)
+	list.sort_children.connect(queue_redraw)
+	var ordered: Array[Dictionary] = []
+	for group in _groups():
+		var heading := Control.new()
+		heading.name = group[2]
+		heading.custom_minimum_size = Vector2(0, 48) * .5 * _ui_scale
+		heading.set_meta("journal_heading", group[0])
+		heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		list.add_child(heading)
+		if group[1].is_empty():
+			var empty := Control.new()
+			empty.name = "NoSideQuests"
+			empty.custom_minimum_size = Vector2(0, 84) * .5 * _ui_scale
+			empty.set_meta("journal_note", "Converse com os moradores para registrar seus pedidos.")
+			empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			list.add_child(empty)
+		for entry in group[1]:
+			ordered.append(entry)
+			var id: String = entry["id"]
+			var row := Button.new()
+			row.name = "Quest_" + id
+			row.custom_minimum_size = Vector2(0, ROW_HEIGHT) * .5 * _ui_scale
+			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			row.tooltip_text = str(entry["name"])
+			for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+				row.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+			row.pressed.connect(func(): select_quest(id))
+			row.focus_entered.connect(func(): select_quest(id))
+			row.mouse_entered.connect(queue_redraw)
+			row.mouse_exited.connect(queue_redraw)
+			list.add_child(row)
+			rows[id] = row
+	# Raiz vazia, como na versão avulsa: a página não intercepta cliques das fitas.
+	_details = Control.new()
+	_details.name = "SelectedQuest"
+	_details.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_details)
+	detail_scroll = PaperScroll.new()
+	detail_scroll.setup("QuestDetailsScroll", Rect2(RIGHT_X, PAGE_TOP, COLUMN, LIST_BOTTOM - PAGE_TOP), _ui_scale, _paint_details)
+	add_child(detail_scroll)
+	# A ordem do teclado segue a ordem desenhada.
+	entries = ordered
+	for index in range(entries.size()):
+		var row: Button = rows[entries[index]["id"]]
+		row.focus_neighbor_top = row.get_path_to(rows[entries[wrapi(index - 1, 0, entries.size())]["id"]])
+		row.focus_neighbor_bottom = row.get_path_to(rows[entries[wrapi(index + 1, 0, entries.size())]["id"]])
+	select_quest(selected_id)
+
+## Retângulo de um controle da lista em D (posição atual, já com a rolagem).
+func _design_rect(control: Control) -> Rect2:
+	var rect := control.get_global_rect()
+	var origin := get_global_rect().position
+	return Rect2((rect.position - origin) / (.5 * _ui_scale), rect.size / (.5 * _ui_scale))
+
+static func _progress(entry: Dictionary) -> Vector2i:
+	var steps: Array = entry.get("steps", [])
+	var done := 0
+	for step in steps:
+		if step[1]: done += 1
+	return Vector2i(done, steps.size())
+
+func _draw_v2() -> void:
+	Ink.begin(self, _ui_scale)
+	var right := LEFT_X + COLUMN
+	Ink.page_title(self, _ui_scale, "MISSÕES", "Memórias da travessia", Vector2(LEFT_X, 80), right)
+	if list_scroll == null: return
+	var view := Rect2(LEFT_X, LIST_TOP, COLUMN, LIST_BOTTOM - LIST_TOP)
+	for child in list_scroll.get_child(0).get_children():
+		var rect := _design_rect(child)
+		if rect.position.y < view.position.y - 1 or rect.end.y > view.end.y + 1: continue
+		if child.has_meta("journal_heading"):
+			Ink.heading(self, _ui_scale, str(child.get_meta("journal_heading")), Vector2(LEFT_X, rect.position.y + 8), right, Ink.INK)
+		elif child.has_meta("journal_note"):
+			Ink.paragraph(self, _ui_scale, str(child.get_meta("journal_note")), Vector2(LEFT_X, rect.position.y + 2), COLUMN)
+		elif child is Button:
+			_draw_row(child, rect)
+	Ink.scroll_mark(self, view, list_scroll)
+	if detail_scroll != null: Ink.scroll_mark(self, detail_scroll.get_meta("design_rect"), detail_scroll)
+
+func _draw_row(row: Button, rect: Rect2) -> void:
+	var id := str(row.name).trim_prefix("Quest_")
+	var entry: Dictionary = {}
+	for record in entries:
+		if record["id"] == id: entry = record
+	if entry.is_empty(): return
+	var chosen := id == selected_id
+	var done := bool(entry["done"])
+	if chosen: Ink.frame(self, rect, OCHRE, Color(.54, .42, .24, .20))
+	elif row.is_hovered() or row.has_focus(): Ink.frame(self, rect, Ink.RULE, Color(.47, .33, .16, .08))
+	var mark := Vector2(rect.position.x + 22, rect.get_center().y)
+	if chosen: Ink.diamond(self, mark, 9, OCHRE)
+	elif done: Ink.diamond(self, mark, 9, OLIVE)
+	else:
+		Ink.diamond(self, mark, 9, Ink.FRAME)
+		Ink.diamond(self, mark, 6, Color("dccaa3"))
+	var progress := _progress(entry)
+	var count := "%d / %d" % [progress.x, progress.y]
+	var count_w := Ink.width(self, _ui_scale, count, Ink.BODY)
+	var color := Ink.NOTE if done else Ink.INK
+	var room := rect.size.x - 46 - count_w - 28
+	var title := Ink.fitting(self, _ui_scale, [entry["name"]], room)
+	var w := Ink.text(self, _ui_scale, title, Vector2(rect.position.x + 46, rect.position.y + 4), Ink.BODY, color)
+	if done: draw_rect(Rect2(rect.position.x + 46, rect.position.y + 21, w, 3), Ink.NOTE)
+	Ink.text(self, _ui_scale, Ink.fitting(self, _ui_scale, ["Concluída" if done else entry["giver"]], room), Vector2(rect.position.x + 46, rect.position.y + 38), Ink.BODY, Ink.NOTE)
+	Ink.text(self, _ui_scale, count, Vector2(rect.end.x - 14 - count_w, rect.position.y + 22), Ink.BODY, color)
+
+## A missão escolhida, na coluna que rola (origem em RIGHT_X, PAGE_TOP).
+func _paint_details(page: Control) -> float:
+	var entry: Dictionary = {}
+	for record in entries:
+		if record["id"] == selected_id: entry = record
+	if entry.is_empty(): return 0.0
+	var main: bool = entry["category"] == "main"
+	var kind := "Principal" if main else "Secundária"
+	Ink.heading(page, _ui_scale, Ink.fitting(page, _ui_scale, [("%s · %s" % [kind, entry["giver"]]).to_upper(), kind.to_upper()], COLUMN), Vector2.ZERO, COLUMN)
+	var y := 38.0
+	for line in Ink.wrap_lines(page, _ui_scale, str(entry["name"]), COLUMN, Ink.TITLE, true):
+		Ink.text(page, _ui_scale, line, Vector2(0, y), Ink.TITLE, Ink.INK, true)
+		y += 50.0
+	if str(entry["flavor"]) != "":
+		y += 4.0
+		y += Ink.paragraph(page, _ui_scale, str(entry["flavor"]), Vector2(0, y), COLUMN, Ink.BODY, Ink.NOTE, 36)
+	y += 10.0
+	var objective := Ink.wrap_lines(page, _ui_scale, str(entry["objective"]), COLUMN - 32, Ink.BODY)
+	var box := Rect2(0, y, COLUMN, 54 + objective.size() * 36)
+	Ink.frame(page, box, OCHRE, Color(.54, .42, .24, .10))
+	Ink.text(page, _ui_scale, "PRÓXIMO PASSO", box.position + Vector2(16, 8), Ink.BODY, OCHRE, true)
+	Ink.paragraph(page, _ui_scale, str(entry["objective"]), box.position + Vector2(16, 44), COLUMN - 32, Ink.BODY, Ink.INK, 36)
+	y = box.end.y + 10.0
+	var progress := _progress(entry)
+	# As três lembranças da travessia principal ficam na ponta do cabeçalho; os nomes, nos passos.
+	var heading_right := COLUMN
+	if main and hud != null and hud.game != null:
+		var flags: Dictionary = hud.game.store.data.get("flags", {})
+		var seals := [["selo_voz", "seal_bells"], ["selo_mare", "seal_water"], ["selo_ceu", "seal_stars"]]
+		heading_right -= 3 * 40.0 + 8.0
+		for index in range(3):
+			var got := bool(flags.get(seals[index][1], false))
+			Ink.icon(page, _ui_scale, Inventory.icon_texture(seals[index][0]), Vector2(COLUMN - 100 + index * 40, y + 16), 32, Color.WHITE if got else Color(.45, .4, .35, .35))
+	Ink.heading(page, _ui_scale, "Passos · %d de %d" % [progress.x, progress.y], Vector2(0, y), heading_right, Ink.INK)
+	y += 44.0
+	var current_marked := false
+	for step in entry["steps"]:
+		var check := Rect2(0, y + 4, 24, 24)
+		var label := str(step[0])
+		var color := Ink.INK
+		if step[1]:
+			color = Ink.NOTE
+			page.draw_rect(check, OLIVE)
+			page.draw_line(check.position + Vector2(5, 12), check.position + Vector2(10, 18), Ink.SEAL_LIGHT, 3)
+			page.draw_line(check.position + Vector2(10, 18), check.position + Vector2(19, 6), Ink.SEAL_LIGHT, 3)
+		elif not current_marked:
+			current_marked = true
+			Ink.frame(page, check, OCHRE, Color(.54, .42, .24, .25), 3)
+			Ink.diamond(page, check.get_center(), 6, Ink.SEAL)
+			var now := Ink.width(page, _ui_scale, "agora", Ink.BODY)
+			if Ink.width(page, _ui_scale, label, Ink.BODY) + now + 20 <= COLUMN - 36: Ink.text(page, _ui_scale, "agora", Vector2(COLUMN - now, y), Ink.BODY, Ink.SEAL)
+		else:
+			Ink.frame(page, check, Ink.LEAD, Color(0, 0, 0, 0))
+		y += Ink.paragraph(page, _ui_scale, label, Vector2(36, y), COLUMN - 36, Ink.BODY, color, 36) + 6.0
+	y += 6.0
+	var reward_label := "Caminho" if main else ("Recompensa recebida" if entry["done"] else "Recompensa")
+	y += Ink.ledger(page, _ui_scale, reward_label, str(entry["reward"]), Vector2(0, y), COLUMN)
+	set_meta("journal_bottom", PAGE_TOP + y)
+	return y

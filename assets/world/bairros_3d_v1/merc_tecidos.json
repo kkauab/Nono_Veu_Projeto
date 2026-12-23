@@ -1,0 +1,25 @@
+{
+  "name": "merc_tecidos",
+  "canvas": [
+    320,
+    300
+  ],
+  "pivot": [
+    110,
+    250
+  ],
+  "used": [
+    93,
+    158,
+    118,
+    97
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 97,
+  "metodo": "textura_v3"
+}

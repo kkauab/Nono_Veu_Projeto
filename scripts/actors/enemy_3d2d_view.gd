@@ -43,21 +43,29 @@ static func direction_of(facing: Vector2) -> int:
 
 
 ## Clipe e tempo para o estado de enemy.gd (State: WAIT, CHASE, WINDUP, STRIKE, RECOVER, STAGGER, DEAD).
-static func clip_for(s, state: int, distance_walked: float, moving: bool, progress: float, hurt_amount: float, time: float) -> Array:
-	var contact: float = s.event_time("attack", "contato")
-	var strike_end: float = s.event_time("attack", "recuperacao")
+static func clip_for(s, state: int, distance_walked: float, moving: bool, progress: float, hurt_amount: float, time: float, variant: int = 0) -> Array:
+	# Segundo golpe, segunda reação de dano e repouso que olha em volta: mesmos tempos, só arte.
+	var attack: String = "attack_b" if variant & 1 and s.has_clip("attack_b") else "attack"
+	var contact: float = s.event_time(attack, "contato")
+	var strike_end: float = s.event_time(attack, "recuperacao")
 	if strike_end <= contact:
 		strike_end = contact + .22
 	match state:
-		2: return ["attack", progress * contact]
-		3: return ["attack", contact + progress * (strike_end - contact)]
-		4: return ["attack", strike_end + progress * (s.duration("attack") - strike_end - .001)]
+		2: return [attack, progress * contact]
+		3: return [attack, contact + progress * (strike_end - contact)]
+		4: return [attack, strike_end + progress * (s.duration(attack) - strike_end - .001)]
 		5: return ["stagger", progress * (s.duration("stagger") - .001)]
 		6: return ["death", progress * (s.duration("death") - .001)]
 	if hurt_amount > 0.0:
-		return ["hurt", (1.0 - clampf(hurt_amount, 0.0, 1.0)) * (s.duration("hurt") - .001)]
+		var hurt: String = "hurt_b" if variant & 2 and s.has_clip("hurt_b") else "hurt"
+		return [hurt, (1.0 - clampf(hurt_amount, 0.0, 1.0)) * (s.duration(hurt) - .001)]
 	if moving:
 		return ["walk", fposmod(distance_walked, WALK_STRIDE) / WALK_STRIDE * s.duration("walk")]
+	# Três respiros e um olhar em volta (defasado por inimigo, porque `time` já vem com a fase de cada um).
+	if s.has_clip("idle_b"):
+		var calm: float = s.duration("idle") * 3.0
+		var phase: float = fposmod(time, calm + s.duration("idle_b"))
+		return ["idle", phase] if phase < calm else ["idle_b", phase - calm]
 	return ["idle", time]
 
 
@@ -69,11 +77,11 @@ static func frame_key(kind: String, state: int, distance_walked: float, moving: 
 	return hash([pick[0], s.frame_index(pick[0], pick[1]), direction_of(facing)])
 
 
-static func draw_actor(canvas: CanvasItem, kind: String, state: int, distance_walked: float, moving: bool, facing: Vector2, tint: Color, size: float, progress: float = 0.0, time: float = 0.0, hurt_amount: float = 0.0) -> bool:
+static func draw_actor(canvas: CanvasItem, kind: String, state: int, distance_walked: float, moving: bool, facing: Vector2, tint: Color, size: float, progress: float = 0.0, time: float = 0.0, hurt_amount: float = 0.0, variant: int = 0) -> bool:
 	var s = sheet(kind)
 	if s == null:
 		return false
-	var pick := clip_for(s, state, distance_walked, moving, progress, hurt_amount, time)
+	var pick := clip_for(s, state, distance_walked, moving, progress, hurt_amount, time, variant)
 	var cel: Array = s.cel(pick[0], direction_of(facing), s.frame_index(pick[0], pick[1]))
 	var region: Rect2 = cel[0]
 	var offset: Vector2 = cel[1] - Vector2(0, _lift[kind])

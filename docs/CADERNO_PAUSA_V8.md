@@ -1,6 +1,6 @@
 # Caderno de pausa — v8
 
-O menu de pausa da versão principal agora é o caderno inteiro. Esc abre na página de Senu; as abas laterais acessam personagem, missões, mapa, Emanações, inventário, configurações e saída. Esc fecha o caderno; na página Controles, retorna primeiro às configurações. Preferências abertas pela capa retornam à capa. N abre Missões diretamente e as abas continuam acessíveis por mouse; N fecha essa página. Missões separa a jornada principal dos pedidos secundários dos moradores.
+O menu de pausa da versão principal agora é o caderno inteiro. Esc abre na página de Senu; as abas laterais acessam personagem, missões, mapa, inventário, configurações e saída (desde 16/12 a Árvore das Emanações tem tela própria, `scripts/ui/emanations_screen.gd`; T ou o totem a abrem). Esc fecha o caderno; na página Controles, retorna primeiro às configurações. Preferências abertas pela capa retornam à capa. N abre Missões diretamente e as abas continuam acessíveis por mouse; N fecha essa página. Missões separa a jornada principal dos pedidos secundários dos moradores.
 
 ## Senu
 
@@ -15,6 +15,8 @@ Slots selecionáveis e filtros para Todos, Armas, Itens, Fragmentos e Chaves. A 
 Imagens de armas vêm dos cels de equipamento do próprio Senu (`senu_shared_v6.png`); objetos reutilizam os sprites do cenário. Não foram criados novos desenhos de equipamentos. A página não adiciona armas ou funções de descarte inexistentes no jogo.
 
 ## Emanações
+
+> Histórico: desde 16/12/2026 a árvore não é mais página do caderno; veja a tela própria em `scripts/ui/emanations_screen.gd` e `docs/DECISIONS.md`.
 
 Selecionar um dos 13 nós mostra seu efeito, custo e requisitos. Para aprender, é necessário manter o botão pressionado por **1,5 segundo**, com mouse ou Enter/Espaço. Soltar, mudar de nó ou sair da página cancela. Requisitos e saldo são verificados durante a confirmação; uma pressão longa conclui no máximo uma compra. O efeito entra em vigor na sessão imediatamente.
 

@@ -41,7 +41,7 @@ LEATHER = (0.16, 0.085, 0.035)
 PEOPLE = {
     # moradores (townsfolk_v3) ------------------------------------------------------------
     "estivador": {"skin": "dark", "torso": None, "kilt": (WHITE, 0.66), "head": ("toucado", BLUE), "scale": 1.04, "build": 1.05},
-    "carregador": {"skin": "mid", "torso": WHITE, "kilt": (WHITE, 0.66), "head": ("toucado", BLUE)},
+    "carregador": {"skin": "mid", "torso": WHITE, "kilt": (OCHRE, 0.74), "head": ("turbante", CREAM), "pano": WHITE},
     "peixeira": {"skin": "mid", "torso": BLUE, "dress": (BLUE, WHITE), "head": ("lenco", WHITE), "female": True},
     "mercador": {"skin": "mid", "torso": BROWN, "dress": (BROWN, OCHRE), "head": ("turbante", WHITE), "beard": GREY, "build": 1.04},
     "marinheiro": {"skin": "mid", "torso": WHITE, "kilt": (WHITE, 0.66), "head": ("toucado", BLUE), "sash": BLUE},
@@ -62,7 +62,7 @@ PEOPLE = {
     "hori": {"skin": "mid", "torso": WHITE, "dress": (WHITE, CREAM), "head": ("turbante", CREAM), "sash": OCHRE, "beard": GREY},
     "sabu": {"skin": "mid", "torso": WHITE, "dress": (BLUE, WHITE), "head": ("lenco", WHITE), "beard": GREY, "cape": (BLUE, DARK, 0.60)},
     "merit": {"skin": "mid", "torso": TEAL, "dress": (TEAL, OCHRE), "head": ("cabelo_longo", DARK), "female": True},
-    "nakht": {"skin": "dark", "torso": BROWN, "dress": (BROWN, DARK), "head": ("careca", None), "beard": DARK, "build": 1.10, "scale": 1.06,
+    "nakht": {"hammer": True, "skin": "dark", "torso": BROWN, "dress": (BROWN, DARK), "head": ("careca", None), "beard": DARK, "build": 1.10, "scale": 1.06,
               "apron": (0.10, 0.05, 0.025)},
     "adiam": {"skin": "mid", "torso": CREAM, "dress": (OCHRE, BROWN), "head": ("cabelo_longo", DARK), "shawl": CREAM, "female": True},
     # Tarek, guarda da Casa da Guarda: elmo de bronze, couraça de couro, saiote e faixa azul (sem lança dentro de casa)
@@ -208,10 +208,24 @@ def _extras(rig):
             faces.append((a, b, b + seg, a + seg))
     w = [{"spine_03": 0.6, "clavicle_l": 0.4}] * len(verts)
     _skinned(EXTRA_PREFIX + "Carga", verts, faces, w, rig, [_material("Morador_estopa", BURLAP)])
+    if p.get("pano"):
+        # dobra grossa sobre o ombro direito, caindo na frente e atrás
+        perfil = [(-0.185, 1.29), (-0.170, 1.43), (-0.06, 1.545), (0.09, 1.545), (0.150, 1.44), (0.150, 1.33)]
+        v = [Vector((x, y, z - (0.04 if x < -0.2 else 0))) for y, z in perfil for x in (-0.23, -0.10)]
+        f = [(i, i + 1, i + 3, i + 2) for i in range(0, len(v) - 2, 2)]
+        ob = _skinned("Morador_Pano", v, f, [{"spine_03": 0.8, "clavicle_r": 0.2}] * len(v), rig, [_material("Morador_pano", p["pano"])])
+        ob.modifiers.new("Espessura", "SOLIDIFY").thickness = 0.035
     if p.get("fish"):
         v = _Mesh(lambda q: FP.spear_point(q[0], q[1], q[2]))
         v.tube(-0.30, 1.90, 0.018, 0.008, 0)
         _skinned(EXTRA_PREFIX + "Arma_Vara", v.v, v.f, [{"hand_r": 1.0}] * len(v.v), rig, [_material("Morador_vara", WOOD)], v.mi)
+    if p.get("hammer"):
+        # martelo de bronze: cabo curto na mão direita e cabeça atravessada na ponta
+        h = _Mesh(lambda q: FP.spear_point(q[0] - 0.255, q[1] - 0.104, q[2] + 0.188))      # palma da mão direita
+        h.tube(-0.12, 0.46, 0.022, 0.022, 0)
+        h.box((0.48, 0, 0), (0.060, 0.125, 0.060), 1)
+        _skinned(EXTRA_PREFIX + "Arma_Martelo", h.v, h.f, [{"hand_r": 1.0}] * len(h.v), rig,
+                 [_material("Morador_cabo", WOOD), _material("Morador_martelo", BRONZE)], h.mi)
     if p.get("oud"):
         # alaúde no peito: caixa em gota e braço inclinado para a esquerda
         verts, faces = [], []
@@ -317,7 +331,11 @@ def pose(rig, glow=0.5, grip=None, narrow=0.0, flip=0.0):
     SHOW.clear()
     if glow > 0.75:
         SHOW.add("Carga")
+    if flip < -0.05:
+        SHOW.add("sem_arma")
     if flip >= 0.5:
+        if p.get("hammer"):
+            SHOW.add("Arma_Martelo")
         if p.get("fish"):
             SHOW.update({"Arma_Vara", "sem_arma"})
         if p.get("oud"):

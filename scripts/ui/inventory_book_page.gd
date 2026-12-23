@@ -32,6 +32,34 @@ const LARGE_ICON_FILES := {"khopesh": "armas/khopesh_discipulo", "daggers": "arm
 const MEDIUM_ICON_FILES := {"khopesh": "armas/khopesh_discipulo_48", "daggers": "armas/adagas_discipulo_48", "key_spear": "armas/chave_lanca_48",
 	"khopesh_bronze": "armas/khopesh_bronze_48", "khopesh_lendaria": "armas/khopesh_lendaria_48", "adagas_lapis": "armas/adagas_lapis_48", "adagas_nono_veu": "armas/adagas_nono_veu_48"}
 
+## Caderno v2 (16/12/2026): página desenhada no design de 1920 × 1080 (notebook_ink.gd). Os filtros,
+## as casas e o botão de equipar continuam sendo botões (clique, foco, teclado); o desenho vem de
+## draw_page(), chamado pelo _draw do caderno.
+const Ink = preload("res://scripts/ui/notebook_ink.gd")
+const PaperScroll = preload("res://scripts/ui/notebook_scroll.gd")
+const TOP := 84.0
+const FILTERS_Y := 254.0
+const ACTIONS_Y := 800.0
+const LEFT_X := 316.0
+const RIGHT_X := 1016.0
+const COLUMN := 572.0
+const GRID_TOP := 314.0
+const FOOT_Y := 818.0
+const CELL := 84.0
+const GAP := 13.0
+const GRID_ROWS := 5
+const RUST := Color("7d4a2c")
+
+static func _place(book: Control, control: Control, design: Rect2) -> void:
+	control.position = design.position * .5 * book._ui_scale
+	control.size = design.size * .5 * book._ui_scale
+	control.set_meta("design_rect", design)
+
+static func _blank(button: Button) -> void:
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
 static func build(book: Control) -> void:
 	var game = book.game
 	var data: Dictionary = game.store.data
@@ -41,64 +69,79 @@ static func build(book: Control) -> void:
 	book.hud.set("_book_inventory_filter", filter)
 	var visible := Catalog.filtered(items, filter)
 	book.set_meta("inventory_entries", visible)
+	book.set_meta("inventory_filter", filter)
 	book.set_meta("inventory_slots", {})
-	book._label(book, "Inventário da travessia", Rect2(155, 82, 292, 42), 21, book.INK)
-	book._label(book, "O que foi encontrado permanece na memória.", Rect2(155, 124, 292, 30), 11, book.FADED)
+	# Os cinco filtros dividem a coluna: a sobra vira margem igual em volta de cada nome.
+	var names_w := 0.0
+	for category in Catalog.FILTERS: names_w += Ink.width(book, book._ui_scale, str(category), Ink.BODY)
+	# Em 1440p a letra cresce mais que a página: "Fragmentos" vira "Nous", o que ele guarda.
+	var short := names_w + 56.0 > COLUMN
+	if short: names_w += Ink.width(book, book._ui_scale, "Nous", Ink.BODY) - Ink.width(book, book._ui_scale, "Fragmentos", Ink.BODY)
+	var padding := maxf(6.0, (COLUMN - names_w - 4.0 * (Catalog.FILTERS.size() - 1)) / Catalog.FILTERS.size())
+	var x := LEFT_X
 	for i in range(Catalog.FILTERS.size()):
 		var category: String = Catalog.FILTERS[i]
-		var action: Button = book._button(book, category, Rect2(155 + i * 59, 159, 56, 25), func(): _filter(book, category))
+		var label := "Nous" if short and category == "Fragmentos" else category
+		var width := Ink.width(book, book._ui_scale, label, Ink.BODY) + padding
+		var action := Button.new()
+		action.set_meta("filter_label", label)
 		action.name = "InventoryFilter_" + category
-		action.add_theme_font_size_override("font_size", roundi(10 * book._ui_scale))
-		Style.skin_button(action, "quiet" if category == filter else "ink")
+		action.tooltip_text = category
+		_blank(action)
+		_place(book, action, Rect2(x, FILTERS_Y, width, 46))
+		action.pressed.connect(func(): _filter(book, category))
+		action.mouse_entered.connect(book.queue_redraw)
+		action.mouse_exited.connect(book.queue_redraw)
+		book.add_child(action)
+		x += width + 4.0
 	var scroll := ScrollContainer.new()
 	scroll.name = "InventorySlotsScroll"
-	scroll.position = Vector2(155, 195) * book._ui_scale
-	scroll.size = Vector2(292, 229) * book._ui_scale
+	_place(book, scroll, Rect2(LEFT_X, GRID_TOP, COLUMN, GRID_ROWS * (CELL + GAP) - GAP))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	scroll.follow_focus = true
-	book._theme_scroll(scroll)
+	scroll.get_v_scroll_bar().value_changed.connect(func(_v): book.queue_redraw())
 	book.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", roundi(6 * book._ui_scale))
-	grid.add_theme_constant_override("v_separation", roundi(6 * book._ui_scale))
+	grid.name = "InventoryGrid"
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", roundi(GAP * .5 * book._ui_scale))
+	grid.add_theme_constant_override("v_separation", roundi(GAP * .5 * book._ui_scale))
 	scroll.add_child(grid)
+	# O desenho lê as casas já arrumadas pela grade.
+	grid.sort_children.connect(book.queue_redraw)
 	var slots: Dictionary = book.get_meta("inventory_slots")
-	for i in range(maxi(20, ceili(visible.size() / 5.0) * 5)):
+	for i in range(maxi(18, ceili(visible.size() / 6.0) * 6)):
 		var slot := Button.new()
-		slot.custom_minimum_size = Vector2(52, 52) * book._ui_scale
-		slot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		slot.custom_minimum_size = Vector2(CELL, CELL) * .5 * book._ui_scale
+		_blank(slot)
 		grid.add_child(slot)
 		if i >= visible.size():
 			slot.disabled = true
-			_skin(slot, false, book, true)
+			slot.mouse_default_cursor_shape = Control.CURSOR_ARROW
 			continue
 		var entry: Dictionary = visible[i]
 		var id: String = entry["id"]
 		slot.name = "InventorySlot_" + id
 		slot.tooltip_text = str(entry["name"])
+		slot.set_meta("inventory_entry", entry)
 		slot.pressed.connect(func(): select_item(book, id))
 		slot.focus_entered.connect(func(): select_item(book, id))
-		_icon(slot, str(entry["icon"]), Rect2(5, 4, 42, 42), book._ui_scale)
-		if int(entry["count"]) > 1:
-			var number: Label = book._label(slot, str(entry["count"]), Rect2(25, 32, 24, 17), 11, Style.INK)
-			number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		if bool(entry.get("equipped", false)):
-			book._label(slot, "◆", Rect2(3, 1, 14, 20), 9, Style.SEAL)
+		slot.mouse_entered.connect(book.queue_redraw)
+		slot.mouse_exited.connect(book.queue_redraw)
 		slots[id] = slot
-		_skin(slot, false, book)
-	book._label(book, "%d óbolos" % Economy.coins(data), Rect2(155, 435, 154, 20), 12, book.FADED)
-	book._label(book, "%d registros" % visible.size(), Rect2(336, 435, 111, 20), 11, book.FADED)
 	var detail := Control.new()
 	detail.name = "InventoryDetail"
+	detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	book.add_child(detail)
+	var text := PaperScroll.new()
+	text.setup("InventoryDetailScroll", Rect2(RIGHT_X, TOP, COLUMN, 860.0 - TOP), book._ui_scale, _paint_detail.bind(book))
+	book.add_child(text)
+	book.move_child(text, detail.get_index())
 	var chosen := str(book.hud.get("_book_inventory_selected"))
 	if not slots.has(chosen): chosen = "" if visible.is_empty() else str(visible[0]["id"])
-	if chosen.is_empty():
-		book._label(detail, "Ainda em branco", Rect2(523, 90, 314, 55), 24, book.INK)
-		book._label(detail, "Nenhum objeto desta categoria foi encontrado. As descobertas da jornada ocuparão estes espaços.", Rect2(523, 191, 311, 166), 18, book.FADED)
-	else:
-		select_item(book, chosen)
+	book.set_meta("inventory_selected", {})
+	if not chosen.is_empty(): select_item(book, chosen)
 
 static func _filter(book: Control, category: String) -> void:
 	book.hud.set("_book_inventory_filter", category)
@@ -112,30 +155,37 @@ static func select_item(book: Control, id: String) -> void:
 	if selected.is_empty(): return
 	book.hud.set("_book_inventory_selected", id)
 	book.set_meta("inventory_selected", selected)
-	var slots: Dictionary = book.get_meta("inventory_slots", {})
-	for key in slots: _skin(slots[key], key == id, book)
+	# As armas têm botões no pé da página; o texto para antes deles.
+	var text := book.get_node("InventoryDetailScroll")
+	text.place(Rect2(RIGHT_X, TOP, COLUMN, (ACTIONS_Y - 12.0 if selected["kind"] == "weapon" else 860.0) - TOP))
+	text.refresh(true)
 	var detail: Control = book.get_node("InventoryDetail")
 	for child in detail.get_children():
 		detail.remove_child(child)
 		child.queue_free()
-	book._label(detail, str(selected["category"]).to_upper(), Rect2(523, 77, 314, 18), 11, book.FADED)
-	book._label(detail, selected["name"], Rect2(523, 100, 314, 51), 22, book.INK).name = "InventoryItemName"
-	var heirloom: bool=selected.get("icon")=="key_spear"
-	_icon(detail, str(selected["icon"]), Rect2(609,151,142,96) if heirloom else Rect2(593,151,174,131), book._ui_scale).name = "InventoryItemPreview"
-	book._label(detail, selected["description"], Rect2(523,255,314,95) if heirloom else Rect2(523,289,314,61), 13 if heirloom else 14, book.INK).name = "InventoryItemDescription"
-	var stats: Array = selected.get("stats", [])
-	for i in range(mini(3, stats.size())):
-		book._label(detail, str(stats[i]), Rect2(523, 355 + i * 19, 315, 20), 13, book.INK).name = "InventoryStat_%d" % i
 	if selected["kind"] == "weapon":
-		book._label(detail, selected["power"], Rect2(523, 415, 314, 20), 11, book.FADED)
 		var equipped := bool(selected.get("equipped", false))
-		var equip: Button = book._button(detail, "Equipada" if equipped else "Equipar", Rect2(523, 433, 309, 28), func(): _equip(book, selected))
+		var half := (COLUMN - 12.0) * .5
+		var equip := Button.new()
 		equip.name = "InventoryEquip"
+		equip.tooltip_text = "Equipada" if equipped else "Equipar"
+		_blank(equip)
+		_place(book, equip, Rect2(RIGHT_X, ACTIONS_Y, half, 56))
 		equip.disabled = equipped
-		equip.add_theme_font_size_override("font_size", roundi(13 * book._ui_scale))
-		Style.skin_button(equip, "ink" if equipped else "seal")
-	else:
-		book._label(detail, selected.get("note", ""), Rect2(523, 433, 309, 27), 12, book.FADED)
+		equip.pressed.connect(func(): _equip(book, selected))
+		equip.mouse_entered.connect(book.queue_redraw)
+		equip.mouse_exited.connect(book.queue_redraw)
+		detail.add_child(equip)
+		var sheet := Button.new()
+		sheet.name = "InventoryOpenSheet"
+		sheet.tooltip_text = "Ver na ficha do Senu"
+		_blank(sheet)
+		_place(book, sheet, Rect2(RIGHT_X + half + 12, ACTIONS_Y, half, 56))
+		sheet.pressed.connect(func(): book.hud.show_overlay("pause"))
+		sheet.mouse_entered.connect(book.queue_redraw)
+		sheet.mouse_exited.connect(book.queue_redraw)
+		detail.add_child(sheet)
+	book.queue_redraw()
 
 static func _equip(book: Control, selected: Dictionary) -> void:
 	var game = book.game
@@ -146,23 +196,140 @@ static func _equip(book: Control, selected: Dictionary) -> void:
 		if game.has_method("_save"): game.call("_save")
 		book.hud._build_controls()
 
-static func _skin(button: Button, selected: bool, book: Control, empty: bool = false) -> void:
-	# Casas do inventário: papel mais fundo com moldura de tinta; a escolhida ganha borda de lacre.
-	var normal := Style.box(Color(.31, .24, .14, .06) if empty else Color(.42, .30, .15, .16), Color(.34, .26, .16, .22) if empty else Style.RULE, 1, 1 if empty else 2)
-	if selected:
-		normal.border_color = Style.SEAL
-		normal.set_border_width_all(2)
-		normal.bg_color = Color(.42, .30, .15, .26)
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("disabled", normal)
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.border_color = Style.SEAL if selected else Color("5e4423")
-	hover.bg_color = Color(.48, .32, .13, .28)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("focus", hover)
-	button.add_theme_stylebox_override("pressed", hover)
-	button.add_theme_font_override("font", book.hud.title_font)
-	button.add_theme_color_override("font_color", Style.INK)
+static func _rect_of(book: Control, control: Control) -> Rect2:
+	var rect := control.get_global_rect()
+	var origin := book.get_global_rect().position
+	return Rect2((rect.position - origin) / (.5 * book._ui_scale), rect.size / (.5 * book._ui_scale))
+
+static func _dashed(book: Control, rect: Rect2, color: Color) -> void:
+	var x := rect.position.x
+	while x < rect.end.x:
+		book.draw_rect(Rect2(x, rect.position.y, minf(6, rect.end.x - x), 2), color)
+		book.draw_rect(Rect2(x, rect.end.y - 2, minf(6, rect.end.x - x), 2), color)
+		x += 10
+	var y := rect.position.y
+	while y < rect.end.y:
+		book.draw_rect(Rect2(rect.position.x, y, 2, minf(6, rect.end.y - y)), color)
+		book.draw_rect(Rect2(rect.end.x - 2, y, 2, minf(6, rect.end.y - y)), color)
+		y += 10
+
+static func _ink_button(book: Control, button: Button, label: String, strong: bool) -> void:
+	var rect: Rect2 = button.get_meta("design_rect")
+	var hot := button.is_hovered() or button.has_focus()
+	if button.disabled:
+		Ink.frame(book, rect, Color("5e4423"), Color(.43, .29, .12, .26))
+	elif strong:
+		book.draw_rect(Rect2(rect.position + Vector2(0, 4), rect.size), Color("3f1b10"))
+		Ink.frame(book, rect, Color("c49a5c") if hot else Color("3f1b10"), Color("86412b") if hot else Ink.SEAL)
+	else:
+		book.draw_rect(Rect2(rect.position + Vector2(0, 2), rect.size), Ink.FRAME)
+		Ink.frame(book, rect, Color("5e4423") if hot else Ink.FRAME, Color(.48, .32, .13, .22) if hot else Color("d6c39b"))
+	Ink.text(book, book._ui_scale, label, Vector2(rect.position.x, rect.get_center().y - 16), Ink.BODY, Ink.SEAL_LIGHT if strong and not button.disabled else Ink.INK, false, 1, rect.size.x)
+
+## Desenho da página (chamado no _draw do caderno, já em D).
+static func draw_page(book: Control) -> void:
+	var ui: float = book._ui_scale
+	var data: Dictionary = book.game.store.data
+	var right := LEFT_X + COLUMN
+	Ink.page_title(book, ui, "INVENTÁRIO", "O que a jornada deixou nas mãos.", Vector2(LEFT_X, 80), right)
+	# Bolsa: óbolos e Nous livres.
+	Ink.diamond(book, Vector2(LEFT_X + 14, 224), 13, Color("b6975f"))
+	Ink.diamond(book, Vector2(LEFT_X + 14, 224), 7, Color("e8d6a0"))
+	var coins_w := Ink.text(book, ui, "%d óbolos" % Economy.coins(data), Vector2(LEFT_X + 38, 208), Ink.BODY)
+	var nous_x := LEFT_X + 38 + coins_w + 36
+	Ink.icon(book, ui, icon_texture("fragmento"), Vector2(nous_x + 14, 224), 32)
+	Ink.text(book, ui, "%d Nous livres" % int(data.get("fragments", 0)), Vector2(nous_x + 40, 208), Ink.BODY)
+	# Filtros.
+	var filter := str(book.get_meta("inventory_filter", "Todos"))
+	for category in Catalog.FILTERS:
+		var button := book.get_node_or_null("InventoryFilter_" + str(category)) as Button
+		if button == null: continue
+		var rect: Rect2 = button.get_meta("design_rect")
+		var hot := button.is_hovered() or button.has_focus()
+		if category == filter: Ink.frame(book, rect, Color("5e4423"), Color(.43, .29, .12, .26))
+		else: Ink.frame(book, rect, Color("5e4423") if hot else Ink.RULE, Color(.47, .33, .16, .10) if hot else Color(0, 0, 0, 0))
+		Ink.text(book, ui, str(button.get_meta("filter_label", category)), Vector2(rect.position.x, rect.position.y + 7), Ink.BODY, Ink.INK, false, 1, rect.size.x)
+	# Casas.
+	var selected: Dictionary = book.get_meta("inventory_selected", {})
+	var scroll := book.get_node_or_null("InventorySlotsScroll") as ScrollContainer
+	if scroll != null:
+		var view: Rect2 = scroll.get_meta("design_rect")
+		for slot in scroll.get_node("InventoryGrid").get_children():
+			var rect := _rect_of(book, slot)
+			if rect.position.y < view.position.y - 1 or rect.end.y > view.end.y + 1: continue
+			if not slot.has_meta("inventory_entry"):
+				_dashed(book, rect, Color("c2aa7f"))
+				continue
+			var entry: Dictionary = slot.get_meta("inventory_entry")
+			var chosen: bool = not selected.is_empty() and str(selected["id"]) == str(entry["id"])
+			var hot: bool = slot.is_hovered() or slot.has_focus()
+			if chosen:
+				Ink.frame(book, rect, RUST, Color(.49, .29, .17, .16))
+				Ink.frame(book, rect.grow(-4), RUST, Color(0, 0, 0, 0))
+			else:
+				Ink.frame(book, rect, Color("5e4423") if hot else Ink.RULE, Color(.47, .33, .16, .14 if hot else .07))
+			Ink.icon(book, ui, icon_for_side(str(entry["icon"]), 56), rect.get_center(), 64)
+			if int(entry["count"]) > 1:
+				var count := str(entry["count"])
+				_marked(book, ui, count, Vector2(rect.end.x - 6 - Ink.width(book, ui, count, Ink.BODY), rect.end.y - 34), Ink.INK)
+			if bool(entry.get("equipped", false)):
+				_marked(book, ui, "E", rect.position + Vector2(8, 2), RUST)
+		Ink.scroll_mark(book, view, scroll)
+		var entries: Array = book.get_meta("inventory_entries", [])
+		Ink.text(book, ui, "E · equipada", Vector2(LEFT_X, FOOT_Y), Ink.BODY, Ink.NOTE)
+		var records := "%d registros" % entries.size()
+		Ink.text(book, ui, records, Vector2(right - Ink.width(book, ui, records, Ink.BODY), FOOT_Y), Ink.BODY, Ink.NOTE)
+	var detail := book.get_node_or_null("InventoryDetail")
+	if detail == null: return
+	var text := book.get_node_or_null("InventoryDetailScroll") as ScrollContainer
+	if text != null: Ink.scroll_mark(book, text.get_meta("design_rect"), text)
+	var equip := detail.get_node_or_null("InventoryEquip") as Button
+	if equip != null: _ink_button(book, equip, "Equipada" if equip.disabled else "Equipar", not equip.disabled)
+	var sheet := detail.get_node_or_null("InventoryOpenSheet") as Button
+	if sheet != null: _ink_button(book, sheet, "Ver na ficha", false)
+
+## Marca sobre o ícone da casa, com contorno de papel para não se perder nas cores dele.
+static func _marked(book: Control, ui: float, value: String, at: Vector2, color: Color) -> void:
+	for offset in [Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3)]:
+		Ink.text(book, ui, value, at + offset, Ink.BODY, Color("e4d4ae"), true)
+	Ink.text(book, ui, value, at, Ink.BODY, color, true)
+
+## Nome de arma ou item em 48 px, em até duas linhas; mais comprido que isso, em 32. Devolve a altura.
+static func draw_name(canvas: CanvasItem, ui: float, value: String, at: Vector2, room: float) -> float:
+	var large := Ink.wrap_lines(canvas, ui, value, room, Ink.TITLE, true)
+	var fits := large.size() <= 2
+	for line in large: fits = fits and Ink.width(canvas, ui, line, Ink.TITLE, true) <= room
+	if fits: return Ink.paragraph(canvas, ui, value, at, room, Ink.TITLE, Ink.INK, 50, true)
+	return Ink.paragraph(canvas, ui, value, at, room, Ink.BODY, Ink.INK, 38, true)
+
+## O objeto escolhido, na coluna que rola (origem em RIGHT_X, TOP).
+static func _paint_detail(canvas: Control, book: Control) -> float:
+	var ui: float = book._ui_scale
+	var selected: Dictionary = book.get_meta("inventory_selected", {})
+	if selected.is_empty():
+		Ink.heading(canvas, ui, "Inventário", Vector2.ZERO, COLUMN)
+		Ink.text(canvas, ui, "Ainda em branco", Vector2(0, 40), Ink.TITLE, Ink.INK, true)
+		return 104.0 + Ink.paragraph(canvas, ui, "Nenhum objeto desta categoria foi encontrado. As descobertas da jornada ocuparão estes espaços.", Vector2(0, 104), COLUMN)
+	var weapon: bool = selected["kind"] == "weapon"
+	var equipped := bool(selected.get("equipped", false))
+	Ink.heading(canvas, ui, str(selected["category"]) + (" · equipada" if equipped else ""), Vector2.ZERO, COLUMN)
+	var holder := Rect2(0, 48, 152, 152)
+	Ink.frame(canvas, holder, Ink.FRAME)
+	Ink.icon(canvas, ui, icon_for_side(str(selected["icon"]), 144), holder.get_center(), 144)
+	var x := holder.end.x + 22
+	var y := 50.0 + draw_name(canvas, ui, str(selected["name"]), Vector2(x, 50), COLUMN - x)
+	var subtitle := str(selected.get("power", "")) if weapon else str(selected.get("note", ""))
+	if subtitle != "": y += 6.0 + Ink.paragraph(canvas, ui, subtitle, Vector2(x, y + 6), COLUMN - x, Ink.BODY, Ink.NOTE, 38)
+	y = maxf(y, holder.end.y) + 22.0
+	y += Ink.paragraph(canvas, ui, str(selected["description"]), Vector2(0, y), COLUMN, Ink.BODY, Ink.INK)
+	y += 16.0
+	for stat in selected.get("stats", []):
+		var text := str(stat)
+		var cut := text.find(": ")
+		if cut > 0: y += Ink.ledger(canvas, ui, text.left(cut), text.substr(cut + 2), Vector2(0, y), COLUMN) + 4.0
+		else: y += Ink.paragraph(canvas, ui, text, Vector2(0, y), COLUMN) + 4.0
+	book.set_meta("inventory_detail_bottom", TOP + y)
+	return y
 
 static func _icon(parent: Node, id: String, rect: Rect2, factor: float) -> TextureRect:
 	var view := TextureRect.new()

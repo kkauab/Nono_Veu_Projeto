@@ -1,0 +1,53 @@
+{
+ "assinatura": "8c1c56609a80997ae7604d8e803ae9a9",
+ "encalhados": {
+  "navio_encalhado(854.0, 3874.0)": [
+   -8.0,
+   18.0
+  ]
+ },
+ "vagas": {
+  "(-48.0, 1848.0)enrolada": {
+   "heading": "ne",
+   "shift": [
+    -43.0,
+    -86.0
+   ]
+  },
+  "(-485.0, 1658.0)enrolada": {
+   "heading": "ne",
+   "shift": [
+    -32.0,
+    -64.0
+   ]
+  },
+  "(110.0, 2225.0)enrolada": {
+   "heading": "nw",
+   "shift": [
+    27.0,
+    -54.0
+   ]
+  },
+  "(1152.0, 1200.0)balsa": {
+   "heading": "ne",
+   "shift": [
+    -32.0,
+    -64.0
+   ]
+  },
+  "(144.0, 312.0)canoa": {
+   "heading": "nw",
+   "shift": [
+    2.0,
+    -75.0
+   ]
+  },
+  "(456.0, 492.0)pesca": {
+   "heading": "nw",
+   "shift": [
+    43.0,
+    -86.0
+   ]
+  }
+ }
+}

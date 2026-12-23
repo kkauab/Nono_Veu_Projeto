@@ -24,10 +24,11 @@ static func sheet(name: String):
 		else:
 			var s = Sheet.new(path + ".png", path + ".json")
 			_sheets[name] = s
-			if name.ends_with("_extra"):
+			if name.ends_with("_extra") or name.ends_with("_vida"):
 				# As poses extras apoiam os pés na mesma altura do repouso do próprio morador.
-				sheet(name.trim_suffix("_extra"))
-				_lift[name] = _lift.get(name.trim_suffix("_extra"), 0.0)
+				var base := name.trim_suffix("_extra").trim_suffix("_vida")
+				sheet(base)
+				_lift[name] = _lift.get(base, 0.0)
 				return s
 			var soles: Array = []
 			for d in 8:
@@ -52,16 +53,28 @@ static func walk_time(name: String, distance: float) -> float:
 
 
 const EXTRA_CLIPS := ["carry_idle", "carry_walk", "bend", "fish", "play"]
+## Presets CC0 em `<nome>_vida` (render_porto.py --vida, clips_vida.py): sentar, acenar, bancada e martelo.
+const VIDA_CLIPS := ["sit_down", "sit", "sit_up", "wave", "work", "hammer"]
+
+
+static func _file_of(name: String, clip: String) -> String:
+	if clip in EXTRA_CLIPS:
+		return name + "_extra"
+	return name + "_vida" if clip in VIDA_CLIPS else name
+
+
+static func clip_length(name: String, clip: String) -> float:
+	var s = sheet(_file_of(name, clip))
+	return s.duration(clip) if s != null and s.has_clip(clip) else 0.0
 
 
 static func has_clip(name: String, clip: String) -> bool:
-	var s = sheet(name + "_extra" if clip in EXTRA_CLIPS else name)
+	var s = sheet(_file_of(name, clip))
 	return s != null and s.has_clip(clip)
 
 
 static func draw(canvas: CanvasItem, name: String, clip: String, time: float, direction: int, tint := Color.WHITE) -> bool:
-	if clip in EXTRA_CLIPS:
-		name += "_extra"
+	name = _file_of(name, clip)
 	var s = sheet(name)
 	if s == null or not s.has_clip(clip):
 		return false

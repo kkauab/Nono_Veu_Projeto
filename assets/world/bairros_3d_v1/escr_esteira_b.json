@@ -1,0 +1,25 @@
+{
+  "name": "escr_esteira_b",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    110,
+    197,
+    45,
+    25
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 25,
+  "metodo": "textura_v3"
+}

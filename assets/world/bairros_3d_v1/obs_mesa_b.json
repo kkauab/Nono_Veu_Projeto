@@ -1,0 +1,25 @@
+{
+  "name": "obs_mesa_b",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    83,
+    125,
+    35,
+    36
+  ],
+  "base_m": [
+    1.0,
+    0.6
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 36,
+  "metodo": "textura_v3"
+}

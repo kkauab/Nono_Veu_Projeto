@@ -158,7 +158,8 @@ func _test_walls() -> void:
 	_check(held, "walls hold Senu inside in all four directions")
 	var enemy_far := true
 	for enemy in get_nodes_in_group("enemies"):
-		if Catalog.is_interior_point(enemy.position): enemy_far = false
+		# Os Apagados moram na Galeria dos Nomes Apagados (sala própria); não seguem Senu.
+		if Catalog.is_interior_point(enemy.position) and not enemy.is_in_group("erased_enemies"): enemy_far = false
 	_check(enemy_far, "no enemy follows Senu into the house")
 
 
