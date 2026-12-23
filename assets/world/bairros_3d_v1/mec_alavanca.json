@@ -1,0 +1,35 @@
+{
+  "name": "mec_alavanca",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    80,
+    133,
+    28,
+    34
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 34,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "pomo": [
+      -14.1,
+      -26.6
+    ],
+    "eixo": [
+      0.0,
+      -6.6
+    ]
+  }
+}

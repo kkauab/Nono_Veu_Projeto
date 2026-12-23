@@ -1,0 +1,25 @@
+{
+  "name": "sal_blocos_a",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    76,
+    136,
+    45,
+    26
+  ],
+  "base_m": [
+    1.2,
+    1.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 26,
+  "metodo": "textura_v3"
+}

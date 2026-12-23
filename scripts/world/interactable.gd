@@ -131,6 +131,8 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0, Vector2(1, .5))
 		draw_arc(Vector2.ZERO, 23, 0, TAU, 24, gold, 1)
 		draw_set_transform(Vector2.ZERO)
+	if _draw_mech_3d(gold, teal, bob):
+		return
 	match kind:
 		"quest_object":
 			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * .7)
@@ -349,3 +351,118 @@ func stand_point(from: Vector2) -> Dictionary:
 ## Os lugares possíveis, do preferido ao último recurso.
 func stand_points(from: Vector2) -> Array:
 	return Totem.stand_points(self, from)
+
+## Mecanismos e pedras dos puzzles em 3D+2D (assets/world/bairros_3d_v1): só a pedra/madeira/bronze é peça;
+## símbolo e estado (ponteiro, régua, sinal de Hermes, encaixes) continuam em código, nítidos, na âncora da peça.
+## Desligado com -- --objetos-antigos (Bairros3D.on()).
+const MECH_ART := {"lever": "mec_alavanca", "valve": "mec_comporta", "water_altar": "mec_altar_mare", "gate": "mec_selo",
+	"boss_lock": "mec_porta_lembrancas", "dial": "ped_obelisco_giro", "stars_altar": "ped_altar_estrelas",
+	"clue": "ped_estela_pista", "memory": "ped_estela_pista", "inscription": "ped_estela_pista", "glyph": "ped_estela_thoth",
+	"iri_mark": "ped_marca_iri", "iri_relic": "ped_relicario_iri", "cache": "ped_relicario_alcova"}
+## A alavanca da represa (aqueduto) tem peça própria.
+const MECH_BY_ID := {"alavanca_aqueduct": "mec_alavanca_represa"}
+
+func _mech_piece() -> String:
+	var piece: String = MECH_BY_ID.get(item_id, MECH_ART.get(kind, ""))
+	if opened and kind in ["iri_relic", "cache"]:
+		piece += "_aberto"
+	return piece
+
+func _anchor(art: Dictionary, label: String, fallback: Vector2) -> Vector2:
+	var anchors: Dictionary = art.get("ancoras", {})
+	if not anchors.has(label):
+		return fallback
+	return Vector2(anchors[label][0], anchors[label][1]).round()
+
+func _draw_mech_3d(gold: Color, teal: Color, bob: float) -> bool:
+	if not Bairros3D.on():
+		return false
+	var piece := _mech_piece()
+	if piece == "":
+		return false
+	var art := Bairros3D.entry(piece)
+	if art.is_empty():
+		return false
+	draw_texture(art["texture"], -Vector2(art["pivot"]))
+	match kind:
+		"lever":
+			# Pomo verde-água na ponta do cabo, como o círculo antigo (raio 3).
+			draw_circle(_anchor(art, "pomo", Vector2(-8, -21)), 3, teal)
+		"valve", "water_altar":
+			# Régua: 6 marcas de baixo para cima, acesas até puzzle_value; riscadas na inclinação da face -X.
+			var base := _anchor(art, "regua_base", Vector2(0, -5))
+			var top := _anchor(art, "regua_topo", Vector2(0, -20))
+			var slope := Vector2(-2, -1).normalized() * 4.0
+			for mark in range(6):
+				var p := base.lerp(top, (mark + .5) / 6.0).round()
+				draw_line(p - slope, p + slope, teal if mark < puzzle_value else Color("364a48"), 2.0)
+			if kind == "valve":
+				var wheel := _anchor(art, "roda", Vector2(0, -29))
+				draw_arc(wheel, 8, 0, TAU, 20, gold, 2)
+				draw_line(wheel + Vector2(-8, 0), wheel + Vector2(8, 0), gold, 1)
+				draw_line(wheel + Vector2(0, -8), wheel + Vector2(0, 8), gold, 1)
+			else:
+				draw_arc(_anchor(art, "oferenda", Vector2(0, -26)), 12, PI, TAU, 20, gold, 2)
+		"gate":
+			var disc := _anchor(art, "disco", Vector2(0, -17))
+			draw_circle(disc, 7, Color("a494bb"))
+			draw_line(disc + Vector2(-4, 0), disc + Vector2(4, 0), Color("e3c68b"), 2)
+		"dial":
+			var dial := _anchor(art, "mostrador", Vector2(0, -23))
+			var direction := Vector2.UP.rotated(float(puzzle_value) * PI / 2)
+			draw_circle(dial, 6, Color("354e50"))
+			draw_line(dial, dial + direction * 6, gold, 2)
+			# Qual obelisco é qual (decidido em 23/12): o sinal de cada um gravado no disco de bronze do painel de
+			# cima, 9–11 px. O rótulo já diz o nome; o puzzle não muda, só fica legível no mapa.
+			var mark := _anchor(art, "sinal", Vector2(0, -36))
+			match item_id:
+				"star_sun":
+					draw_circle(mark, 2.5, Color("fff0ba"))
+					for ray in range(8):
+						var d := Vector2.RIGHT.rotated(ray * PI / 4)
+						draw_line(mark + d * 4, mark + d * 5.5, gold, 1)
+				"star_moon":
+					draw_arc(mark + Vector2(1, 0), 4, .7, 5.5, 12, Color("fff0ba"), 1.5)
+				"star_eye":
+					var eye := PackedVector2Array([mark + Vector2(-5, 0), mark + Vector2(0, -3), mark + Vector2(5, 0), mark + Vector2(0, 3), mark + Vector2(-5, 0)])
+					draw_polyline(eye, gold, 1.0)
+					draw_rect(Rect2(mark - Vector2.ONE, Vector2.ONE * 2), Color("fff0ba"))
+		"stars_altar", "boss_lock":
+			var plate := _anchor(art, "placa", Vector2(0, -23))
+			draw_arc(plate, 6, 0, TAU, 20, gold, 1)
+			draw_line(plate + Vector2(0, -9), plate + Vector2(0, 9), gold, 1)
+		"inscription", "memory", "clue":
+			var tablet := _anchor(art, "placa", Vector2(0, -17))
+			for row in range(3):
+				draw_line(tablet + Vector2(-3, -4 + row * 4), tablet + Vector2(3 - row, -4 + row * 4), gold, 1)
+		"glyph":
+			var jade := Color("8fe3b8")
+			var g := _anchor(art, "placa", Vector2(0, -17))
+			draw_circle(g, 10.0, Color(jade, .07 + .05 * sin(time * 1.6)))
+			draw_arc(g + Vector2(0, -5), 2.0, 0, TAU, 8, gold, 1.0)
+			draw_rect(Rect2(g + Vector2(0, -2), Vector2(3, 2)), jade)
+			draw_line(g + Vector2(0, -1), g + Vector2(-3, 3), jade, 1.0)
+			draw_line(g + Vector2(2, 0), g + Vector2(2, 6), jade, 1.0)
+		"iri_mark":
+			var hermes := _anchor(art, "sinal", Vector2(0, -14))
+			if not opened:
+				draw_circle(hermes, 9 + bob * .5, Color(.86, .76, .55, .08))
+			draw_arc(hermes + Vector2(0, -4), 2.5, 0, TAU, 10, gold, 1)
+			draw_line(hermes + Vector2(0, -1), hermes + Vector2(0, 9), gold, 1)
+			draw_line(hermes + Vector2(-5, 1), hermes + Vector2(-1, 3), gold, 1)
+			draw_line(hermes + Vector2(5, 1), hermes + Vector2(1, 3), gold, 1)
+		"iri_relic":
+			var lid := _anchor(art, "tampa", Vector2(0, -13))
+			if opened:
+				draw_line(lid + Vector2(-6, 1), lid + Vector2(5, 3), teal, 1)
+			else:
+				draw_arc(lid, 2.5, 0, TAU, 10, gold, 1)
+				for socket in range(4):
+					var spot := lid + Vector2(7, 0).rotated(socket * PI / 2) * Vector2(1, .5)
+					draw_circle(spot, 1.5, teal if socket < puzzle_value else Color("3b3a33"))
+		"cache":
+			if not opened:
+				var latch := _anchor(art, "fecho", Vector2(0, -7))
+				draw_line(latch + Vector2(0, -10), latch + Vector2(0, 10), gold, 2)
+				draw_circle(latch, 3, teal)
+	return true

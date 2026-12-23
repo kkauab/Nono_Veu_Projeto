@@ -32,6 +32,9 @@ const SHOTS := [["market", Vector2(22.6, -3.2), Vector2i(1000, 600), Vector2(22.
 	["marco_obelisco_sal", Vector2(64.5, 18.0), Vector2i(800, 640), Vector2(66.5, 20.5), "marco_obelisco_sal", "Obelisco da Estrada do Sal"],
 	["marco_portal_caravanas", Vector2(42.0, 3.0), Vector2i(800, 640), Vector2(44.5, 5.0), "marco_portal_caravanas", "Portal das Caravanas — capitéis de pedra com friso"],
 	["pecas_pier", Vector2(48.0, 36.5), Vector2i(1200, 700), Vector2(46.0, 35.0), "pecas_pier", "Píer do Cais do Cobre — redes, fardos e cordas novos"],
+	["estrada_sal", Vector2(65.0, 18.5), Vector2i(1500, 1000), Vector2(66.5, 20.6), "bairro_estrada_sal_jogo", "Estrada das Cargas de Sal — montes de sal, caixas, barris e a banca"],
+	["estrada_sal_monte", Vector2(66.5, 16.0), Vector2i(1000, 640), Vector2(67.6, 16.6), "estrada_sal_monte_perto", "Estrada do Sal — o monte marco e a carroça, de perto"],
+	["estrada_sal_banca", Vector2(61.0, 15.0), Vector2i(1000, 640), Vector2(62.4, 15.6), "estrada_sal_banca_perto", "Estrada do Sal — a banca e o armazém, de perto"],
 	["porta_sacristia", Vector2(-3.4, -3.4), Vector2i(360, 260), Vector2(-3.4, -3.1), "porta_sacristia", "Casa com porta — Sacristia"]]
 
 var world: Node2D

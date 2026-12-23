@@ -1,0 +1,31 @@
+{
+  "name": "mec_porta_lembrancas",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    84,
+    115,
+    25,
+    47
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 47,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "placa": [
+      0.0,
+      -21.0
+    ]
+  }
+}

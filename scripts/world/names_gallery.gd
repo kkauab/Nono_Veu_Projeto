@@ -12,6 +12,7 @@ extends RefCounted
 ##   de Apep conta a história; um nicho velado guarda o Nous secreto do Porto.
 ## O progresso fica em `collected`/`defeated`, como no resto do porto, e só vai ao disco numa torre.
 
+const Bairros3D = preload("res://scripts/world/bairros_3d.gd")
 const Layout = preload("res://scripts/world/port_layout.gd")
 const Interior = preload("res://scripts/world/house_interior.gd")
 const Houses = preload("res://scripts/world/houses.gd")
@@ -124,6 +125,20 @@ class GalleryFixture extends PortInteractable:
 				return PackedVector2Array([Vector2(-9, -3), Vector2(0, -7), Vector2(9, -3), Vector2(0, 1)])
 		return PackedVector2Array()
 
+	## A parede dos nomes raspados em 3D+2D (ped_parede_nomes); sem a peça, o kit_estela antigo.
+	## Devolve o ponto do primeiro sulco violeta.
+	func _estela_nomes(offset: Vector2) -> Vector2:
+		var art: Dictionary = Bairros3D.entry("ped_parede_nomes") if Bairros3D.on() else {}
+		draw_set_transform(offset)
+		if art.is_empty():
+			if not Art.draw_prop(self, "kit_estela"):
+				draw_rect(Rect2(-12, -60, 24, 58), Color("5a5f5a"))
+			draw_set_transform(Vector2.ZERO)
+			return offset + Vector2(0, -50)
+		draw_texture(art["texture"], -Vector2(art["pivot"]))
+		draw_set_transform(Vector2.ZERO)
+		return offset + _anchor(art, "sulcos", Vector2(0, -50))
+
 	func _draw() -> void:
 		if highlighted:
 			draw_set_transform(Vector2.ZERO, 0, Vector2(1, .5))
@@ -149,16 +164,12 @@ class GalleryFixture extends PortInteractable:
 						var inset := 3.0 + step * 3.5
 						draw_polyline(PackedVector2Array([Vector2(-16 + inset, -2), Vector2(0, -10 + inset * .5), Vector2(16 - inset, -2)]), Color("3b3f42"), 1.0)
 					draw_colored_polygon(PackedVector2Array([Vector2(-10, -2), Vector2(0, -7), Vector2(10, -2), Vector2(0, 3)]), Color(VIOLET, .22 * glow))
-					draw_set_transform(Vector2(18, -6))
-					Art.draw_prop(self, "kit_estela")
-					draw_set_transform(Vector2.ZERO)
+					_estela_nomes(Vector2(18, -6))
 				else:
 					# A estela dos nomes raspados (kit 3D+2D do Porto) com os sulcos violeta.
-					if not Art.draw_prop(self, "kit_estela"):
-						draw_rect(Rect2(-12, -60, 24, 58), Color("5a5f5a"))
+					var top := _estela_nomes(Vector2.ZERO)
 					for row in range(4):
-						var y := -50.0 + row * 8.0
-						draw_line(Vector2(-6, y), Vector2(5, y + 1), Color(VIOLET, .35 + .25 * glow), 1)
+						draw_line(top + Vector2(-6, row * 8), top + Vector2(5, row * 8 + 1), Color(VIOLET, .35 + .25 * glow), 1)
 			"stone":
 				draw_colored_polygon(PackedVector2Array([Vector2(-9, -2), Vector2(0, -6), Vector2(9, -2), Vector2(0, 2)]), Color(.02, .02, .03, .35))
 				draw_colored_polygon(PackedVector2Array([Vector2(-8, -3), Vector2(-7, -27), Vector2(0, -31), Vector2(7, -27), Vector2(8, -3), Vector2(0, 0)]), Color("1d1b24"))

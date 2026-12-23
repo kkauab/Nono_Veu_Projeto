@@ -1,0 +1,35 @@
+{
+  "name": "ped_parede_nomes",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    110,
+    163,
+    37,
+    67
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 67,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "sulcos": [
+      -3.0,
+      -38.4
+    ],
+    "pe": [
+      0.0,
+      -0.0
+    ]
+  }
+}

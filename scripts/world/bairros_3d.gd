@@ -72,6 +72,15 @@ const SWAPS := {
 	"oracle": {"kit_esfera@84.2;31.9": "obs_esfera_grande", "kit_esfera": "obs_esfera_b", "kit_estela": ["obs_estela", "obs_estela_b"],
 		"kit_mesa_escriba": ["obs_mesa", "obs_mesa_b"], "statue": "obs_babuino", "torch@77;28": "sinos_braseiro",
 		"torch": "sinos_braseiro_b"},
+	# Estrada das Cargas de Sal: o monte de sal com pá e cesto como marco, montes menores, caixas de sal, barris
+	# e a banca de toldo ocre; braseiros de bronze nas tochas.
+	"salt_road": {"kit_sal_monte@68.68;15.5": "sal_monte_marco", "kit_sal_monte": ["sal_monte_b", "sal_monte_c"],
+		"crate": ["sal_caixa", "geral_caixa_a", "geral_caixa_b"], "barrel": ["geral_barril_a", "geral_barril_b"],
+		"stall": "sal_banca", "torch": ["sinos_braseiro", "sinos_braseiro_b"],
+		# Acabamento r2 (23/12): sacos de sal claros, blocos de sal no lugar das pedras chatas, tendas e carroças.
+		"kit_sacos": ["sal_sacos_a", "sal_sacos_b"], "rubble": ["sal_blocos_a", "sal_blocos_b"],
+		"kit_tenda@58;19.56": "sal_tenda", "kit_tenda@60.62;22.7": "terra_tenda_a",
+		"kit_tenda@70.24;14.84": "terra_tenda_b", "kit_tenda": ["sal_tenda", "terra_tenda_a", "terra_tenda_b"], "kit_carroca": ["geral_carroca_a", "geral_carroca_b"]},
 }
 ## Peças novas (nome, tile, sólida). O mastro fica sobre o muro, sem colisão (PORTO_NATURAL §8.1).
 const NOVAS := {
@@ -121,7 +130,8 @@ const ZONE_THEME := {
 	"p1": "cais", "lower_dock": "cais", "copper_dock": "cais", "hub": "pedra", "p4": "cais", "b1": "cais",
 }
 ## Peças lisas da leva antiga trocadas em todo o mapa fora dos bairros prontos (os bairros têm as suas).
-const GLOBAL := {"kit_lenha": "jard_lenha", "kit_papiro_moita": ["jard_papiro_a", "jard_papiro_b", "jard_papiro_c"],
+const GLOBAL := {"kit_lenha": "jard_lenha", "crate": ["geral_caixa_a", "geral_caixa_b"],
+	"barrel": ["geral_barril_a", "geral_barril_b"], "kit_papiro_moita": ["jard_papiro_a", "jard_papiro_b", "jard_papiro_c"],
 	"kit_rede": ["geral_rede_a", "geral_rede_b"], "kit_sacos": ["geral_fardos_a", "geral_fardos_b", "geral_fardos_c"],
 	"kit_anforas": ["geral_jarros_a", "geral_jarros_b", "merc_jarros_chao"], "kit_corda": ["geral_corda_a", "geral_corda_b"],
 	"kit_carroca": ["geral_carroca_a", "geral_carroca_b"], "kit_tenda": ["geral_tenda_a", "geral_tenda_b"],
@@ -135,7 +145,9 @@ const GLOBAL := {"kit_lenha": "jard_lenha", "kit_papiro_moita": ["jard_papiro_a"
 	"statue": ["geral_obelisco_a", "geral_obelisco_c", "geral_obelisco_b"]}
 ## Peças gerais que entram também nos bairros prontos quando o bairro não tem versão própria delas
 ## (o obelisco pequeno era a peça que mais se repetia idêntica no mapa inteiro).
-const EM_TODA_PARTE := ["pillar", "statue", "kit_sarcofago", "kit_cabeca_soterrada"]
+## Peças cuja arte não traz sombra no chão: ficam com a base pintada antiga (world_prop.draw_ground).
+const SOMBRA_ANTIGA: Array[String] = []
+const EM_TODA_PARTE := ["pillar", "statue", "kit_sarcofago", "kit_cabeca_soterrada", "kit_tenda", "kit_sacos", "kit_carroca"]
 ## Peças sem colisão que mudam de lugar (tipo@x;y → tile novo): a touceira que tapava os pilares da pérgula.
 ## Marcos grandes: a mesma forma, base, porta e colisão do monumento antigo, com a textura nova, em qualquer bairro.
 const MARCOS := {"grand_temple": "marco_templo", "lighthouse": "marco_farol", "grand_obelisk": "marco_obelisco", "grand_arch": "marco_arco"}
@@ -191,7 +203,7 @@ static func entry(name: String) -> Dictionary:
 						feet.append(clipped)
 			result = {"name": name, "texture": texture, "image": image, "pivot": Vector2i(meta["pivot"][0], meta["pivot"][1]),
 				"canvas": Vector2i(meta["canvas"][0], meta["canvas"][1]), "height": float(meta.get("height_px", 64)),
-				"foundations": feet}
+				"foundations": feet, "ancoras": meta.get("ancoras", {})}
 	_entries[name] = result
 	return result
 
@@ -372,6 +384,9 @@ static func swap(prop: PortProp) -> void:
 	if art.is_empty():
 		return
 	prop.set_meta("bairro3d", art)
+	# A arte nova traz a própria sombra: sai a base pintada antiga (a colisão e _foundations não mudam).
+	if name not in SOMBRA_ANTIGA:
+		prop._ground_shade.clear()
 	for key: String in MOVES:
 		var at := Vector2(float(key.get_slice("@", 1).get_slice(";", 0)), float(key.get_slice(";", 1)))
 		if key.get_slice("@", 0) == prop.kind and at.distance_to(tile) < .15 and not prop._blocks:
