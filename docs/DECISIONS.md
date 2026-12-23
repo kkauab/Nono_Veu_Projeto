@@ -120,4 +120,5 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 ## Terra ao norte, 22/12/2026 (Kauã: "como um lugar onde não se pode ir, mas fica aparecendo")
 - O norte do Porto é terra firme contínua, como no mapa do caderno, e é só visual: não se pisa, não tem item, fera nem missão. Cada saída é fechada por algo que se vê (portão, caravana parada, muro partido e duna), nunca por parede invisível.
 - A câmera sobe até 120 px só perto das três saídas do norte; no resto do jogo ela continua a de sempre (escolha do Kauã, 22/12/2026).
+- Gente e camelos entram e saem pelas três estradas (pedido do Kauã, 23/12/2026), só visuais e poucos por vez. O muro se abre só no desenho; o Senu continua sem passar.
 - A terra nova fica em `layout.far_land`, separada de `layout.land`. Detalhes em `docs/CONTINENTE_NORTE.md`.

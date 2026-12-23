@@ -36,4 +36,4 @@ common/physics_ticks_per_second=60
 
 [nono_veu]
 
-arte_3d2d/viajantes_norte=false
+arte_3d2d/viajantes_norte=true

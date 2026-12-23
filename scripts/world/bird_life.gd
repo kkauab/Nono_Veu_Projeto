@@ -414,6 +414,8 @@ func _index_perches() -> void:
 				# Navio 3D (objetos_3d.gd): pouso no topo do mastro da arte nova, na vaga lida do cais.
 				if kind == "boat" and Objetos3D.on():
 					var art: Array = Objetos3D.boat_art(prop)
+					if art[0] == "":
+						perch["enabled"] = false   # vaga vazia de barco pequeno: sem onde pousar
 					var top := Objetos3D.mast_top(art[0])
 					if top != Vector2.ZERO:
 						ground = prop.position + art[1] + Vector2(top.x, 0)

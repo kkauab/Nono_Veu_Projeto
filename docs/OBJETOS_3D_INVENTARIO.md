@@ -197,6 +197,13 @@ Barcos de cenário (5): todos cabem 2x na água sem encostar em terra, em outro 
 no píer, então a prancha precisa de ~2 tiles com o casco 2x. Nenhum navio mercante ou barco grande chega
 às ilhas: na Ilha do Bennu só o barco de Sabu/Senu; o navio do Recife é um casco encalhado (cenário).
 
+Barcos pequenos (23/12): nas três bacias sem saída para o mar (8;5, 15;5,5 e 37;13) o navio de mastro dá
+lugar a `barco_canoa`, `barco_canoa2` (casco azul, segunda vaga no mesmo tablado), `barco_pesca` e
+`barco_balsa`, 4 proas cada, em `tools/blender/objetos_3d/pecas_tex.py`. A vaga é procurada perto de um alvo
+(`PEQUENOS` em `objetos_3d.gd`): toda a pegada em água funda (sem chão nem água rasa, 3 px de folga), 6 px
+de água até o cais, e o cais encostando no costado da proa à popa de um lado só (ou na ponta, para a balsa);
+gravada em `vagas.json`. Ficam desligados até a aprovação (`nono_veu/arte_3d2d/barcos_pequenos`).
+
 Casa mais alta esconde mais o Senu: hoje `world_prop.gd` deixa a peça a 45% de opacidade quando o Senu
 está atrás, pela linha do chão e pela arte medida coluna a coluna (`_hides`, `_ground_line`,
 `_art_bottom`); a altura vem de `Art.prop_extent`. Falta, na troca: medir essas colunas na arte nova

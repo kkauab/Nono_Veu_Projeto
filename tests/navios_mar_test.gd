@@ -122,7 +122,11 @@ func _run() -> void:
 	for node in world.actors.get_children():
 		if node is PortProp and node.kind == "boat":
 			var tile := Layout.unproject(node.position)
-			var small: bool = Objetos3D.on() and Objetos3D.boat_art(node)[0].begins_with("barco_")
+			var art_name: String = Objetos3D.boat_art(node)[0] if Objetos3D.on() else ""
+			var small: bool = art_name.begins_with("barco_")
+			if Objetos3D.on() and art_name == "":
+				check(false, "barco pequeno sem vaga junto ao cais (vaga vazia): %s" % tile)
+				continue
 			var ok := _reaches(tile)
 			lines.append("VAGA boat %s %s %s" % [tile, "pequeno" if small else "navio", "passa" if ok else "SEM SAIDA"])
 			if not small:

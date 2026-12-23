@@ -197,7 +197,8 @@ func draw_columns(canvas: CanvasItem, from: int, to: int) -> void:
 func draw_ground(canvas: CanvasItem) -> void:
 	for polygon in _ground_shade:
 		canvas.draw_colored_polygon(polygon, Color(.015, .025, .03, .28))
-	if _ground_shade.is_empty():
+	# Navio/barco 3D (objetos_3d.gd) desenhado na vaga, longe do nó: sem o retângulo de contato no nó.
+	if _ground_shade.is_empty() and not (kind == "boat" and has_meta("objetos_navio")):
 		_shadow(canvas, 17 if kind not in ["boat", "stall"] else 45, 7)
 
 func _hides(offset: Vector2) -> bool:

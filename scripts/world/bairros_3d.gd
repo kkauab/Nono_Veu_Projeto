@@ -69,7 +69,7 @@ const SWAPS := {
 		"kit_estela": ["escr_estela", "escr_estela_b", "sinos_estela"]},
 	# Observatório das Estrelas Mortas: esfera armilar de bronze como marco (a marca de Iri fica 105 px à direita,
 	# livre), estelas com o céu pintado, mesas de cálculo com merkhet e clepsidra, babuíno de Thoth no pedestal.
-	"oracle": {"kit_esfera@84.2;31.9": "obs_esfera", "kit_esfera": "obs_esfera_b", "kit_estela": ["obs_estela", "obs_estela_b"],
+	"oracle": {"kit_esfera@84.2;31.9": "obs_esfera_grande", "kit_esfera": "obs_esfera_b", "kit_estela": ["obs_estela", "obs_estela_b"],
 		"kit_mesa_escriba": ["obs_mesa", "obs_mesa_b"], "statue": "obs_babuino", "torch@77;28": "sinos_braseiro",
 		"torch": "sinos_braseiro_b"},
 }
