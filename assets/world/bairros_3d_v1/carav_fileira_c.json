@@ -1,0 +1,44 @@
+{
+  "name": "carav_fileira_c",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    77,
+    97,
+    97,
+    127
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [
+    [
+      [
+        -41.7,
+        -20.8
+      ],
+      [
+        0.0,
+        -41.7
+      ],
+      [
+        41.7,
+        -20.8
+      ],
+      [
+        0.0,
+        -0.0
+      ]
+    ]
+  ],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 127,
+  "metodo": "textura_v3"
+}

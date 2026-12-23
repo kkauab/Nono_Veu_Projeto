@@ -1,0 +1,44 @@
+{
+  "name": "cais_fileira_b",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    83,
+    81,
+    91,
+    145
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [
+    [
+      [
+        -41.7,
+        -20.8
+      ],
+      [
+        0.0,
+        -41.7
+      ],
+      [
+        41.7,
+        -20.8
+      ],
+      [
+        0.0,
+        -0.0
+      ]
+    ]
+  ],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 145,
+  "metodo": "textura_v3"
+}

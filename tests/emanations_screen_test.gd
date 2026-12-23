@@ -71,7 +71,7 @@ func _run() -> void:
 		var nous: Array = screen.nous_rows()
 		var free_before := int(world.store.data["fragments"])
 		_check(nous[0]["before"] == str(free_before) and nous[0]["after"] == str(free_before - int(Catalog.NODES[id]["cost"])) and nous[0]["changed"], "%s: Nous livres antes ▸ depois" % id)
-		_check(nous[2]["after"] == "%d/13" % (world.store.data["skills"].size() + 1), "%s: Emanações x/13 depois" % id)
+		_check(nous[2]["after"] == "%d/%d" % [world.store.data["skills"].size() + 1, Catalog.ORDER.size()], "%s: Emanações x/total depois" % id)
 		screen.begin_hold()
 		screen.advance_hold(Screen.HOLD_SECONDS)
 		await process_frame
@@ -102,15 +102,15 @@ func _run() -> void:
 	_check(int(world.store.data["fragments"]) == cost_free and not "lamina_ascendente" in world.store.data["skills"], "Cancelar o hold não cobra")
 
 	# --- Navegação: setas entre os nós e todos alcançáveis.
-	screen.select_skill("vontade")
-	await _key(KEY_RIGHT)
-	_check(screen.selected_id == "materia", "Seta para a direita: Vontade → Matéria")
+	screen.select_skill("pedra_limiar")
+	for step: Array in [[KEY_UP, Vector2.UP], [KEY_UP, Vector2.UP], [KEY_LEFT, Vector2.LEFT], [KEY_DOWN, Vector2.DOWN], [KEY_RIGHT, Vector2.RIGHT]]:
+		var from: String = screen.selected_id
+		var expected: String = Screen.neighbor(from, step[1])
+		await _key(step[0])
+		_check(expected != "" and screen.selected_id == expected, "Seta %s: %s → %s (%s)" % [step[1], from, expected, screen.selected_id])
+	screen.select_skill("pedra_limiar")
 	await _key(KEY_UP)
-	_check(screen.selected_id == "passo_etereo", "Seta para cima: Matéria → Passo etéreo")
-	await _key(KEY_LEFT)
-	_check(screen.selected_id == "ritmo_lamina", "Seta para a esquerda: Passo etéreo → Ritmo da lâmina")
-	await _key(KEY_DOWN)
-	_check(screen.selected_id == "vontade", "Seta para baixo: Ritmo da lâmina → Vontade")
+	_check(screen.selected_id == "raiz_da_lua", "Seta para cima: Pedra do Limiar → Raiz da Lua")
 	var reached := {"vontade": true}
 	var frontier := ["vontade"]
 	while not frontier.is_empty():
@@ -120,7 +120,7 @@ func _run() -> void:
 			if next != "" and not reached.has(next):
 				reached[next] = true
 				frontier.append(next)
-	_check(reached.size() == 13, "As setas alcançam os 13 nós (%d)" % reached.size())
+	_check(reached.size() == Catalog.ORDER.size(), "As setas alcançam todos os nós (%d)" % reached.size())
 	var target: Button = screen.nodes["olho_escriba"]
 	await _mouse(target.get_global_rect().get_center(), true)
 	await _mouse(target.get_global_rect().get_center(), false)

@@ -11,6 +11,9 @@ class_name BirdLife
 ## abaixo dos atores.
 
 const Catalog = preload("res://scripts/world/bird_catalog.gd")
+const Arvores = preload("res://scripts/world/arvores_3d.gd")
+const Bairros3D = preload("res://scripts/world/bairros_3d.gd")
+const Objetos3D = preload("res://scripts/world/objetos_3d.gd")
 const Layout = preload("res://scripts/world/port_layout.gd")
 const Threat = preload("res://scripts/world/fauna_threat.gd")
 
@@ -395,9 +398,26 @@ func _index_perches() -> void:
 				perch["enabled"] = false
 			else:
 				var offset: Vector2 = perch.get("offset", Vector2.ZERO)
-				if bool(prop.get("mirror")):
+				# Árvore 3D+2D: o pouso segue a copa nova.
+				var tree := Arvores.variant(prop) if kind == "palm" else {}
+				if not tree.is_empty():
+					offset.x = tree["poleiro"][0]
+					perch["alt"] = float(tree["poleiro"][1])
+				if tree.is_empty() and bool(prop.get("mirror")):
 					offset.x = -offset.x
 				ground = prop.position + offset
+				# Bairros 3D (bairros_3d.gd): pouso no alto da peça nova, na coluna do pivô.
+				var top3d := Bairros3D.perch(prop)
+				if top3d != Vector2.ZERO:
+					ground = prop.position + Vector2(top3d.x, 0)
+					perch["alt"] = top3d.y + 1.0
+				# Navio 3D (objetos_3d.gd): pouso no topo do mastro da arte nova, na vaga lida do cais.
+				if kind == "boat" and Objetos3D.on():
+					var art: Array = Objetos3D.boat_art(prop)
+					var top := Objetos3D.mast_top(art[0])
+					if top != Vector2.ZERO:
+						ground = prop.position + art[1] + Vector2(top.x, 0)
+						perch["alt"] = -top.y + 1.0
 		perch["ground"] = ground
 		perches_by_id[id] = perch
 		if not perch["enabled"]:

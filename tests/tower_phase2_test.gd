@@ -164,7 +164,7 @@ func _world_flow() -> void:
 	_check(world.store.data["skills"].is_empty() and world.store.data["fragments"] == 6 and world.store.data["respecs"] == 1 and world.store.data["coins"] == 390, "Banho devolve os Nous no menu")
 	_check(world.buy_skill("vontade"), "Reaprender depois do banho")
 	# Ficha de Senu: os valores batem com o jogador e o save.
-	_sheet_checks(world)
+	await _sheet_checks(world)
 	panel = _find(world.hud, "TowerPanel")
 	_check(FileAccess.get_file_as_string(path) == anchored, "Mudanças no menu esperam o Levantar")
 	panel.back()
@@ -204,8 +204,18 @@ func _sheet_checks(world: Node) -> void:
 		for row in section["rows"]:
 			_check(str(row[1]) != "" and str(row[1]) != "—", "Ficha sem linha vazia: " + str(row[0]))
 	world.hud.show_overlay("pause")
-	var page := _find(world.hud, "SheetValue_corpo_1") as Label
-	_check(page != null and page.text == str(world.player.max_health), "Página Senu do caderno mostra a ficha")
+	await process_frame
+	await process_frame
+	# Caderno v2: a ficha é desenhada; "sheet_drawn" guarda cada valor na linha que o desenhou.
+	var page := _find(world.hud, "PauseNotebook")
+	var drawn: Dictionary = page.get_meta("sheet_drawn", {}) if page != null else {}
+	var drawn_body: Dictionary = drawn.get("corpo", {})
+	var drawn_weapon: Dictionary = drawn.get("arma", {})
+	var drawn_build: Dictionary = drawn.get("build", {})
+	_check(page != null and page.page == "pause" and drawn_body.get("Vida máxima", "") == str(world.player.max_health), "Página Senu do caderno mostra a ficha")
+	_check(drawn_body.get("Esquiva", "") == body["Esquiva"][1], "Página Senu mostra a esquiva")
+	_check(drawn_weapon.get("Arma", "") == weapon.display_name + " +1" and drawn_weapon.get("Dano por golpe", "") == str(weapon.damage + world.player.damage_bonus), "Página Senu mostra a arma na mão e o dano")
+	_check(drawn_build.get("Vontade", "") == "1 Nous" and drawn_build.get("Nous", "") == "1 gastos · %d livres" % world.store.data["fragments"], "Página Senu mostra o caminho e os Nous")
 	world.hud.show_overlay("tower")
 
 func _shade_checks(world: Node, path: String) -> void:

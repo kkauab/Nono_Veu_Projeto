@@ -8,6 +8,11 @@ extends RefCounted
 ## Sem a arte instalada, interactable.gd volta ao desenho anterior.
 
 const DIR := "res://assets/world/totem_3d2d_v1/"
+const TEXTURED := "res://assets/world/bairros_3d_v1/totem_v3.png"
+## Kauã escolheu o texturizado em 22/12 (mesmo desenho, 89 px, mesmos veios); --objetos-antigos volta ao arenito liso
+## (comparação em qa/objetos_3d/totem_comparacao_r1.png).
+const USE_TEXTURED := true
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
 const VEIN := Color("f0cf7c")
 const CORE := Color("fff1c4")
 const VEIN_SHADER := """shader_type canvas_item;
@@ -37,6 +42,11 @@ static func _load() -> void:
 	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + "totem.json"))
 	if not meta is Dictionary: return
 	_base = _texture(DIR + "totem.png")
+	# Objetos 3D (bairros_3d.gd): a mesma pedra com a textura nova (mesmo desenho, pivô e veios);
+	# volta ao arenito liso com --objetos-antigos.
+	if USE_TEXTURED and Arte3D2D.on("objetos") and FileAccess.file_exists(TEXTURED):
+		var textured := _texture(TEXTURED)
+		if textured != null: _base = textured
 	_veins = _texture(DIR + "totem_veios.png")
 	if _base != null: _meta = meta
 	_shader = Shader.new()

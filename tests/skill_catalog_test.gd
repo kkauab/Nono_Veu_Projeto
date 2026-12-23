@@ -11,15 +11,20 @@ func _init() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	_check(Catalog.ORDER.size() == 13 and Catalog.NODES.size() == 13, "Thirteen nodes have stable IDs")
+	_check(Catalog.ORDER.size() == 73 and Catalog.NODES.size() == 73, "Phase 5: 73 nodes with stable IDs")
+	_check(Catalog.LEGACY_ORDER.size() == 13 and Catalog.ORDER.slice(0, 13) == Catalog.LEGACY_ORDER, "The 13 old IDs come first, in their old order")
 	_check(SaveStore.SKILLS == Catalog.NODES, "Legacy SKILLS alias uses the full catalog")
 	var ordered: Array = []
 	var cost := 0
-	for id in Catalog.ORDER:
-		_check(Catalog.requires_met(ordered, id), "Order follows prerequisite graph: " + id)
+	for id in Catalog.LEGACY_ORDER:
+		_check(Catalog.requires_met(ordered, id), "Legacy order follows prerequisite graph: " + id)
 		ordered.append(id)
 		cost += int(Catalog.NODES[id]["cost"])
-	_check(cost == 28, "Entire tree costs 28 Nous")
+	_check(cost == 28, "The 13 old nodes still cost 28 Nous")
+	_phase5_contracts()
+	ordered = _reach_all()
+	_check(ordered.size() == 73, "Every node is reachable from the three roots (%d)" % ordered.size())
+	_check(Catalog.total_cost() == 98, "Entire tree costs 98 Nous (%d)" % Catalog.total_cost())
 	_check(Catalog.valid_owned(ordered), "Full graph is a valid saved build")
 	_check(not Catalog.valid_owned(["vontade", "vontade"]), "Duplicate saved IDs are rejected")
 	_check(not Catalog.valid_owned(["not_a_skill"]), "Unknown saved IDs are rejected")
@@ -61,6 +66,47 @@ func _run() -> void:
 	_check(not loaded._valid(old_save), "Save schema rejects a hybrid missing its other branch")
 	print("SKILL_CATALOG_RESULT checks=%d failures=%d %s" % [checks, failures.size(), failures])
 	quit(0 if failures.is_empty() else 1)
+
+## Contratos da fase 5: tipos, custos, requisitos de "um dos vizinhos" e efeitos que somam.
+func _phase5_contracts() -> void:
+	var kinds := {}
+	for id in Catalog.ORDER:
+		var node: Dictionary = Catalog.NODES[id]
+		kinds[node["kind"]] = kinds.get(node["kind"], 0) + 1
+		var expected_cost := 2 if node["kind"] == "sefira" else 1
+		if id not in Catalog.LEGACY_ORDER:
+			_check(int(node["cost"]) == expected_cost, "%s costs %d" % [id, expected_cost])
+		for other in Catalog.links(id):
+			_check(Catalog.NODES.has(other), "%s links to an existing node (%s)" % [id, other])
+		var at: Vector2 = node["ui_position"]
+		_check(at.x >= 0.0 and at.x <= 1.0 and at.y >= 0.0 and at.y <= 1.0, "%s sits inside the graph" % id)
+	_check(kinds == {"folha": 36, "caminho": 22, "sefira": 10, "segredo": 5}, "10 sefirot, 22 paths, 36 leaves and 5 veiled leaves: %s" % kinds)
+	_check(Catalog.requires_met(["vontade"], "braco_montu") and not Catalog.requires_met([], "braco_montu"), "Braço de Montu opens from Vontade")
+	_check(Catalog.requires_met(["vontade", "braco_montu"], "tempera") and Catalog.requires_met(["vontade", "braco_montu"], "contra_ataque_agil") == false, "A new path needs one end; an old hybrid keeps both roots")
+	_check(Catalog.requires_met(["vontade", "braco_montu", "tempera"], "furia_sekhmet"), "A sefirá opens from any touching path")
+	_check(not Catalog.valid_owned(["furia_sekhmet"]), "A sefirá without any path is rejected")
+	_check(Catalog.blocker({"skills": ["vontade"], "fragments": 9}, "furia_sekhmet").contains("um destes"), "Blocker names the any-of requirement")
+	_check(Catalog.veiled({"skills": []}, "boca_de_apep") and not Catalog.veiled({"skills": [], "souls": ["ren"]}, "boca_de_apep") and not Catalog.veiled({}, "vontade"), "Apep leaves stay veiled until Ren")
+	var montu := Catalog.effects(["vontade", "braco_montu", "punho_de_bronze"])
+	_check(montu["damage_bonus"] == 13, "Damage bonuses add up: 4 + 6 + 3 (%s)" % montu["damage_bonus"])
+	var cool := Catalog.effects(["intelecto", "cheia_hapi", "orvalho"])
+	_check(is_equal_approx(cool["power_cooldown_scale"], .8 * .9), "New cooldown scales multiply the old one")
+	var neutral := Catalog.effects([])
+	_check(neutral["damage_percent"] == 0.0 and neutral["fire_scale"] == 1.0 and neutral["mercury_charges"] == 1 and neutral["mind_stagger_hits"] == 3, "Phase 5 keys start neutral")
+	var all := Catalog.effects(_reach_all())
+	_check(all["damage_reduction"] <= Catalog.DAMAGE_REDUCTION_CAP, "Damage reduction is capped")
+	_check(all["mercury_pierce"] == 3 and is_equal_approx(all["mercury_cooldown"], 6.0), "Convergence still overrides the basic seal")
+
+func _reach_all() -> Array:
+	var owned: Array = []
+	var changed := true
+	while changed:
+		changed = false
+		for id in Catalog.ORDER:
+			if id not in owned and Catalog.requires_met(owned, id):
+				owned.append(id)
+				changed = true
+	return owned
 
 func _check(condition: bool, description: String) -> void:
 	checks += 1

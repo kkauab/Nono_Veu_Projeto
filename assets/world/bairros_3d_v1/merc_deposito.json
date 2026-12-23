@@ -1,0 +1,44 @@
+{
+  "name": "merc_deposito",
+  "canvas": [
+    440,
+    440
+  ],
+  "pivot": [
+    220,
+    380
+  ],
+  "used": [
+    145,
+    217,
+    162,
+    171
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [
+    [
+      [
+        -69.3,
+        -34.7
+      ],
+      [
+        3.0,
+        -70.8
+      ],
+      [
+        72.3,
+        -36.2
+      ],
+      [
+        0.0,
+        -0.0
+      ]
+    ]
+  ],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 171,
+  "metodo": "textura_v3"
+}

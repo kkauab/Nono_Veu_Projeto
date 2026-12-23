@@ -1,0 +1,25 @@
+{
+  "name": "arq_sarcofago_c",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    86,
+    177,
+    63,
+    44
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 44,
+  "metodo": "textura_v3"
+}

@@ -90,8 +90,8 @@
    "last_name:6",
    "last_name:7"
   ],
-  "nota": "trajetória real da ponta da Chave-Lança; desenhar sobre o Porteiro nas vistas de costas e sob ele nas outras",
-  "faixa": 32
+  "faixa": 32,
+  "nota": "trajetória real da ponta da Chave-Lança; desenhar sobre o Porteiro nas vistas de costas e sob ele nas outras"
  },
  "brilho": {
   "arquivo": "brilho.png",
@@ -241,36 +241,36 @@
     -74
    ],
    "warning:0": [
-    43,
-    -77
+    -11,
+    -82
    ],
    "warning:1": [
-    57,
-    -48
+    18,
+    -80
    ],
    "warning:2": [
     38,
-    -20
+    -63
    ],
    "warning:3": [
-    -3,
-    -10
+    35,
+    -40
    ],
    "warning:4": [
-    -42,
-    -24
+    11,
+    -27
    ],
    "warning:5": [
-    -56,
-    -53
+    -15,
+    -37
    ],
    "warning:6": [
-    -37,
-    -80
+    -30,
+    -49
    ],
    "warning:7": [
-    4,
-    -90
+    -31,
+    -68
    ],
    "echo_charge:0": [
     37,
@@ -369,36 +369,36 @@
     -54
    ],
    "last_name:0": [
-    30,
-    -25
+    -8,
+    -81
    ],
    "last_name:1": [
-    -11,
-    -20
+    20,
+    -77
    ],
    "last_name:2": [
-    -45,
-    -37
+    37,
+    -60
    ],
    "last_name:3": [
-    -53,
-    -66
+    32,
+    -39
    ],
    "last_name:4": [
-    -29,
-    -90
+    8,
+    -27
    ],
    "last_name:5": [
-    12,
-    -95
+    -14,
+    -40
    ],
    "last_name:6": [
-    46,
-    -78
+    -28,
+    -51
    ],
    "last_name:7": [
-    54,
-    -49
+    -28,
+    -69
    ]
   }
  },

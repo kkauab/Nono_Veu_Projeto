@@ -1,4 +1,5 @@
 extends SceneTree
+const Objetos3D = preload("res://scripts/world/objetos_3d.gd")
 
 # Barco de Sabu: píeres, embarque, remada com inércia, costa sólida, ânforas,
 # travessia até a Ilha do Bennu, atracação e o barco voltando ao píer do lado do
@@ -89,6 +90,11 @@ func _test_smoothness() -> void:
 			ships += 1
 			var material := node.material as ShaderMaterial
 			if material != null and material.shader == Sea.MOORED_SHADER and node.has_node("ShipWater") and material.get_shader_parameter("hull_bottom") != null:
+				seated += 1
+			# Navio 3D com textura (objetos_3d.gd): mesma água, no shader do casco 2x, com anéis próprios.
+			elif Objetos3D.on() and material != null and material.shader == Objetos3D.WATER_SHADER and node.has_node("ObjetosAgua") \
+					and material.get_shader_parameter("hull_bottom") is Texture2D and float(material.get_shader_parameter("depth")) >= (Objetos3D.DEPTH_PEQUENO if Objetos3D.boat_art(node)[0].begins_with("barco_") else 6.0) \
+					and node.get_node("ObjetosAgua").is_processing():
 				seated += 1
 	_check(ships > 0 and seated == ships, "every moored ship sits in the water (%d of %d)" % [seated, ships])
 	var keel := Sea.keel_line(PackedFloat32Array([NAN, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 2.0, NAN]))

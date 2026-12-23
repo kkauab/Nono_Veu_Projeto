@@ -5,6 +5,7 @@ extends RefCounted
 ## que Senu carrega agora. Ver docs/MUNDO_CASAS_LOJAS.md.
 
 const Economy = preload("res://scripts/economy/economy.gd")
+const SkillCatalog = preload("res://scripts/progression/skill_catalog.gd")
 
 const ITEMS := {
 	"jarro_balsamo": {"name": "Jarro de bálsamo", "description": "Mais uma carga de cura (tecla R). As cargas voltam cheias ao meditar num santuário.", "price": 35, "limit": 3, "requires": []},
@@ -93,6 +94,9 @@ static func capacity(data: Dictionary, charge: String) -> int:
 	for id in ITEMS:
 		if str(ITEMS[id].get("charge_bonus", "")) == charge:
 			total += owned(data, id)
+	# Fase 5: o Jarro a mais da árvore soma um jarro a quem já comprou algum.
+	if charge == "balsamo" and total > 0 and data.get("skills") is Array and "jarro_extra" in data["skills"]:
+		total += int(SkillCatalog.effects(data["skills"])["balm_capacity_bonus"])
 	return total
 
 static func charges(data: Dictionary, charge: String) -> int:
@@ -143,7 +147,7 @@ static func _set_charges(data: Dictionary, charge: String, amount: int) -> void:
 	data["items"][charge] = clampi(amount, 0, capacity(data, charge))
 
 ## Usado pelo save_store para recusar arquivos adulterados.
-static func valid_state(purchases: Variant, items: Variant) -> bool:
+static func valid_state(purchases: Variant, items: Variant, skills: Variant = []) -> bool:
 	if not purchases is Dictionary or not items is Dictionary:
 		return false
 	for id in purchases:
@@ -152,7 +156,7 @@ static func valid_state(purchases: Variant, items: Variant) -> bool:
 	for charge in items:
 		if not CHARGES.has(charge) or not _whole(items[charge]) or items[charge] < 0:
 			return false
-		if items[charge] > capacity({"purchases": purchases}, charge):
+		if items[charge] > capacity({"purchases": purchases, "skills": skills if skills is Array else []}, charge):
 			return false
 	return true
 

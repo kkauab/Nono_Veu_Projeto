@@ -9,6 +9,10 @@ const PEOPLE := ["estivador", "carregador", "peixeira", "mercador", "marinheiro"
 	"hori", "sabu", "merit", "nakht", "adiam", "tarek", "ankhet"]
 const EXTRAS := ["carregador", "estivador", "aguadeira", "alquimista", "marinheiro", "caravaneiro", "remador", "peregrina",
 	"escriba", "sacerdote", "velho"]
+## Presets CC0 (render_porto.py --vida, 21/12/2026).
+const VIDA := {"marinheiro": ["sit_down", "sit", "sit_up", "wave"], "velho": ["sit_down", "sit", "sit_up", "wave"],
+	"aguadeira": ["wave"], "caravaneiro": ["wave"], "escriba": ["wave"], "padeira": ["wave", "work"], "sacerdote": ["wave"],
+	"mercadora": ["wave"], "peixeira": ["work"], "nakht": ["hammer"]}
 var checks := 0
 var failures: Array[String] = []
 
@@ -35,6 +39,8 @@ func _run() -> void:
 		if who == "velho":
 			names.append("play")
 		_manifest(who + "_extra", names)
+	for who in VIDA:
+		_vida(who, VIDA[who])
 	await _behaviour("peixeira")
 	await _behaviour("sentinela")
 	await _behaviour("ankhet")
@@ -74,6 +80,21 @@ func _manifest(who: String, clips: Array = ["idle", "walk", "talk"]) -> void:
 				var low := 18 if name == "bend" else 28
 				ok(row[4] < 0 and row[4] + row[2] > 0 and row[5] < -(low - 3) and row[5] + row[3] <= 14, "%s/%s pivô nos pés %s" % [who, name, str(row)])
 				ok(-row[5] >= low and -row[5] <= 75, "%s/%s altura %d px" % [who, name, -row[5]])
+
+
+func _vida(who: String, clips: Array) -> void:
+	var Art := preload("res://scripts/world/townsfolk_3d2d_art.gd")
+	for name: String in clips:
+		ok(Art.has_clip(who, name), "%s_vida tem %s" % [who, name])
+		if not Art.has_clip(who, name):
+			continue
+		var s = Art.sheet(who + "_vida")
+		ok(s.is_loop(name) == (name in ["sit", "work", "hammer"]), "%s/%s laço" % [who, name])
+		ok(int(s.data["verificacao_manto"].get("erros", 0)) == 0, who + "_vida roupa/capa 0 erros")
+		for d in 8:
+			for row: Array in s.clips[name]["direcoes"][str(d)]:
+				ok(row[0] + row[2] <= s.atlas.get_width() and row[1] + row[3] <= s.atlas.get_height(), "%s/%s região" % [who, name])
+				ok(row[4] < 0 and row[4] + row[2] > 0 and row[5] < -12 and row[5] + row[3] <= 20, "%s/%s sobre o pivô %s" % [who, name, str(row)])
 
 
 func _behaviour(who: String) -> void:

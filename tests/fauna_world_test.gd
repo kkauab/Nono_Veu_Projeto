@@ -7,6 +7,7 @@ extends SceneTree
 ## Uso: Godot --headless --path . --script res://tests/fauna_world_test.gd -- --qa
 
 const Threat = preload("res://scripts/world/fauna_threat.gd")
+const Objetos3D = preload("res://scripts/world/objetos_3d.gd")
 var world: Node
 var checks := 0
 var failures: Array[String] = []
@@ -63,7 +64,14 @@ func _perches(birds: BirdLife, animals: AnimalLife) -> void:
 		if perch.has("prop"):
 			var prop: Node2D = null
 			for node in world.actors.get_children():
-				if node is PortProp and node.kind == perch["prop"] and node.position.distance_to(ground) < 12.0:
+				if not node is PortProp or node.kind != perch["prop"]: continue
+				# Navio 3D (objetos_3d.gd): o pouso fica no topo do mastro da arte nova (até 6 px), longe do pivô do casco.
+				if node.kind == "boat" and Objetos3D.on():
+					var art: Array = Objetos3D.boat_art(node)
+					var top := Objetos3D.mast_top(art[0])
+					if top != Vector2.ZERO and (node.position + art[1] + top).distance_to(ground - Vector2(0, perch["alt"])) < 6.0:
+						prop = node
+				elif node.position.distance_to(ground) < 12.0:
 					prop = node
 			check(prop != null, "Poleiro '%s' fica sobre um(a) %s" % [id, perch["prop"]])
 		else:

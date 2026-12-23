@@ -4,6 +4,7 @@ extends SceneTree
 
 const Catalog = preload("res://scripts/world/port_life_catalog.gd")
 const Life = preload("res://scripts/world/port_life.gd")
+const Objetos3D = preload("res://scripts/world/objetos_3d.gd")
 const Economy = preload("res://scripts/economy/economy.gd")
 var world: Node
 var space: PhysicsDirectSpaceState2D
@@ -114,11 +115,19 @@ func _ships() -> void:
 		var docked_at_berth := true
 		var heading_ok := true
 		for step in range(2400):
+			var before: Vector2 = ship.position
 			ship.advance(.5)
+			# Navio 3D (objetos_3d.gd): a proa segue o movimento; só o último trecho, encostando, vai de lado.
+			var motion: Vector2 = ship.position - before
+			if Objetos3D.on() and ship.state == "arriving" and motion.length() > .5:
+				var last_leg: bool = ship._point == ship._route.size() - 1 and not ship.berth_heading.is_empty()
+				if last_leg:
+					if ship.heading != ship.berth_heading: heading_ok = false
+				elif Objetos3D.heading_vector(ship.heading).dot(motion.normalized()) < .7: heading_ok = false
 			if seen[seen.size() - 1] != ship.state: seen.append(ship.state)
 			if ship.visible and catalog.has(Vector2i((PortLayout.unproject(ship.position) + Vector2(.5, .5)).floor())): in_water = false
 			if ship.state == "docked" and ship.position.distance_to(berth) > 1.0: docked_at_berth = false
-			if ship.state == "arriving" and ship.mirror != (berth.x < ship.arrive[0].x): heading_ok = false
+			if not Objetos3D.on() and ship.state == "arriving" and ship.mirror != (berth.x < ship.arrive[0].x): heading_ok = false
 		var order := " → ".join(seen)
 		check(order.contains("away → arriving → docked"), "%s chega e atraca (%s)" % [ship.ship_id, order])
 		check(order.contains("docked → astern → leaving") if not ship.astern.is_empty() else order.contains("docked → leaving"), "%s sai do cais pelo caminho certo" % ship.ship_id)

@@ -1,0 +1,25 @@
+{
+  "name": "terra_portao",
+  "canvas": [
+    320,
+    320
+  ],
+  "pivot": [
+    160,
+    270
+  ],
+  "used": [
+    31,
+    111,
+    169,
+    163
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 163,
+  "metodo": "textura_v3"
+}

@@ -25,7 +25,7 @@ func _run() -> void:
 	_check(world.player.position == old_position and world.player.health == old_health and JSON.stringify(world.store.data) == old_state, "Opening the character page cannot move Senu, deal damage or change progress")
 	_check(book.get_node_or_null("NotebookTab_controls") == null and book.get_node_or_null("NotebookTab_save") == null, "Controls and saving are not top-level pause options")
 	_check(book.get_node_or_null("NotebookTab_tree") == null, "Emanações left the notebook: the tree has its own screen")
-	for page in ["journal", "map", "inventory", "settings", "exit"]:
+	for page in ["journal", "map", "notes", "inventory", "settings", "exit"]:
 		book.get_node("NotebookTab_" + page).pressed.emit()
 		book = hud.get_node("PauseNotebook")
 		_check(book.page == page and paused, page + " is a page in the same paused notebook")
@@ -45,8 +45,8 @@ func _run() -> void:
 	hud.show_overlay("")
 	hud.show_overlay("pause")
 	book = hud.get_node("PauseNotebook")
-	book.get_node("NotebookResume").pressed.emit()
-	_check(not paused and hud.overlay == "", "Continue on the Senu page resumes the world")
+	book.get_node("NotebookClose").pressed.emit()
+	_check(not paused and hud.overlay == "", "The seal at the foot of the book (Esc · Continuar jornada) resumes the world")
 	world.queue_free()
 	await process_frame
 	print("PAUSE NOTEBOOK checks=%d failures=%d %s" % [checks, failures.size(), failures])

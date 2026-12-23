@@ -393,7 +393,7 @@ func _draw_row(index: int, row: Array) -> void:
 	_text(str(row[1]), Vector2(TEXT_X, rect.position.y + 27), 20, color, true)
 	if str(row[2]) != "":
 		var detail := str(row[2])
-		var width: float = hud.font.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var width: float = _tw(detail, 12)
 		_text(detail, Vector2(rect.end.x - 18 - width, rect.position.y + 25), 12, GOLD if enabled else WARN)
 	_fade_line(Vector2(52, rect.end.y + 4), 300, GOLD, .45)
 
@@ -404,7 +404,7 @@ func _draw_balance(at: Vector2) -> void:
 	if icons.get("obolo") != null: _pixel(icons["obolo"], Vector2(x + 5, at.y - 4), 11)
 	var coins := "%d óbolos" % Economy.coins(data)
 	_text(coins, Vector2(x + 16, at.y), 11, IVORY)
-	x += 16 + hud.font.get_string_size(coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 28
+	x += 16 + _tw(coins, 11) + 28
 	if icons.get("nous") != null: _pixel(icons["nous"], Vector2(x + 4, at.y - 4), 12)
 	_text("%d Nous" % int(data["fragments"]), Vector2(x + 16, at.y), 11, IVORY)
 
@@ -412,9 +412,9 @@ func _draw_keys(at: Vector2) -> void:
 	var x := at.x
 	for pair in [["[E]", "Escolher"], ["[Esc]", "Levantar" if mode == "menu" else "Voltar"], ["[W/S]", "Mover"]]:
 		_text(pair[0], Vector2(x, at.y), 11, GOLD)
-		x += hud.font.get_string_size(pair[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 6
+		x += _tw(pair[0], 11) + 6
 		_text(pair[1], Vector2(x, at.y), 11, IVORY)
-		x += hud.font.get_string_size(pair[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22
+		x += _tw(pair[1], 11) + 22
 
 ## Filete de bronze que some para a direita.
 func _fade_line(from: Vector2, length: float, color: Color, strength: float) -> void:
@@ -423,24 +423,59 @@ func _fade_line(from: Vector2, length: float, color: Color, strength: float) -> 
 		var a := from + Vector2(length * index / steps, 0)
 		draw_line(a, a + Vector2(length / steps, 0), Color(color, strength * (1.0 - float(index) / steps)), 1.0)
 
+# Nitidez (16/12/2026): texto e ícones em pixels da janela, como na tela da Árvore
+# (emanations_screen.gd): posição inteira, fonte em múltiplos de 16 px e sem sobreamostragem.
+const EmanationsScreen = preload("res://scripts/ui/emanations_screen.gd")
+var _crisp := {}
+
+func _font_for(serif: bool) -> Font:
+	var key := "title" if serif else "body"
+	if not _crisp.has(key): _crisp[key] = EmanationsScreen.crisp_font(hud.title_font if serif else hud.font)
+	return _crisp[key]
+
+func _window_scale() -> float:
+	if not is_inside_tree(): return 1.0
+	return maxf(.01, get_viewport().get_final_transform().get_scale().x)
+
+func _text_px(point_size: int) -> int:
+	var scale: float = hud._factor * _window_scale()
+	# Janela menor que 1280 × 720: segue proporcional para caber.
+	if scale < 1.32: return maxi(1, roundi(point_size * scale))
+	return 16 * maxi(1, floori(point_size * scale / 16.0 + .4))
+
+## Largura em unidades do HUD (960 × 540), medida no tamanho real da janela.
+func _tw(text: String, point_size: int, serif := false) -> float:
+	return _font_for(serif).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _text_px(point_size)).x / (hud._factor * _window_scale())
+
 func _text(text: String, position: Vector2, point_size: int, color: Color, serif := false, width := -1.0) -> void:
-	var chosen: Font = hud.title_font if serif else hud.font
+	var lines: Array = [text]
 	if width > 0.0:
-		var lines: String = hud._wrapped_text(text, width, chosen, point_size)
-		var row := 0
-		for line in lines.split("\n"):
-			draw_string(chosen, position + Vector2(0, row * (point_size + 5)), line, HORIZONTAL_ALIGNMENT_LEFT, -1, point_size, color)
-			row += 1
-		return
-	draw_string(chosen, position, text, HORIZONTAL_ALIGNMENT_LEFT, -1, point_size, color)
+		lines = []
+		var line := ""
+		for word in text.split(" ", false):
+			var proposed: String = word if line.is_empty() else line + " " + word
+			if not line.is_empty() and _tw(proposed, point_size, serif) > width:
+				lines.append(line)
+				line = word
+			else:
+				line = proposed
+		lines.append(line)
+	var s := _window_scale()
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE / s)
+	for row in range(lines.size()):
+		var at: Vector2 = position + Vector2(0, row * (point_size + 5))
+		var pixel: Vector2 = ((hud._offset + at * hud._factor) * s).round()
+		draw_string(_font_for(serif), pixel, str(lines[row]), HORIZONTAL_ALIGNMENT_LEFT, -1, _text_px(point_size), color)
+	draw_set_transform(hud._offset, 0, Vector2.ONE * hud._factor)
 
 ## Ícone em pixels de tela e escala inteira (nearest), centrado num ponto do HUD.
 func _pixel(texture: Texture2D, center: Vector2, room: float, tint: Color = Color.WHITE) -> void:
 	var factor: float = hud._factor
 	var offset: Vector2 = hud._offset
+	var s := _window_scale()
 	var native := texture.get_size()
-	var whole := maxf(1.0, roundf(room * factor / maxf(native.x, native.y))) if room > 0.0 else 2.0 * maxf(1.0, floorf(factor + .001))
+	var whole := maxf(1.0, roundf(room * factor * s / maxf(native.x, native.y))) if room > 0.0 else 2.0 * maxf(1.0, floorf(factor * s + .001))
 	var box := native * whole
-	draw_set_transform(Vector2.ZERO)
-	draw_texture_rect(texture, Rect2((offset + center * factor - box * .5).floor(), box), false, tint)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE / s)
+	draw_texture_rect(texture, Rect2(((offset + center * factor) * s - box * .5).round(), box), false, tint)
 	draw_set_transform(offset, 0, Vector2.ONE * factor)

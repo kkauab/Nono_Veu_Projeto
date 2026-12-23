@@ -1,0 +1,25 @@
+{
+  "name": "geral_cabeca_a",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    87,
+    145,
+    83,
+    74
+  ],
+  "base_m": [
+    2.2,
+    2.2
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 74,
+  "metodo": "textura_v3"
+}

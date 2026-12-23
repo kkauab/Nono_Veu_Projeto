@@ -10,6 +10,7 @@ extends RefCounted
 
 const Layout = preload("res://scripts/world/port_layout.gd")
 const SeaArt = preload("res://scripts/world/sea_art.gd")
+const IsleGround = preload("res://scripts/world/isle_ground.gd")
 const SHEET := "sea_beasts_v1"
 ## Distância mínima entre duas escadas, em tiles.
 const SPACING := 7.0
@@ -59,7 +60,8 @@ static func build(game, docks: Dictionary) -> void:
 	var spots := compute(game, docks)
 	var art := LadderArt.new()
 	art.name = "SeaLadders"
-	art.spots = spots
+	# Na praia da Ilha do Bennu não há paredão: o ponto de saída fica, sem escada.
+	art.spots = spots.filter(func(spot: Dictionary) -> bool: return not IsleGround.beach(spot["tile"]))
 	# Depois dos pedaços de chão e, como eles, atrás dos desenhos do próprio layout.
 	art.show_behind_parent = true
 	game.layout.add_child(art)
@@ -67,7 +69,7 @@ static func build(game, docks: Dictionary) -> void:
 		var point := ClimbPoint.new()
 		point.item_id = "ladder_%d_%d_%s" % [spot["tile"].x, spot["tile"].y, spot["face"]]
 		point.kind = "sea_ladder"
-		point.label = "Subir a escada"
+		point.label = "Sair pela areia" if IsleGround.beach(spot["tile"]) else "Subir a escada"
 		point.active = false
 		point.position = spot["top"]
 		point.water = spot["water"]

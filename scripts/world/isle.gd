@@ -10,6 +10,7 @@ const IsleStory = preload("res://scripts/world/isle_story.gd")
 const SeaArt = preload("res://scripts/world/sea_art.gd")
 const NpcArt = preload("res://scripts/world/npc_art.gd")
 const Art = preload("res://scripts/world/port_art.gd")
+const Arvores = preload("res://scripts/world/arvores_3d.gd")
 const Layout = preload("res://scripts/world/port_layout.gd")
 const FarIslesLayout = preload("res://scripts/world/far_isles_layout.gd")
 const FarIsles = preload("res://scripts/world/far_isles.gd")
@@ -29,9 +30,13 @@ class IsleProp extends Node2D:
 	var _tick := 0.0
 	var _hero: Node2D
 	var _fade := 1.0
+	var _arvore: Dictionary = {}
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if Arvores.KINDS.has(kind):
+			_arvore = Arvores.variant(self)
+			Arvores.add_base(self)
 		_clock = fposmod(position.x * .017 + position.y * .009, 3.0)
 		if solid and SOLID_RADIUS.has(kind):
 			var body := StaticBody2D.new()
@@ -43,7 +48,8 @@ class IsleProp extends Node2D:
 			collider.shape = shape
 			body.add_child(collider)
 			add_child(body)
-		set_process(CANOPY.has(kind))
+		# Copas e juncos mais altos que Senu; os arbustos baixos não o escondem.
+		set_process(CANOPY.has(kind) or (not _arvore.is_empty() and float(_arvore["tamanho"][1]) > 36.0))
 
 	## Copas altas somem pela metade quando Senu passa atrás delas.
 	func _process(delta: float) -> void:
@@ -56,7 +62,9 @@ class IsleProp extends Node2D:
 		var fade := 1.0
 		if is_instance_valid(_hero) and _hero.visible:
 			var offset := _hero.global_position - global_position
-			var canopy: Vector2 = CANOPY[kind]
+			var canopy: Vector2 = CANOPY.get(kind, Vector2.ZERO)
+			if not _arvore.is_empty():
+				canopy = Vector2(_arvore["tamanho"][1], _arvore["tamanho"][0] * .45)
 			if offset.y < 0 and offset.y > -canopy.x and absf(offset.x) < canopy.y:
 				fade = .45
 		if fade != _fade:
@@ -64,6 +72,10 @@ class IsleProp extends Node2D:
 			modulate.a = fade
 
 	func _draw() -> void:
+		if not _arvore.is_empty():
+			draw_rect(Rect2(-12, -2, 24, 4), Color(.01, .025, .03, .22))
+			Arvores.draw(self, _arvore)
+			return
 		if kind == "palm":
 			draw_rect(Rect2(-12, -2, 24, 4), Color(.01, .025, .03, .22))
 			if Art.draw_prop(self, "palm"):

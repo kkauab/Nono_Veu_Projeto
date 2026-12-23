@@ -1,0 +1,25 @@
+{
+  "name": "sinos_estandarte",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    116,
+    122,
+    29,
+    99
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 99,
+  "metodo": "textura_v3"
+}

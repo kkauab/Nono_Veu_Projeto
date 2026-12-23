@@ -1,0 +1,25 @@
+{
+  "name": "merc_jarros_chao",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    66,
+    118,
+    49,
+    39
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 39,
+  "metodo": "textura_v3"
+}

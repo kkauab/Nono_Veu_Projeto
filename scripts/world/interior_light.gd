@@ -10,6 +10,7 @@ var house: Dictionary = {}
 var view: RoomView
 var _time := 0.0
 var _floor := PackedVector2Array()
+var _senu_inside := true
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -20,7 +21,13 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	queue_redraw()
+	# Só redesenha com Senu na sala, e uma última vez quando ele sai: as 10 salas
+	# redesenhadas com ele na rua custavam uns 9 ms por quadro.
+	var senu := get_tree().get_first_node_in_group("player") as Node2D
+	var inside := senu == null or Rect2(view.origin, view.size).grow(4).has_point(view.unproject(senu.position))
+	if inside or _senu_inside:
+		queue_redraw()
+	_senu_inside = inside
 
 func _draw() -> void:
 	_floor = _floor_polygon()

@@ -33,3 +33,7 @@ common/physics_ticks_per_second=60
 2d_physics/layer_2="Senu"
 2d_physics/layer_3="Inimigos"
 
+
+[nono_veu]
+
+arte_3d2d/viajantes_norte=false

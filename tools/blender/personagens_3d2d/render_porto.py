@@ -31,13 +31,17 @@ QA = ROOT / "qa/personagens_3d2d/porto"
 SCRATCH = ROOT / f"tmp/porto_3d2d_render_{__import__('os').getpid()}.png"   # um por processo (renders em paralelo)
 R.TILE = (224, 224)
 R.PIVOT = (112, 140)
-NUMERIC = ("narrow", "yaw", "drop", "fwd", "side", "hip_twist", "pitch", "twist", "roll", "stretch", "head_level", "glow", "flip")
+NUMERIC = ("narrow", "yaw", "drop", "fwd", "side", "hip_twist", "pitch", "twist", "roll", "stretch", "head_level", "glow", "flip", "mostra")
 STONE = (0.47, 0.45, 0.39)
 KINDS = ["guard", "runner", "lancer", "keeper"]
 NAMES = {"guard": "Guarda", "runner": "Corredor", "lancer": "Lanceiro", "keeper": "Guardião"}
 STATS = {}
 CLIPS = {}
 EXTRAS = "--extras" in sys.argv      # moradores: só as poses extras (carga, curvar, pescar, alaúde) -> <nome>_extra.png/.json
+
+
+VIDA = "--vida" in sys.argv          # moradores: sentar, acenar, trabalhar, martelar (clips_vida.py) -> <nome>_vida.png/.json
+VIDA_ORDER = []
 
 
 def ease(kind, f):
@@ -70,6 +74,9 @@ def pose_clip(scene, rig, clip, u, cape=None):
     R.apply_pose(rig, src)
     P.update()
     P.apply_offsets(rig, off)
+    if off.get("mostra"):
+        import golpes_presets
+        golpes_presets.mostrar_arma(rig, off["mostra"])
     F.pose(rig, off.get("glow", 0.5), off["grip"], off.get("narrow", 0.0), off.get("flip", 0.0))
     F.pose_cape(rig, cape)
 
@@ -130,15 +137,25 @@ def setup(kind):
         person = FM.PEOPLE[kind]
         CLIPS = CM.clips(person.get("prop"))
         CLIPS.update(CM.extra_clips(person.get("prop"), person.get("fish", False), person.get("oud", False)))
-        return R.reset_scene("morador")
+        cena = R.reset_scene("morador")
+        if VIDA:
+            import clips_vida
+            VIDA_ORDER[:] = clips_vida.ligar(CM, cena[1], kind, person.get("prop"), CLIPS)
+        return cena
     F, C = FPORTO, CPORTO
     F.KIND = kind
     R.KEEP_WEAPONS = ("Weapon_Daggers_",) if kind == "runner" else ("__nenhuma__",)
     CLIPS = C.clips(kind)
-    return R.reset_scene("porto")
+    cena = R.reset_scene("porto")
+    if "--golpes" in sys.argv:      # golpes, danos e repouso extra dos presets CC0 (no jogo desde 21/12/2026)
+        import golpes_porto
+        golpes_porto.ligar(C, cena[1], kind, CLIPS)
+    return cena
 
 
 def order():
+    if VIDA and C is CM:
+        return VIDA_ORDER
     if EXTRAS and C is CM:
         return [n for n in CM.EXTRA_ORDER if n in CLIPS]
     return C.ORDER
@@ -350,7 +367,7 @@ def build_kind(kind):
     manifest["verificacao_manto"] = dict(STATS)
     out = ROOT / "assets/sprites/moradores_3d2d_v1" if kind in FM.PEOPLE else OUT_DIR
     out.mkdir(parents=True, exist_ok=True)
-    stem = f"{kind}_extra" if EXTRAS and kind in FM.PEOPLE else kind
+    stem = kind + ("_vida" if VIDA else "_extra" if EXTRAS else "") if kind in FM.PEOPLE else kind
     R.save_png(atlas, out / f"{stem}.png")
     (out / f"{stem}.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"MANTO_VERIFICADO {kind} {STATS}")

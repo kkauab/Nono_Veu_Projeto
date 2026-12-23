@@ -1,0 +1,25 @@
+{
+  "name": "escr_estela_b",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    112,
+    158,
+    33,
+    61
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 61,
+  "metodo": "textura_v3"
+}

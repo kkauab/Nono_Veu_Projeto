@@ -1,0 +1,25 @@
+{
+  "name": "geral_carroca_a",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    92,
+    171,
+    60,
+    51
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 51,
+  "metodo": "textura_v3"
+}

@@ -1,0 +1,1986 @@
+{
+	"bases": [
+		"canteiro_a",
+		"canteiro_b",
+		"canteiro_g",
+		"quebrada_a",
+		"quebrada_b",
+		"quebrada_g",
+		"monte_a",
+		"monte_b",
+		"monte_c",
+		"canteiro_m",
+		"canteiro_l",
+		"quebrada_p",
+		"quebrada_q",
+		"monte_p",
+		"monte_q",
+		"monte_t",
+		"relva_a",
+		"relva_b",
+		"relva_g",
+		"relva_p",
+		"relva_q"
+	],
+	"lugares": {
+		"-1027,2923": {
+			"arvore": "florido_c",
+			"base": "relva_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-1094,2630": {
+			"arvore": "acacia",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-1123,3038": {
+			"arvore": "tamareira_b",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-1133,2486": {
+			"arvore": "tamareira_b",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-1133,2899": {
+			"arvore": "jovem",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-1152,2803": {
+			"arvore": "sicomoro",
+			"base": "relva_g",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-12,-334": {
+			"arvore": "tamareira_dupla_b",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-1219,-5": {
+			"arvore": "inclinada_b",
+			"base": "quebrada_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama_laje"
+		},
+		"-1373,2539": {
+			"arvore": "arbusto_c",
+			"base": "relva_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-1392,-368": {
+			"arvore": "seca",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-1392,2693": {
+			"arvore": "florido_b",
+			"base": "relva_q",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-1392,2885": {
+			"arvore": "arbusto_a",
+			"base": "relva_q",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-1421,2496": {
+			"arvore": "juncos_a",
+			"base": "monte_q",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "areia"
+		},
+		"-1436,-286": {
+			"arvore": "tamareira_b",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-144,1272": {
+			"arvore": "tamareira",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-1476,-310": {
+			"arvore": "tamareira_dupla_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-1478,2582": {
+			"arvore": "seca_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-1488,1456": {
+			"arvore": "seca",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-2.0
+			],
+			"piso": "areia"
+		},
+		"-1540,-238": {
+			"arvore": "jovem",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-156,-454": {
+			"arvore": "alta",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-1594,2736": {
+			"arvore": "jovem_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-1620,-286": {
+			"arvore": "alta_b",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-1622,2856": {
+			"arvore": "tamareira",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-1632,2606": {
+			"arvore": "juncos_c",
+			"base": "relva_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-1644,-190": {
+			"arvore": "tamareira",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-1724,-238": {
+			"arvore": "inclinada",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-1728,-152": {
+			"arvore": "tamareira_dupla",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-1766,2736": {
+			"arvore": "inclinada_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-1776,2770": {
+			"arvore": "tronco_a",
+			"base": "relva_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-1828,-190": {
+			"arvore": "seca",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-1972,-166": {
+			"arvore": "alta",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-2148,410": {
+			"arvore": "jovem",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-2220,-238": {
+			"arvore": "jovem",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-2292,434": {
+			"arvore": "tamareira",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-2304,-200": {
+			"arvore": "tamareira_b",
+			"base": "relva_a",
+			"desvio": [
+				6.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-2396,482": {
+			"arvore": "seca_b",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-240,-416": {
+			"arvore": "tamareira",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-2436,314": {
+			"arvore": "seca",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-2460,554": {
+			"arvore": "jovem_b",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-2506,2280": {
+			"arvore": "juncos_d",
+			"base": "relva_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-2525,2165": {
+			"arvore": "alta",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-2544,592": {
+			"arvore": "inclinada_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-2563,1982": {
+			"arvore": "juncos_b",
+			"base": "relva_q",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-2628,650": {
+			"arvore": "tamareira_b",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-2640,304": {
+			"arvore": "jovem_b",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-2652,890": {
+			"arvore": "tamareira_dupla",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-2678,2136": {
+			"arvore": "arbusto_b",
+			"base": "relva_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-2772,674": {
+			"arvore": "seca",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-2784,2285": {
+			"arvore": "florido_a",
+			"base": "relva_q",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-2899,2304": {
+			"arvore": "acacia",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-300,-430": {
+			"arvore": "jovem",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-3082,1992": {
+			"arvore": "juncos_c",
+			"base": "monte_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "terra"
+		},
+		"-3216,1819": {
+			"arvore": "juncos_a",
+			"base": "relva_q",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-3254,2280": {
+			"arvore": "tronco_b",
+			"base": "relva_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-3360,2083": {
+			"arvore": "arbusto_a",
+			"base": "relva_q",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-3456,1997": {
+			"arvore": "tronco_a",
+			"base": "relva_q",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-3514,2045": {
+			"arvore": "jovem_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-432,792": {
+			"arvore": "sicomoro",
+			"base": "quebrada_g",
+			"desvio": [
+				-6.0,
+				-6.0
+			],
+			"piso": "grama_laje"
+		},
+		"-480,1104": {
+			"arvore": "sicomoro",
+			"base": "quebrada_g",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama_laje"
+		},
+		"-701,2712": {
+			"arvore": "alta_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-739,226": {
+			"arvore": "alta_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-744,3031": {
+			"arvore": "alta",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"-816,984": {
+			"arvore": "acacia",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"-902,2736": {
+			"arvore": "arbusto_d",
+			"base": "relva_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-970,3029": {
+			"arvore": "florido_d",
+			"base": "relva_q",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "grama"
+		},
+		"-979,3072": {
+			"arvore": "juncos_d",
+			"base": "monte_q",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "areia"
+		},
+		"-998,2506": {
+			"arvore": "juncos_b",
+			"base": "monte_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "areia"
+		},
+		"0,1008": {
+			"arvore": "acacia",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"1046,3566": {
+			"arvore": "tamareira_dupla",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"1236,-1006": {
+			"arvore": "inclinada_b",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"1292,2714": {
+			"arvore": "tamareira_dupla",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"1340,-1054": {
+			"arvore": "jovem",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"1356,-958": {
+			"arvore": "alta_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"1392,2251": {
+			"arvore": "seca_b",
+			"base": "quebrada_a",
+			"desvio": [
+				0.0,
+				-10.0
+			],
+			"piso": "grama_laje"
+		},
+		"1440,-1016": {
+			"arvore": "tamareira",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"1440,2525": {
+			"arvore": "seca",
+			"base": "quebrada_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama_laje"
+		},
+		"1484,-1078": {
+			"arvore": "alta",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"1536,2872": {
+			"arvore": "seca_b",
+			"base": "monte_b",
+			"desvio": [
+				6.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"1620,578": {
+			"arvore": "jovem_b",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"1766,10": {
+			"arvore": "jovem_b",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"1884,3002": {
+			"arvore": "tamareira_dupla_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"1920,1824": {
+			"arvore": "tamareira_b",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"1924,770": {
+			"arvore": "inclinada_b",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"1964,794": {
+			"arvore": "jovem_b",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"1968,688": {
+			"arvore": "tamareira_dupla_b",
+			"base": "relva_a",
+			"desvio": [
+				-6.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"2116,-766": {
+			"arvore": "tamareira_dupla",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2156,-742": {
+			"arvore": "inclinada_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2196,626": {
+			"arvore": "tamareira",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2252,3146": {
+			"arvore": "alta",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2256,2242": {
+			"arvore": "jovem",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2260,-790": {
+			"arvore": "seca_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2300,578": {
+			"arvore": "seca_b",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2316,818": {
+			"arvore": "alta",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2356,3098": {
+			"arvore": "tamareira_dupla",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2404,-670": {
+			"arvore": "tamareira_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"2460,3050": {
+			"arvore": "inclinada",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2484,-622": {
+			"arvore": "alta_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2548,506": {
+			"arvore": "tamareira_b",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2640,1024": {
+			"arvore": "jovem_b",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"2652,458": {
+			"arvore": "jovem_b",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"269,3389": {
+			"arvore": "tronco_b",
+			"base": "monte_t",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "areia"
+		},
+		"269,3581": {
+			"arvore": "juncos_b",
+			"base": "monte_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "areia"
+		},
+		"2724,986": {
+			"arvore": "alta",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2748,-454": {
+			"arvore": "tamareira_b",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2832,-512": {
+			"arvore": "inclinada_b",
+			"base": "monte_b",
+			"desvio": [
+				-6.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2868,1106": {
+			"arvore": "tamareira_dupla_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"2880,232": {
+			"arvore": "seca_b",
+			"base": "monte_c",
+			"desvio": [
+				6.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"2964,194": {
+			"arvore": "tamareira_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3068,146": {
+			"arvore": "jovem_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"3172,98": {
+			"arvore": "alta_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"3212,1322": {
+			"arvore": "inclinada",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3220,2042": {
+			"arvore": "seca",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"326,3504": {
+			"arvore": "arbusto_b",
+			"base": "monte_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "areia"
+		},
+		"3260,2066": {
+			"arvore": "inclinada_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3264,1960": {
+			"arvore": "alta",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3300,-166": {
+			"arvore": "jovem",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3348,1922": {
+			"arvore": "inclinada",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3356,1298": {
+			"arvore": "seca",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3420,26": {
+			"arvore": "seca",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3444,-46": {
+			"arvore": "tamareira_dupla",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3492,1898": {
+			"arvore": "tamareira_dupla",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3500,1418": {
+			"arvore": "tamareira",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3508,2138": {
+			"arvore": "tamareira_b",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3548,-94": {
+			"arvore": "inclinada",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3596,1850": {
+			"arvore": "seca_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3612,2090": {
+			"arvore": "jovem",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3740,1826": {
+			"arvore": "inclinada_b",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3756,2066": {
+			"arvore": "alta_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"3836,2258": {
+			"arvore": "seca_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3840,2008": {
+			"arvore": "tamareira",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"3844,1778": {
+			"arvore": "tamareira_dupla_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"3852,2354": {
+			"arvore": "tamareira_dupla_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"3924,1970": {
+			"arvore": "jovem_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"3936,2296": {
+			"arvore": "tamareira",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3948,1586": {
+			"arvore": "seca_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3948,1730": {
+			"arvore": "tamareira",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"3980,2234": {
+			"arvore": "inclinada_b",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"4020,2258": {
+			"arvore": "jovem_b",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"4068,1946": {
+			"arvore": "tamareira_b",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"4092,1706": {
+			"arvore": "jovem",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"4172,1754": {
+			"arvore": "tamareira_dupla",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"4172,1898": {
+			"arvore": "alta",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"4316,1874": {
+			"arvore": "inclinada_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"444,-646": {
+			"arvore": "inclinada_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"4500,1874": {
+			"arvore": "jovem",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"518,3398": {
+			"arvore": "tamareira_dupla_b",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"528,-704": {
+			"arvore": "tamareira_dupla_b",
+			"base": "relva_a",
+			"desvio": [
+				0.0,
+				-2.0
+			],
+			"piso": "grama"
+		},
+		"528,3701": {
+			"arvore": "tronco_a",
+			"base": "monte_t",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "areia"
+		},
+		"538,3264": {
+			"arvore": "juncos_a",
+			"base": "monte_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "areia"
+		},
+		"612,-742": {
+			"arvore": "seca_b",
+			"base": "relva_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"720,2416": {
+			"arvore": "jovem",
+			"base": "relva_b",
+			"desvio": [
+				-6.0,
+				-6.0
+			],
+			"piso": "grama"
+		},
+		"730,-490": {
+			"arvore": "jovem_b",
+			"base": "quebrada_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "grama_laje"
+		},
+		"758,3480": {
+			"arvore": "florido_a",
+			"base": "monte_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "areia"
+		},
+		"778,3662": {
+			"arvore": "florido_b",
+			"base": "monte_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "areia"
+		},
+		"780,194": {
+			"arvore": "alta",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"826,3379": {
+			"arvore": "tamareira",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"854,3538": {
+			"arvore": "arbusto_c",
+			"base": "monte_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "areia"
+		},
+		"860,-814": {
+			"arvore": "tamareira_b",
+			"base": "monte_a",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"864,3763": {
+			"arvore": "tronco_b",
+			"base": "monte_t",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "areia"
+		},
+		"893,3797": {
+			"arvore": "juncos_c",
+			"base": "monte_p",
+			"desvio": [
+				0.0,
+				-4.0
+			],
+			"piso": "areia"
+		},
+		"92,-382": {
+			"arvore": "seca",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"924,170": {
+			"arvore": "inclinada_b",
+			"base": "monte_b",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		},
+		"941,3658": {
+			"arvore": "acacia",
+			"base": "monte_c",
+			"desvio": [
+				0.0,
+				-6.0
+			],
+			"piso": "areia"
+		}
+	},
+	"variantes": {
+		"acacia": {
+			"caixa": [
+				-56.0,
+				-103.0,
+				56.0,
+				-1.0
+			],
+			"poleiro": [
+				2.0,
+				91.0
+			],
+			"quadro": 3.0,
+			"tamanho": [
+				112.0,
+				103.0
+			]
+		},
+		"alta": {
+			"caixa": [
+				-33.0,
+				-145.0,
+				58.0,
+				2.0
+			],
+			"poleiro": [
+				12.0,
+				121.0
+			],
+			"quadro": 6.0,
+			"tamanho": [
+				116.0,
+				145.0
+			]
+		},
+		"alta_b": {
+			"caixa": [
+				-59.0,
+				-131.0,
+				30.0,
+				2.0
+			],
+			"poleiro": [
+				-16.0,
+				113.0
+			],
+			"quadro": 7.0,
+			"tamanho": [
+				118.0,
+				131.0
+			]
+		},
+		"arbusto_a": {
+			"caixa": [
+				-21.0,
+				-27.0,
+				21.0,
+				2.0
+			],
+			"folha": "plantas",
+			"poleiro": [
+				0.0,
+				27.0
+			],
+			"quadro": 0.0,
+			"tamanho": [
+				42.0,
+				27.0
+			]
+		},
+		"arbusto_b": {
+			"caixa": [
+				-25.0,
+				-22.0,
+				25.0,
+				2.0
+			],
+			"folha": "plantas",
+			"poleiro": [
+				0.0,
+				22.0
+			],
+			"quadro": 1.0,
+			"tamanho": [
+				50.0,
+				22.0
+			]
+		},
+		"arbusto_c": {
+			"caixa": [
+				-20.0,
+				-24.0,
+				22.0,
+				-1.0
+			],
+			"folha": "plantas",
+			"poleiro": [
+				0.0,
+				24.0
+			],
+			"quadro": 2.0,
+			"tamanho": [
+				44.0,
+				24.0
+			]
+		},
+		"arbusto_d": {
+			"caixa": [
+				-24.0,
+				-23.0,
+				25.0,
+				-1.0
+			],
+			"folha": "plantas",
+			"poleiro": [
+				0.0,
+				23.0
+			],
+			"quadro": 3.0,
+			"tamanho": [
+				50.0,
+				23.0
+			]
+		},
+		"florido_a": {
+			"caixa": [
+				-20.0,
+				-24.0,
+				21.0,
+				1.0
+			],
+			"folha": "plantas",
+			"poleiro": [
+				0.0,
+				24.0
+			],
+			"quadro": 4.0,
+			"tamanho": [
+				42.0,
+				24.0
+			]
+		},
+		"florido_b": {
+			"caixa": [
+				-20.0,
+				-27.0,
+				21.0,
+				-1.0
+			],
+			"folha": "plantas",
+			"poleiro": [
+				0.0,
+				27.0
+			],
+			"quadro": 5.0,
+			"tamanho": [
+				42.0,
+				27.0
+			]
+		},
+		"florido_c": {
+			"caixa": [
+				-20.0,
+				-23.0,
+				21.0,
+				-2.0
+			],
+			"folha": "plantas",
+			"poleiro": [
+				0.0,
+				23.0
+			],
+			"quadro": 6.0,
+			"tamanho": [
+				42.0,
+				23.0
+			]
+		},
+		"florido_d": {
+			"caixa": [
+				-20.0,
+				-25.0,
+				21.0,
+				-2.0
+			],
+			"folha": "plantas",
+			"poleiro": [
+				0.0,
+				25.0
+			],
+			"quadro": 7.0,
+			"tamanho": [
+				42.0,
+				25.0
+			]
+		},
+		"inclinada": {
+			"caixa": [
+				-11.0,
+				-103.0,
+				90.0,
+				2.0
+			],
+			"poleiro": [
+				42.0,
+				81.0
+			],
+			"quadro": 10.0,
+			"tamanho": [
+				180.0,
+				103.0
+			]
+		},
+		"inclinada_b": {
+			"caixa": [
+				-80.0,
+				-96.0,
+				12.0,
+				2.0
+			],
+			"poleiro": [
+				-36.0,
+				77.0
+			],
+			"quadro": 11.0,
+			"tamanho": [
+				160.0,
+				96.0
+			]
+		},
+		"jovem": {
+			"caixa": [
+				-32.0,
+				-46.0,
+				38.0,
+				5.0
+			],
+			"poleiro": [
+				2.0,
+				33.0
+			],
+			"quadro": 8.0,
+			"tamanho": [
+				76.0,
+				46.0
+			]
+		},
+		"jovem_b": {
+			"caixa": [
+				-37.0,
+				-51.0,
+				35.0,
+				2.0
+			],
+			"poleiro": [
+				-2.0,
+				43.0
+			],
+			"quadro": 9.0,
+			"tamanho": [
+				74.0,
+				51.0
+			]
+		},
+		"juncos_a": {
+			"caixa": [
+				-27.0,
+				-58.0,
+				27.0,
+				2.0
+			],
+			"folha": "plantas",
+			"poleiro": [
+				0.0,
+				58.0
+			],
+			"quadro": 8.0,
+			"tamanho": [
+				54.0,
+				58.0
+			]
+		},
+		"juncos_b": {
+			"caixa": [
+				-27.0,
+				-45.0,
+				27.0,
+				3.0
+			],
+			"folha": "plantas",
+			"poleiro": [
+				0.0,
+				45.0
+			],
+			"quadro": 9.0,
+			"tamanho": [
+				54.0,
+				45.0
+			]
+		},
+		"juncos_c": {
+			"caixa": [
+				-27.0,
+				-54.0,
+				27.0,
+				2.0
+			],
+			"folha": "plantas",
+			"poleiro": [
+				0.0,
+				54.0
+			],
+			"quadro": 10.0,
+			"tamanho": [
+				54.0,
+				54.0
+			]
+		},
+		"juncos_d": {
+			"caixa": [
+				-27.0,
+				-51.0,
+				27.0,
+				2.0
+			],
+			"folha": "plantas",
+			"poleiro": [
+				0.0,
+				51.0
+			],
+			"quadro": 11.0,
+			"tamanho": [
+				54.0,
+				51.0
+			]
+		},
+		"seca": {
+			"caixa": [
+				-33.0,
+				-101.0,
+				49.0,
+				2.0
+			],
+			"poleiro": [
+				8.0,
+				79.0
+			],
+			"quadro": 12.0,
+			"tamanho": [
+				98.0,
+				101.0
+			]
+		},
+		"seca_b": {
+			"caixa": [
+				-53.0,
+				-100.0,
+				34.0,
+				2.0
+			],
+			"poleiro": [
+				-9.0,
+				84.0
+			],
+			"quadro": 13.0,
+			"tamanho": [
+				106.0,
+				100.0
+			]
+		},
+		"sicomoro": {
+			"caixa": [
+				-58.0,
+				-127.0,
+				59.0,
+				4.0
+			],
+			"poleiro": [
+				2.0,
+				115.0
+			],
+			"quadro": 2.0,
+			"tamanho": [
+				118.0,
+				127.0
+			]
+		},
+		"tamareira": {
+			"caixa": [
+				-45.0,
+				-109.0,
+				47.0,
+				2.0
+			],
+			"poleiro": [
+				2.0,
+				92.0
+			],
+			"quadro": 0.0,
+			"tamanho": [
+				94.0,
+				109.0
+			]
+		},
+		"tamareira_b": {
+			"caixa": [
+				-60.0,
+				-116.0,
+				35.0,
+				2.0
+			],
+			"poleiro": [
+				-12.0,
+				91.0
+			],
+			"quadro": 4.0,
+			"tamanho": [
+				120.0,
+				116.0
+			]
+		},
+		"tamareira_dupla": {
+			"caixa": [
+				-65.0,
+				-119.0,
+				65.0,
+				1.0
+			],
+			"poleiro": [
+				-25.0,
+				102.0
+			],
+			"quadro": 1.0,
+			"tamanho": [
+				130.0,
+				119.0
+			]
+		},
+		"tamareira_dupla_b": {
+			"caixa": [
+				-65.0,
+				-120.0,
+				70.0,
+				1.0
+			],
+			"poleiro": [
+				26.0,
+				95.0
+			],
+			"quadro": 5.0,
+			"tamanho": [
+				140.0,
+				120.0
+			]
+		},
+		"tronco_a": {
+			"caixa": [
+				-19.0,
+				-19.0,
+				20.0,
+				-1.0
+			],
+			"folha": "plantas",
+			"poleiro": [
+				0.0,
+				19.0
+			],
+			"quadro": 12.0,
+			"tamanho": [
+				40.0,
+				19.0
+			]
+		},
+		"tronco_b": {
+			"caixa": [
+				-19.0,
+				-19.0,
+				20.0,
+				-1.0
+			],
+			"folha": "plantas",
+			"poleiro": [
+				0.0,
+				19.0
+			],
+			"quadro": 13.0,
+			"tamanho": [
+				40.0,
+				19.0
+			]
+		}
+	}
+}

@@ -1,0 +1,25 @@
+{
+  "name": "geral_tenda_b",
+  "canvas": [
+    320,
+    320
+  ],
+  "pivot": [
+    160,
+    270
+  ],
+  "used": [
+    102,
+    174,
+    109,
+    96
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 96,
+  "metodo": "textura_v3"
+}

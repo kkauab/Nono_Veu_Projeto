@@ -1,0 +1,25 @@
+{
+  "name": "merc_balanca",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    72,
+    110,
+    52,
+    56
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 56,
+  "metodo": "textura_v3"
+}

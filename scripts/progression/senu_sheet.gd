@@ -12,6 +12,7 @@ const Shop = preload("res://scripts/economy/shop_catalog.gd")
 const Skills = preload("res://scripts/progression/skill_catalog.gd")
 const Tower = preload("res://scripts/progression/tower_services.gd")
 const Families = preload("res://scripts/progression/weapon_families.gd")
+const Souls = preload("res://scripts/progression/soul_abilities.gd")
 
 const BRANCHES := {"vontade": "Vontade", "materia": "Matéria", "intelecto": "Intelecto"}
 ## Campos previstos para fases futuras: aparecem quando a arma (ou o save) trouxer o dado.
@@ -47,7 +48,7 @@ static func body(player: Node, data: Dictionary) -> Dictionary:
 	var capacity := Shop.capacity(data, "balsamo")
 	if capacity > 0: rows.append(["Bálsamos", "%d / %d" % [Shop.charges(data, "balsamo"), capacity], "cura %d" % Shop.balm_heal(data)])
 	for extra in data.get("souls", []) if data.get("souls") is Array else []:
-		rows.append(["Alma", str(extra), ""])
+		rows.append(["Alma", Souls.title(str(extra)), ""])
 	if data.get("resistances") is Dictionary:
 		for kind in data["resistances"]: rows.append(["Resistência", "%s %s" % [kind, str(data["resistances"][kind])], ""])
 	return {"id": "corpo", "title": "CORPO", "rows": rows}
@@ -96,6 +97,9 @@ static func spent_by_branch(data: Dictionary) -> Dictionary:
 		var cost := float(Skills.NODES[id]["cost"])
 		var branch := str(Skills.NODES[id]["branch_id"])
 		var shares: Array = [branch] if spent.has(branch) else hybrids.get(id, spent.keys())
+		# Fase 5: caminhos dividem entre os pilares que unem.
+		var listed: Array = Skills.NODES[id].get("branches", []).filter(func(b): return spent.has(b))
+		if not spent.has(branch) and not listed.is_empty(): shares = listed
 		for share in shares: spent[share] += cost / shares.size()
 	return spent
 
@@ -135,7 +139,18 @@ const ATTRIBUTE_EXTRAS := [
 	["mercury_unlocked", "Selo de Mercúrio"], ["reveal_optional", "Olho do escriba"],
 	["agile_counter", "Contra-ataque ágil"], ["riposte_bonus", "Bônus da riposta"],
 	["reflect_damage", "Reflexo da palavra"], ["phase_dodge", "Esquiva etérea"],
+	# Fase 5 (16/12/2026).
+	["damage_percent", "Dano da árvore"], ["parry_precise_bonus", "Aparo preciso"],
+	["burn_duration_bonus", "Queimadura"], ["fire_combo", "Chama no combo"], ["fire_heavy", "Golpe incendiário"],
+	["slow_duration_scale", "Lentidão da água"], ["mind_stagger_hits", "Desequilíbrio (acertos)"],
+	["mind_stagger_time", "Desequilíbrio (tempo)"], ["mercury_charges", "Cargas do selo"],
+	["mercury_damage_bonus", "Dano do selo"], ["mercury_cooldown_scale", "Recarga do selo"], ["mercury_echo", "Eco do selo"],
+	["dodge_echo_guard", "Eco da lua"], ["balance_heart", "Coração de Rá"], ["last_breath", "Último fôlego"],
+	["balm_capacity_bonus", "Jarros a mais"], ["nous_drop_bonus", "Nous de inimigos"],
+	["lifesteal", "Roubo de vida"], ["guard_break", "Guarda rompida"], ["shadow_mark", "Marca da sombra"],
 ]
+## Tipos de dano das inscrições (fase 4) e o multiplicador que a árvore dá a cada um.
+const DAMAGE_TYPES := [["fire_scale", "Fogo de Sekhmet"], ["water_scale", "Água de Hapi"], ["mind_scale", "Mente de Thoth"], ["shadow_scale", "Sombra de Apep"]]
 
 ## Atributos de Senu com um conjunto de emanações, pelas mesmas contas de port_demo._apply_upgrades
 ## e _apply_shop_dodge (sem tocar no jogador): [[rótulo, texto, valor comparável], ...].
@@ -148,6 +163,7 @@ static func attributes(game: Node, skills: Array) -> Array:
 	var equipped := str(data.get("equipped", definition.id))
 	var health := 100 + int(effects["health_bonus"]) + Economy.health_bonus(level) + Shop.health_bonus(data)
 	var bonus := int(effects["damage_bonus"]) + Economy.damage_bonus(level) + Shop.damage_bonus(data, equipped) + Tower.forge_bonus(data, equipped) + Families.damage_bonus(data, equipped)
+	bonus += roundi(float(definition.damage) * float(effects["damage_percent"]))
 	# Bases da esquiva antes das lojas/árvore (port_demo guarda na primeira aplicação).
 	var stored_cooldown: Variant = game.get("_base_dodge_cooldown")
 	var stored_guard: Variant = game.get("_base_dodge_invulnerability")
@@ -166,6 +182,10 @@ static func attributes(game: Node, skills: Array) -> Array:
 	]
 	var capacity := Shop.capacity(data, "balsamo")
 	rows.append(["Bálsamos", "%d / %d" % [Shop.charges(data, "balsamo"), capacity] if capacity > 0 else "nenhum", capacity])
+	for kind in DAMAGE_TYPES:
+		var scale := float(effects[kind[0]])
+		var hidden: bool = kind[0] == "shadow_scale" and not (data.get("souls") is Array and "ren" in data["souls"])
+		rows.append([kind[1], "velado" if hidden else "×" + _num(scale), snappedf(scale, .01)])
 	var defaults := Skills.effects([])
 	for extra in ATTRIBUTE_EXTRAS:
 		var value: Variant = effects[extra[0]]
@@ -175,6 +195,10 @@ static func attributes(game: Node, skills: Array) -> Array:
 static func _effect_text(key: String, value: Variant) -> String:
 	if value is bool: return "sim" if value else "não"
 	if key == "combo_window": return "%s s" % _num(float(value)) if float(value) > 0.0 else "padrão"
+	if key == "damage_percent" or key == "lifesteal": return "+%d%%" % roundi(float(value) * 100.0)
+	if key.ends_with("_scale"): return "×" + _num(float(value))
+	if key in ["parry_precise_bonus", "burn_duration_bonus", "mind_stagger_time"]: return "+%s s" % _num(float(value))
+	if key in ["mind_stagger_hits", "mercury_charges"]: return str(int(value))
 	if value is float: return _num(value)
 	return "+%d" % int(value)
 

@@ -141,7 +141,7 @@ func _enemy(world: Node2D, id: String) -> VeilEnemy:
 
 func _regular_enemy(world: Node2D) -> VeilEnemy:
 	for enemy in get_nodes_in_group("enemies"):
-		if enemy.get_parent() == world.actors and not enemy.is_boss: return enemy
+		if enemy.get_parent() == world.actors and not enemy.is_boss and not enemy.is_in_group("erased_enemies"): return enemy
 	return null
 
 func _silence(node: Node) -> void:

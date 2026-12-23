@@ -2,6 +2,7 @@ extends Node2D
 class_name PortInteractable
 const Art = preload("res://scripts/world/port_art.gd")
 const ResidentArt = preload("res://scripts/world/interior_art.gd")
+const Bairros3D = preload("res://scripts/world/bairros_3d.gd")
 
 var item_id := ""
 var kind := "nous"
@@ -76,10 +77,23 @@ func blocks_ground_point(point: Vector2, clearance: float = 0.0) -> bool:
 		if local.distance_to(Geometry2D.get_closest_point_to_segment(local, _footprint[edge], _footprint[(edge + 1) % _footprint.size()])) < clearance: return true
 	return false
 
+## Sino do puzzle: tempo desde o último toque (balanço e brilho) e se a nota foi certa.
+var _ring := 9.0
+var _ring_ok := true
+
+func ring(ok: bool) -> void:
+	_ring = 0.0
+	_ring_ok = ok
+	queue_redraw()
+
 func _process(delta: float) -> void:
 	time += delta
 	_draw_tick += delta
-	if _draw_tick >= .1:
+	if _ring < 2.5:
+		# Só o sino que acabou de tocar redesenha a cada quadro, enquanto balança.
+		_ring += delta
+		queue_redraw()
+	elif _draw_tick >= .1:
 		_draw_tick = 0.0
 		queue_redraw()
 
@@ -179,6 +193,8 @@ func _draw() -> void:
 			draw_circle(Vector2(0, -17), 7, Color("a494bb"))
 			draw_line(Vector2(-4, -17), Vector2(4, -17), Color("e3c68b"), 2)
 		"bell":
+			if _draw_bell_3d(gold, teal):
+				return
 			if not _base("arch", .49):
 				draw_line(Vector2(-13, 0), Vector2(-13, -39), Color("81745e"), 4)
 				draw_line(Vector2(13, 0), Vector2(13, -39), Color("81745e"), 4)
@@ -242,6 +258,65 @@ func _draw() -> void:
 				for socket in range(4):
 					var spot := Vector2(0, -13) + Vector2(7, 0).rotated(socket * PI / 2) * Vector2(1, .5)
 					draw_circle(spot, 1.5, teal if socket < puzzle_value else Color("3b3a33"))
+
+## Sino do puzzle em 3D+2D (assets/world/bairros_3d_v1): trave e sino de bronze em peças separadas, o sino
+## balança em volta da argola depois do toque. Tamanho cresce com a nota (Lua < Aurora < Estrela).
+## Estados: parado; tocado na sequência (brilho dourado leve); toque certo (clarão dourado) ou errado
+## (clarão avermelhado); selo ganho (verde-água). Desligado com -- --objetos-antigos.
+const BELL_NOTE := {"bell_moon": "lua", "bell_sun": "sol", "bell_star": "estrela"}
+func _draw_bell_3d(gold: Color, teal: Color) -> bool:
+	if not Bairros3D.on() or not BELL_NOTE.has(item_id):
+		return false
+	var frame := Bairros3D.entry("sinos_trave_" + BELL_NOTE[item_id])
+	var bell := Bairros3D.entry("sinos_sino_" + BELL_NOTE[item_id])
+	if frame.is_empty() or bell.is_empty():
+		return false
+	var pivot := Vector2(frame["pivot"])
+	draw_texture(frame["texture"], -pivot)
+	if not bell.has("used"):
+		bell["used"] = (bell["image"] as Image).get_used_rect()
+	var used: Rect2i = bell["used"]
+	var hang := Vector2(used.position.x + used.size.x * .5, used.position.y) - Vector2(bell["pivot"])
+	var center := hang + Vector2(0, used.size.y * .55)
+	var angle := 0.0
+	if _ring < 2.5:
+		# Três ou quatro oscilações largas que vão parando.
+		angle = sin(_ring * 9.5) * .45 * exp(-_ring * 1.3)
+	var light := Color(0, 0, 0, 0)
+	if opened:
+		light = Color(teal, .16)
+	elif _ring < .9:
+		light = Color(Color("f1cf7a") if _ring_ok else Color("d9805f"), .3 * (1.0 - _ring / .9))
+	elif puzzle_value > 0:
+		light = Color(Color("f1cf7a"), .1 + .04 * sin(time * 3.0))
+	if light.a > 0.0:
+		for step in range(3, 0, -1):
+			draw_circle(center, used.size.x * .4 + step * 5, Color(light, light.a / 3.0))
+	# Anel de luz curto na cor do estado, no momento do toque.
+	if _ring < .55 and not opened:
+		var k := _ring / .55
+		var ring_color := Color("f6d98a") if _ring_ok else Color("e07a5a")
+		draw_arc(center, used.size.x * .5 + k * 22.0, 0, TAU, 24, Color(ring_color, .85 * (1.0 - k)), 2.0)
+	# Badalo: atrasa em relação ao bronze e aparece abaixo da boca enquanto o sino balança.
+	if _ring < 2.5:
+		draw_set_transform(hang, angle * .45)
+		var tip := Vector2(0, used.size.y * 1.08)
+		draw_line(Vector2(0, used.size.y * .55), tip, Color("3b2a1c"), 2)
+		draw_circle(tip, 2.5, Color("4a3622"))
+	draw_set_transform(hang, angle)
+	draw_texture(bell["texture"], -Vector2(bell["pivot"]) - hang)
+	# Sinal da nota no bronze, girando com o sino.
+	var mark := center - hang
+	if item_id == "bell_sun":
+		draw_circle(mark, 2.5, Color("fff0ba"))
+	elif item_id == "bell_moon":
+		draw_arc(mark + Vector2(1, 0), 3, .7, 5.5, 10, Color("e2dac2"), 1)
+	else:
+		draw_line(mark + Vector2(-3, -3), mark + Vector2(3, 3), gold)
+		draw_line(mark + Vector2(-3, 3), mark + Vector2(3, -3), gold)
+		draw_line(mark + Vector2(0, -4), mark + Vector2(0, 4), gold)
+	draw_set_transform(Vector2.ZERO)
+	return true
 
 func _draw_figure() -> void:
 	if ResidentArt.draw(self, "sabu" if figure == "brother" else "hori", time):

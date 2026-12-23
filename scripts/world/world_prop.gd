@@ -1,6 +1,7 @@
 extends Node2D
 class_name PortProp
 const Art = preload("res://scripts/world/port_art.gd")
+const Arvores = preload("res://scripts/world/arvores_3d.gd")
 
 var kind := "pillar"
 var tint := Color("818479")
@@ -19,6 +20,8 @@ var _foundations: Array[PackedVector2Array] = []
 var _ground_line := PackedFloat32Array()
 var _art_bottom := PackedFloat32Array()
 var _blocks := false
+## Árvore 3D+2D no lugar da palmeira v7 (arvores_3d.gd); vazio quando ela continua.
+var _arvore: Dictionary = {}
 ## Contact shade: the footprint grown by a couple of pixels, so a rim of shadow
 ## meets the base instead of a patch under the pivot, in front of the object.
 var _ground_shade: Array[PackedVector2Array] = []
@@ -51,6 +54,11 @@ class GroundShadow extends Node2D:
 
 func foundation_polygons() -> Array[PackedVector2Array]:
 	# Ground-plane silhouettes follow the painted bases, not the tall facade.
+	# Bairros 3D (bairros_3d.gd): peça que mudou de base (o portal do Mercado) responde com a base nova.
+	if has_meta("bairro3d_feet"):
+		var moved: Array[PackedVector2Array] = []
+		moved.assign(get_meta("bairro3d_feet"))
+		return moved
 	var result: Array[PackedVector2Array] = Art.big_foundations(kind)
 	if not result.is_empty():
 		pass
@@ -128,6 +136,12 @@ func _ready() -> void:
 	if extent != Vector2.ZERO:
 		_height = extent.y
 		_width = extent.x * .45
+	if kind == "palm":
+		_arvore = Arvores.variant(self)
+		Arvores.add_base(self)
+		if not _arvore.is_empty():
+			_height = _arvore["tamanho"][1]
+			_width = _arvore["tamanho"][0] * .45
 	if kind in SLICED:
 		_slice_art()
 
@@ -241,6 +255,9 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 		if drawn:
 			return
+	if not _arvore.is_empty():
+		Arvores.draw(self, _arvore)
+		return
 	if Art.draw_prop(self, kind, variant):
 		return
 	match kind:

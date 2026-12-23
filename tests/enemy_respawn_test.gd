@@ -273,6 +273,8 @@ func _check_population(owner: Node2D, include_boss: bool, context: String) -> vo
 	var seen := {}
 	var valid := true
 	for enemy in _owned_group(owner, "enemies"):
+		# Os Apagados da Galeria não renascem ao meditar; contam à parte (soul_ren_test).
+		if enemy.is_in_group("erased_enemies"): continue
 		if seen.has(enemy.enemy_id) or enemy.dead or enemy.is_queued_for_deletion(): valid = false
 		seen[enemy.enemy_id] = true
 	for spawn in regular_spawns:

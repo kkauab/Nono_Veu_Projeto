@@ -97,5 +97,11 @@ Pedido do Kauã: a capa ainda entrava no personagem em algumas direções e pare
 - **Resultado (131 quadros):** pernas 843→269 vértices, braços 642→325. Sobram atravessamentos pequenos, sobretudo braços junto às laterais da capa no repouso, escondidos pela ordem de profundidade.
 - Comparação: `-- --paleta v2 --comparar-capa-v3 capa2|capa3` e `-- --montar-capa-v3` → `qa/senu_campanha/capa_v3/` (GIFs atual × nova, `diagnostico_capa.json`). Atlas: `--figurino capa3` (+ `--conjunto comum|adagas|lanca_comum|mar`, `--lanca`). Atlas da capa2 guardados em `qa/senu_3d2d_v1/atlas_capa2_paleta_v2_2026-12-14/`.
 
+## Golpes dos presets CC0 (21/12/2026, em uso nos atlas de Khopesh, Adagas e Chave-Lança)
+- `golpes_presets.py`, ligado por `-- --golpes` (somar aos argumentos de sempre: `--paleta v2 --figurino capa3`, `--conjunto adagas`, `--lanca`, `--smears`). Sem `--golpes`, saem os golpes antigos.
+- Khopesh golpe_1, golpe_2, golpe_3 e pesado: Universal Animation Library 2 (Quaternius). Adagas golpe_1, golpe_2 e pesado, e Chave-Lança golpe_1, golpe_2 e pesado: KayKit Character Animations 1.1. Fontes e licenças CC0 em `art/third_party/golpes_presets_cc0/`.
+- Ticks, eventos e duração são iguais aos anteriores; o giro do quadril é limitado a cerca de 55 graus e o corpo é recentrado no pivô.
+- Os atlas em uso juntam os golpes novos com os outros quadros antigos, pixel a pixel. Uma renderização completa muda também as dobras da capa nos demais clipes (a simulação depende dos clipes vizinhos).
+- Voltar: `qa/senu_3d2d_v1/atlas_antes_golpes_ual2_2026-12-21/VOLTAR.txt`.
 ## Remo (14/12/2026)
 `remo_3d2d.py` (`-- --paleta v2 --remo [--dirs ...] [--previa]`): Senu sentado de costas para a proa, remos 3D presos aos toletes do casco `boat_v4`, 16 direções do barco, clipes parado (4), remar (8), virar_estibordo e virar_bombordo (8). As âncoras do casco (assento, toletes) são convertidas por direção para o mundo do Blender (o casco projeta o chão com y·0,5). Camadas: fundo do casco, base (Senu + remos, corpo recortado pelo fundo do casco), borda, remo próximo por fora. Atlas `senu_3d2d_v1_remo`; no jogo `scripts/world/senu_remo_view.gd`. Captura em jogo: `tests/senu_remo_captura.gd -- --qa` (com janela).

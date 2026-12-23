@@ -1,0 +1,25 @@
+{
+  "name": "geral_corda_a",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    86,
+    134,
+    21,
+    23
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 23,
+  "metodo": "textura_v3"
+}

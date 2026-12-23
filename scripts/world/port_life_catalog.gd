@@ -37,7 +37,7 @@ const VENDORS := [
 ## desencontra os dois navios.
 const SHIPS := [
 	{"id": "embarcadouro", "name": "Navio do Embarcadouro", "arrive": [Vector2(29.5, 66), Vector2(29.5, 48), Vector2(29.5, 39.6)], "astern": [Vector2(29.5, 47.5)], "leave": [Vector2(-28, 47.5)], "dock": 46.0, "away": 24.0, "phase": 0.0, "tint": "f2e8d6"},
-	{"id": "cobre", "name": "Navio do Cobre", "arrive": [Vector2(86, 45.2), Vector2(47.5, 45.2)], "astern": [], "leave": [Vector2(-28, 45.2)], "dock": 52.0, "away": 30.0, "phase": 38.0, "tint": "e2d8c8"}
+	{"id": "cobre", "name": "Navio do Cobre", "arrive": [Vector2(86, 45.2), Vector2(47.5, 45.2)], "astern": [], "leave": [Vector2(47.5, 47.5), Vector2(-28, 47.5)], "dock": 52.0, "away": 30.0, "phase": 38.0, "tint": "e2d8c8"}
 ]
 
 const TOWNSFOLK := [
