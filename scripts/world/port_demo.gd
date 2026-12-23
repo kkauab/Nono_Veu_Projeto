@@ -9,6 +9,7 @@ const LEVER_FLAGS := {"alavanca": "shortcut", "alavanca_aqueduct": "aqueduct", "
 const Story = preload("res://scripts/world/port_story.gd")
 const Life = preload("res://scripts/world/port_life.gd")
 const BirdLife = preload("res://scripts/world/bird_life.gd")
+const Bairros3D = preload("res://scripts/world/bairros_3d.gd")
 const AnimalLife = preload("res://scripts/world/animal_life.gd")
 const Skills = preload("res://scripts/progression/skill_catalog.gd")
 const Quests = preload("res://scripts/world/port_quests.gd")
@@ -173,6 +174,8 @@ func world_to_ui(point: Vector2) -> Vector2:
 
 func _build_objects() -> void:
 	Dressing.populate(actors)
+	# Bairros 3D: Mercado e Fornos com as peças novas (só desenho; volta com --objetos-antigos).
+	Bairros3D.apply(actors)
 	for id in checkpoints:
 		_add_item(id, "shrine", Layout.MARKERS[id], "Meditar · salvar e renovar inimigos")
 	_add_item("inscricao", "inscription", Layout.MARKERS["inscricao"], "Ler a inscrição de Iri")
@@ -210,6 +213,8 @@ func _build_objects() -> void:
 	# Barco de Sabu e Ilha do Bennu (Gustavo, 27/10/2026; docs/MUNDO_BARCO_ILHA.md).
 	# Antes da vida: ilhas e Claustro põem peças que os caminhos, poleiros e casas precisam ver.
 	Isle.build(self)
+	# Fase 5: o Ren no fundo do Arquivo e a Galeria dos Nomes Apagados (módulo próprio).
+	NamesGallery.build(self)
 	Life.build(self)
 	BirdLife.build(self)
 	AnimalLife.build(self)
@@ -273,7 +278,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	# Dentro de uma casa, Layout.room_at responderia "p1" para qualquer tile; o setor
 	# continua sendo o distrito da porta, já visitado.
-	var room := current_room if Houses.inside(self) else Layout.room_at(player.position)
+	var room := current_room if Houses.inside(self) or NamesGallery.inside(self) else Layout.room_at(player.position)
 	if room != current_room or room not in store.data["visited"]:
 		current_room = room
 		if room not in store.data["visited"]:
@@ -465,6 +470,8 @@ func refresh_seals() -> void:
 			object.opened = store.data["flags"]["seal_bells"]
 			object.active = not object.opened
 			var note: String = id.trim_prefix("bell_")
+			# Sinos já tocados na sequência atual ficam com um brilho leve.
+			object.puzzle_value = 1 if note in puzzles["bells"] else 0
 			object.label = "Tocar sino da " + {"moon": "Lua", "sun": "Aurora", "star": "Estrela"}[note] + " · %d/3 notas" % puzzles["bells"].size()
 		elif object.kind in ["valve", "water_altar"]:
 			object.opened = store.data["flags"]["seal_water"]
@@ -528,6 +535,8 @@ func _activate_puzzle(item: PortInteractable) -> bool:
 			if sequence.size() >= order.size():
 				sequence.clear()
 			var broken: bool = note != order[sequence.size()]
+			# O sino balança e brilha: dourado quando a nota é a certa, avermelhado quando quebra a harmonia.
+			item.ring(not broken or note == order[0])
 			if broken:
 				sequence.clear()
 			if note == order[sequence.size()]:
@@ -602,6 +611,8 @@ func _apply_upgrades(restore_health: bool) -> void:
 	player.max_health = 100 + int(effects["health_bonus"]) + Economy.health_bonus(Economy.level(store.data)) + Shop.health_bonus(store.data)
 	# O dano das lojas depende da arma salva como equipada (_stats_changed a atualiza).
 	player.damage_bonus = int(effects["damage_bonus"]) + Economy.damage_bonus(Economy.level(store.data)) + Shop.damage_bonus(store.data, str(store.data["equipped"])) + Tower.forge_bonus(store.data, str(store.data["equipped"])) + Families.damage_bonus(store.data, str(store.data["equipped"]))
+	# Fase 5: dano percentual da árvore sobre o dano base da arma na mão.
+	player.damage_bonus += roundi(float(player.equipped_weapon().damage) * float(effects["damage_percent"]))
 	player.power_cooldown_scale = float(effects["power_cooldown_scale"])
 	_apply_shop_dodge()
 	_update_skill_perception()
@@ -636,6 +647,12 @@ func _feedback(message: String, color: Color) -> void:
 func _on_enemy_defeated(id: String, is_boss: bool) -> void:
 	if id not in store.data["defeated"]:
 		store.data["defeated"].append(id)
+	# Fase 5, Visão do véu: a cada 20 inimigos vencidos nesta sessão, Nous a mais.
+	_tree_kills += 1
+	var tree_nous := TreeCombat.nous_for_kill(player.tree, _tree_kills)
+	if tree_nous > 0:
+		store.data["fragments"] = int(store.data["fragments"]) + tree_nous
+		hud.toast("Visão do véu · +%d Nous" % tree_nous, Color("e8d6a0"), 2.5)
 	if is_boss:
 		store.data["flags"]["boss"] = true
 		if gatekeeper_encounter!=null:gatekeeper_encounter.award_victory()
@@ -919,6 +936,9 @@ const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
 var tower_item: PortInteractable = null
 ## Alguma torre já gravou nesta sessão (a sombra só mexe no disco da jornada gravada).
 var tower_anchored_this_session := false
+const TreeCombat = preload("res://scripts/progression/tree_combat.gd")
+const NamesGallery = preload("res://scripts/world/names_gallery.gd")
+var _tree_kills := 0
 var _tower_closed_until := 0
 var _tower_modes: Array = []
 
@@ -941,7 +961,8 @@ func _open_tower(item: PortInteractable) -> void:
 	if item.has_method("stand_points"):
 		# O primeiro lugar livre (o corpo de Senu cabe ali) entre os preferidos.
 		for spot: Dictionary in item.stand_points(player.global_position):
-			if player.test_move(Transform2D(0.0, spot["at"]), Vector2(0, -.5)):
+			# Fora do espaço de física (mundo pausado com o corpo retirado), test_move só avisa: vale o primeiro lugar.
+			if PhysicsServer2D.body_get_space(player.get_rid()).is_valid() and player.test_move(Transform2D(0.0, spot["at"]), Vector2(0, -.5)):
 				continue
 			player.global_position = spot["at"]
 			player.facing = spot["facing"]

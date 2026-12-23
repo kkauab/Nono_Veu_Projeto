@@ -2,6 +2,7 @@ extends SceneTree
 ## Exercises actual viewport mouse/keyboard input against Main's pause notebook.
 ## The only store used is the fresh --qa store created by port_demo.
 const Main = preload("res://scenes/boot/main.tscn")
+const Catalog = preload("res://scripts/progression/skill_catalog.gd")
 var checks := 0
 var failures: Array[String] = []
 var world
@@ -36,7 +37,7 @@ func _run() -> void:
 	if page == null:
 		_finish()
 		return
-	_check(page.nodes.size() == 13, "The real screen exposes all 13 catalog nodes")
+	_check(page.nodes.size() == Catalog.ORDER.size(), "The real screen exposes every catalog node")
 	await _click(page.nodes["vontade"])
 	_check(page.selected_id == "vontade" and world.store.data["skills"].is_empty(), "Clicking the real node selects without buying")
 	page.hold_button.pressed.emit()
@@ -76,9 +77,11 @@ func _run() -> void:
 	_check(page.holding and page.hold_progress > 0, "Holding E starts the hold without requiring a mouse")
 	await _key(KEY_E, false)
 	_check(not page.holding and not "materia" in world.store.data["skills"], "Releasing E also cancels the purchase")
+	var expected: String = page.neighbor("materia", Vector2.RIGHT)
 	await _key(KEY_RIGHT, true)
 	await _key(KEY_RIGHT, false)
-	_check(page.selected_id == "intelecto", "Arrow keys move the selection between nodes")
+	_check(expected != "" and page.selected_id == expected, "Arrow keys move the selection between nodes")
+	page.select_skill("intelecto")  # Fase 5: com 73 nós, Intelecto não é mais o vizinho direto de Matéria.
 	await _key(KEY_E, true)
 	await create_timer(1.7).timeout
 	await _key(KEY_E, false)

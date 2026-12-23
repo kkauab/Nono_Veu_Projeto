@@ -154,7 +154,8 @@ func _check_water() -> void:
 	camera.make_current()
 	# The old (-9,9) water fixture is inside the new Cloister. Keep the test
 	# over real open water after the approved map expansion.
-	camera.position = PortLayout.iso(Vector2(-30, -10))
+	# (-30,-10) virou deserto com a terra ao norte (docs/CONTINENTE_NORTE.md): o ponto desceu para o mar a oeste.
+	camera.position = PortLayout.iso(Vector2(-30, 40))
 	var layout := PortLayout.new()
 	stage.add_child(layout)
 	await process_frame
@@ -175,7 +176,7 @@ func _check_water() -> void:
 	var edge := Vector2i(-1, 2)
 	check(layout.tiles.has(edge) and not layout.tiles.has(edge + Vector2i(0, 1)), "Borda sul do santuário encontrada")
 	check(not life.is_open_water(PortLayout.iso(Vector2(edge)) + Vector2(-16, 20)), "A face de pedra abaixo da borda não é água")
-	check(life.is_open_water(PortLayout.iso(Vector2(-30, -10))), "O mar aberto é água")
+	check(life.is_open_water(PortLayout.iso(Vector2(-30, 40))), "O mar aberto é água")
 	check(life._floaters.size() >= 10, "Lótus e troncos espalhados pelas margens")
 	check(life._floaters.all(func(floater): return life.is_open_water(floater["anchor"])), "Lótus e troncos só sobre a água")
 

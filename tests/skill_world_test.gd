@@ -35,7 +35,7 @@ func _run() -> void:
 	check(not world.buy_skill("convergencia_nous"), "Final ability is blocked before prerequisites")
 	check(world.store.data["fragments"] == 28, "Blocked world purchase spends no Nous")
 	player.health = 70
-	for id in Skills.ORDER:
+	for id in Skills.LEGACY_ORDER:
 		check(world.buy_skill(id), "Real purchase applies " + id)
 		check(player.has_skill(id), "Runtime receives ownership of " + id)
 	check(world.store.data["fragments"] == 0, "All thirteen nodes cost exactly 28 Nous")
@@ -79,7 +79,7 @@ func _run() -> void:
 	world.store.data = DemoSaveStore.fresh_data()
 	world.store.data["fragments"] = 22
 	world._apply_upgrades(true)
-	for id in Skills.ORDER:
+	for id in Skills.LEGACY_ORDER:
 		if id not in ["lamina_ascendente", "pele_alabastro", "olho_escriba"]:
 			check(world.buy_skill(id), "Twenty-two-point exploration budget supports final route: " + id)
 	check(player.has_skill("convergencia_nous") and world.store.data["fragments"] == 2, "Current-world budget reaches Convergence with two Nous remaining")

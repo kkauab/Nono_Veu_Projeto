@@ -1,0 +1,25 @@
+{
+  "name": "geral_rede_b",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    93,
+    158,
+    42,
+    60
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 60,
+  "metodo": "textura_v3"
+}

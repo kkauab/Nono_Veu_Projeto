@@ -379,6 +379,11 @@ func _route_direction() -> Vector2:
 	return _metric(goal - global_position).normalized()
 
 
+## Só desenho: alterna o golpe (inclusive no combo) e a reação de dano. Bit 0 golpe, bit 1 dano.
+func _art_variant() -> int:
+	return ((_attack_count + int(_tempo.get("combo", 0)) - _combo_left) & 1) | ((health & 1) << 1)
+
+
 func _animation_progress() -> float:
 	match state:
 		State.WINDUP: return clampf(1.0 - state_timer / _windup_length, 0.0, 1.0)
@@ -411,7 +416,7 @@ func _draw() -> void:
 	var sprite_kind := "keeper" if is_boss else archetype
 	var has_sprite := false
 	if Arte3D2D.on("inimigos"):
-		has_sprite = View3D2D.draw_actor(self, sprite_kind, state, _distance_walked, _animation_moving, _visual_facing, sprite_tint, scale_factor, _animation_progress(), _time + _breath_phase, _hurt_visual / .17)
+		has_sprite = View3D2D.draw_actor(self, sprite_kind, state, _distance_walked, _animation_moving, _visual_facing, sprite_tint, scale_factor, _animation_progress(), _time + _breath_phase, _hurt_visual / .17, _art_variant())
 	if not has_sprite:
 		has_sprite = PixelView.draw_actor(self, sprite_kind, state, _distance_walked, _animation_moving, _visual_facing, sprite_tint, scale_factor, _animation_progress(), _hurt_visual > 0, _time + _breath_phase, _hurt_direction, _hurt_visual / .17)
 	if not has_sprite:

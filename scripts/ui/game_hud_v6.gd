@@ -15,11 +15,12 @@ const JournalBook = preload("res://scripts/ui/quest_journal_book.gd")
 const HUD_STYLE_VERSION := 8
 const Notebook = preload("res://scripts/ui/pause_notebook.gd")
 const SpeechBubble = preload("res://scripts/ui/npc_speech_bubble.gd")
-const BOOK_MODES := ["pause", "journal", "inventory", "map", "settings", "controls", "exit"]
+const BOOK_MODES := ["pause", "journal", "inventory", "map", "notes", "settings", "controls", "exit"]
 const FramePacing = preload("res://scripts/core/frame_pacing.gd")
 const TitleMenuButton = preload("res://scripts/ui/title_menu_button.gd")
 const ButtonFeedback = preload("res://scripts/ui/ui_button_feedback.gd")
 const NewJourneyPopup = preload("res://scripts/ui/new_journey_popup.gd")
+const MapNotice = preload("res://scripts/ui/map_notice.gd")
 var game: Node2D
 var overlay := ""
 var message := ""
@@ -59,10 +60,12 @@ var _selected_quest := ""
 var _book_inventory_selected := ""
 var _book_inventory_filter := "Todos"
 var _book_map_selected := ""
+var _book_note_selected := ""
 var _book_return_to := ""
 ## Desligado por padrão: o jogo segue a taxa do monitor (scripts/core/frame_pacing.gd).
 var _limit_fps := false
 var _buttons: Array[Button] = []
+var _map_notice: Control
 var _selected_skill := "vontade"
 
 func _ready() -> void:
@@ -85,6 +88,10 @@ func _ready() -> void:
 	sea_material.shader = preload("res://assets/shaders/menu_title_v8.gdshader")
 	_title_backdrop.material = sea_material
 	add_child(_title_backdrop)
+	# Aviso "Mapa atualizado" no canto direito (scripts/ui/map_notice.gd).
+	_map_notice = MapNotice.new()
+	add_child(_map_notice)
+	_map_notice.setup(self)
 	for category in WEAPON_ICONS:
 		var path: String = ICONS_V1 + WEAPON_ICONS[category][0] + ".png"
 		if not ResourceLoader.exists(path): path = WEAPON_ICONS[category][1]
@@ -174,7 +181,7 @@ func show_overlay(mode: String) -> void:
 	if mode == "tree" and overlay != "tree": _tree_return = "tower" if overlay == "tower" else ""
 	if mode in BOOK_MODES and overlay not in BOOK_MODES:
 		_book_return_to = "intro" if overlay == "intro" else ("tower" if overlay == "tower" else "")
-	if mode in ["tree", "map", "inventory", "controls", "settings", "journal"] and overlay in ["pause", "intro", ""]:
+	if mode in ["tree", "map", "notes", "inventory", "controls", "settings", "journal"] and overlay in ["pause", "intro", ""]:
 		_return_overlay = overlay
 	if mode == "new_journey": _return_overlay = "intro"
 	if mode == "chart" and overlay != "chart": _chart_return = overlay if overlay in BOOK_MODES else ""
@@ -212,7 +219,7 @@ func _back() -> void:
 func _build_controls() -> void:
 	_buttons.clear()
 	for child in get_children():
-		if child == _title_backdrop: continue
+		if child == _title_backdrop or child == _map_notice: continue
 		remove_child(child)
 		child.queue_free()
 	if game == null: return

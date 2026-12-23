@@ -1,0 +1,25 @@
+{
+  "name": "obs_estela",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    87,
+    103,
+    28,
+    59
+  ],
+  "base_m": [
+    0.86,
+    0.42
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 59,
+  "metodo": "textura_v3"
+}

@@ -85,13 +85,13 @@ func _run() -> void:
 	check(demo.restarted == 1, "New-journey confirmation invokes its callback")
 	hud.show_overlay("pause")
 	check(hud.get_node_or_null("PauseNotebook") != null, "Pause opens the character page of the notebook")
-	find_button(hud, "Configurações").pressed.emit()
-	find_button(hud, "Controles").pressed.emit()
+	find_button(hud, "Ajustes").pressed.emit()
+	hud.find_child("NotebookControls", true, false).pressed.emit()
 	check(hud.overlay == "controls" and paused, "Controls opens while gameplay remains paused")
 	hud._back()
 	check(hud.overlay == "settings", "Controls returns to its settings page")
 	hud.show_overlay("pause")
-	find_button(hud, "Continuar jornada").pressed.emit()
+	find_button(hud, "Esc · Continuar jornada").pressed.emit()
 	check(hud.overlay == "" and not paused, "Continue unpauses gameplay")
 	hud.show_overlay("pause")
 	find_button(hud, "Inventário").pressed.emit()
@@ -118,7 +118,7 @@ func _run() -> void:
 	var limit_button: Button
 	var old_hints := false
 	for button in hud.find_children("*", "Button", true, false):
-		if button.text.begins_with("Limite de 60"): limit_button = button
+		if button.name == "NotebookFrameLimit": limit_button = button
 		if button.text.begins_with("Lembrete"): old_hints = true
 	limit_button.pressed.emit()
 	check(hud._limit_fps != before and FileAccess.file_exists("user://qa/ui_preferences.cfg"), "Frame preference still works and writes only the QA preference file")
@@ -143,9 +143,12 @@ func _run() -> void:
 			var item_icon: Texture2D = ShopPanel.item_icon(id)
 			check(item_icon != null and item_icon.resource_path.begins_with(Hud.ICONS_V1), "Shop row shows the v1 icon for " + id)
 	hud.show_overlay("pause")
+	# Desde o caderno v2 (16/12/2026) a fita é um botão vazio; o ícone é desenhado pelo caderno.
+	var book: Control = hud.get_node("PauseNotebook")
 	for tab in Notebook.TABS:
 		var tab_button: Button = hud.find_child("NotebookTab_" + str(tab[0]), true, false)
-		check(tab_button != null and tab_button.icon != null and tab_button.icon.resource_path == Notebook.TAB_ICON_PATH % Notebook.TAB_ICONS[tab[0]], "Notebook ribbon uses its pixel icon: " + str(tab[0]))
+		var tab_icon: Texture2D = book._tab_icons.get(tab[0])
+		check(tab_button != null and tab_button.tooltip_text == tab[1] and tab_icon != null and tab_icon.resource_path == Notebook.TAB_ICON_PATH % Notebook.TAB_ICONS[tab[0]], "Notebook ribbon uses its pixel icon: " + str(tab[0]))
 	var ribbon_icon: Texture2D = load(Notebook.TAB_ICON_PATH % "senu")
 	check(Notebook.tab_icon_width(ribbon_icon, 4.0 / 3.0) == 24 and Notebook.tab_icon_width(ribbon_icon, 8.0 / 3.0) == 48, "Ribbon icons keep whole-pixel widths")
 	hud._back()

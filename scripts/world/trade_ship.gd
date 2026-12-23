@@ -10,6 +10,7 @@ extends Node2D
 
 const Art = preload("res://scripts/world/port_art.gd")
 const Sea = preload("res://scripts/world/sea.gd")
+const Objetos3D = preload("res://scripts/world/objetos_3d.gd")
 const SAIL_SPEED := 30.0
 const ASTERN_SPEED := 14.0
 ## Ao chegar ou partir, o navio surge e some no mar ao longo destes pixels.
@@ -28,6 +29,12 @@ var away_time := 25.0
 var phase := 0.0
 var state := "away"
 var mirror := false
+## Navio 3D com textura (objetos_3d.gd): proa renderizada de verdade em oito direções, sem espelhar.
+## Atracado, o costado fica paralelo ao cais (`berth_heading`, lido do layout), com
+## um último trecho de chegada até a vaga paralela (tempos e paradas dos estivadores não mudam).
+var heading := "ne"
+var berth_heading := ""
+var _pull_off := false
 var _route := PackedVector2Array()
 var _point := 0
 var _clock := 0.0
@@ -46,6 +53,9 @@ class Wake extends Node2D:
 			return
 		var side := -1.0 if ship.mirror else 1.0
 		var back := Vector2(-34 * side, 8)
+		if Objetos3D.on():
+			# Popa do navio 2x, pela proa renderizada.
+			back = (-Objetos3D.heading_vector(ship.heading) * 72.0).round() + Vector2(0, 4)
 		for index in range(3):
 			var drift := float(index) * 7.0 + fmod(ship._time * 9.0, 7.0)
 			draw_rect(Rect2(back + Vector2(-drift * side, drift * .5), Vector2(5, 1)), Color(.86, .93, .9, .35 - index * .1))
@@ -59,10 +69,31 @@ func _ready() -> void:
 	_wake.ship = self
 	_wake.show_behind_parent = true
 	add_child(_wake)
+	_berth_3d()
 	position = arrive[0]
 	_set_state("away")
 	advance(phase)
 	Sea.seat_ship(self)
+
+
+## Navio 3D: a vaga paralela à borda do cais é lida do layout (objetos_3d.gd `berth`); a chegada ganha
+## um último trecho até ela, de lado. Sem a arte nova, rotas e vaga ficam como no catálogo.
+func _berth_3d() -> void:
+	if not Objetos3D.on() or arrive.size() < 2:
+		return
+	var place := Objetos3D.berth(arrive[arrive.size() - 1])
+	if place.is_empty():
+		return
+	berth_heading = place["heading"]
+	if place["shift"] != Vector2.ZERO:
+		var old := arrive[arrive.size() - 1]
+		arrive.append(old + place["shift"])
+		# Para sair, primeiro se afasta de lado até a vaga antiga; dali segue a rota de sempre.
+		if astern.is_empty():
+			leave.insert(0, old)
+		else:
+			astern.insert(0, old)
+		_pull_off = true
 
 
 func _physics_process(delta: float) -> void:
@@ -111,6 +142,14 @@ func _step(delta: float) -> void:
 			# A proa aponta para onde o navio vai, exceto de ré.
 			if state != "astern" and absf(move.x) > .01:
 				mirror = move.x < 0.0
+			if state != "astern" and move.length() > .001:
+				heading = Objetos3D.heading_of(move)
+				# Último trecho da chegada: já de lado, encostando no cais.
+				if state == "arriving" and _point == _route.size() - 1 and not berth_heading.is_empty():
+					heading = berth_heading
+				# Primeiro trecho da saída: ainda de lado, desencostando do cais.
+				elif state == "leaving" and _point == 0 and _pull_off and astern.is_empty():
+					heading = berth_heading
 			position += move
 
 
@@ -122,6 +161,10 @@ func _set_state(next: String) -> void:
 		"away":
 			position = arrive[0]
 			mirror = arrive[1].x < arrive[0].x
+			heading = Objetos3D.heading_of(arrive[1] - arrive[0])
+		"docked":
+			if not berth_heading.is_empty():
+				heading = berth_heading
 		"arriving":
 			_route = arrive.slice(1)
 		"astern":
@@ -141,6 +184,9 @@ func _fade() -> float:
 
 
 func _draw() -> void:
+	if Objetos3D.on():
+		if Objetos3D.draw_ship(self, Objetos3D.trade_art(state, heading)):
+			return
 	# O balanço de 1 px vem do shader da linha d'água.
 	draw_set_transform(Vector2.ZERO, 0, Vector2(-1 if mirror else 1, 1))
 	Art.draw_prop(self, "boat")

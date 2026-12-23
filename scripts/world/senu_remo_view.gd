@@ -7,6 +7,7 @@ extends RefCounted
 ## fundo do casco, "base" (Senu + remos), borda próxima do casco e "fora" (remo próximo por cima da borda).
 
 const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
+const Objetos3D = preload("res://scripts/world/objetos_3d.gd")
 const PATH := "res://assets/sprites/senu_3d2d_v1/senu_3d2d_v1_remo"
 ## Giro da proa (rad/s) a partir do qual Senu rema de um lado só.
 const TURN_MIN := .8
@@ -67,11 +68,11 @@ static func pick(rowing: bool, stroke: float, turn: float, clock: float) -> Arra
 	return [clip, int(fposmod(stroke, 1.0) * count) % count]
 
 
-static func _blit(canvas: CanvasItem, rect: Array, at: Vector2) -> void:
+static func _blit(canvas: CanvasItem, rect: Array, at: Vector2, atlas: Texture2D = null) -> void:
 	if rect.size() < 6:
 		return
 	var region := Rect2(float(rect[0]), float(rect[1]), float(rect[2]), float(rect[3]))
-	canvas.draw_texture_rect_region(_atlas, Rect2(at + Vector2(float(rect[4]), float(rect[5])), region.size), region)
+	canvas.draw_texture_rect_region(atlas if atlas != null else _atlas, Rect2(at + Vector2(float(rect[4]), float(rect[5])), region.size), region)
 
 
 ## Desenha casco + Senu remando com o centro do barco em `at`. Devolve false sem o atlas ou sem a direção.
@@ -85,9 +86,14 @@ static func draw(canvas: CanvasItem, direction: int, clip: String, index: int, a
 		return false
 	var i := clampi(index, 0, bases.size() - 1)
 	var hull: Dictionary = _data.get("casco", {})
-	_blit(canvas, hull.get("fundo", {}).get(key, []), at)
+	# Casco com textura (objetos_3d.gd), num atlas próprio; o atlas do Senu remando não muda.
+	var textured := Objetos3D.casco_senu()
+	var hull_atlas := Objetos3D.casco_atlas() if not textured.is_empty() else _atlas
+	if not textured.is_empty():
+		hull = textured
+	_blit(canvas, hull.get("fundo", {}).get(key, []), at, hull_atlas)
 	_blit(canvas, bases[i], at)
-	_blit(canvas, hull.get("borda", {}).get(key, []), at)
+	_blit(canvas, hull.get("borda", {}).get(key, []), at, hull_atlas)
 	var fora: Array = info.get("fora", {}).get(key, [])
 	if i < fora.size():
 		_blit(canvas, fora[i], at)

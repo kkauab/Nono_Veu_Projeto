@@ -1,0 +1,25 @@
+{
+  "name": "obs_esfera",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    110,
+    136,
+    37,
+    88
+  ],
+  "base_m": [
+    0.66,
+    0.66
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 88,
+  "metodo": "textura_v3"
+}

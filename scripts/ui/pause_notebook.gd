@@ -1,28 +1,46 @@
 extends Control
-## One binding for every pause page. Coordinates are logical; fonts and controls
-## rasterize at the window size instead of scaling a small rendered page.
+## Caderno de pausa v2 (16/12/2026): livro em pixel art (assets/ui/caderno_v2/livro_caderno.png),
+## fitas de marcador à esquerda e páginas desenhadas no design de 1920 × 1080 (ver notebook_ink.gd).
+## As páginas Senu, Ajustes/Controles e Sair são desenhadas aqui; Missões, Mapa e Inventário vêm dos
+## seus scripts. Texto em pixels da janela, PixelOperator só em 16/32/48/64 px
+## (escala de leitura em notebook_ink.gd: 16 no fólio, 32 no que se lê, 48 e 64 nos títulos).
 const INK := Color("30291e")
 const FADED := Color("766248")
 const GOLD := Color("b6975f")
-const BOOK_RECT := Rect2(65, 25, 850, 480)
-const BOOK_IMAGE := preload("res://assets/ui/quest_journal_v1.png")
+const BOOK_IMAGE := preload("res://assets/ui/caderno_v2/livro_caderno.png")
 const Journal = preload("res://scripts/ui/quest_journal_book.gd")
 const Inventory = preload("res://scripts/ui/inventory_book_page.gd")
 const MapPage = preload("res://scripts/ui/notebook_map_page.gd")
+const NotesPage = preload("res://scripts/ui/notebook_notes_page.gd")
 const Economy = preload("res://scripts/economy/economy.gd")
 const Catalog = preload("res://scripts/economy/shop_catalog.gd")
 const FramePacing = preload("res://scripts/core/frame_pacing.gd")
 const Style = preload("res://scripts/ui/notebook_style.gd")
-## Fitas em pixel art (15/12/2026), no mesmo traço dos ícones v1; o SVG antigo fica de reserva.
-const TAB_ICONS := {"pause": "senu", "journal": "missoes", "map": "mapa", "inventory": "inventario", "settings": "configuracoes", "exit": "sair"}
+const Ink = preload("res://scripts/ui/notebook_ink.gd")
+const PaperScroll = preload("res://scripts/ui/notebook_scroll.gd")
+const Sheet = preload("res://scripts/progression/senu_sheet.gd")
+const Families = preload("res://scripts/progression/weapon_families.gd")
+const TAB_ICONS := {"pause": "senu", "journal": "missoes", "map": "mapa", "notes": "anotacoes", "inventory": "inventario", "settings": "configuracoes", "exit": "sair"}
 const TAB_ICON_PATH := "res://assets/ui/icones_v1/caderno/aba_%s.png"
-const TABS := [["pause", "Senu", "diamond"], ["journal", "Missões", "journal"], ["map", "Mapa", "map"], ["inventory", "Inventário", "inventory"], ["settings", "Configurações", "settings"], ["exit", "Sair", "exit"]]
+const TABS := [["pause", "Senu", "diamond"], ["journal", "Missões", "journal"], ["map", "Mapa", "map"], ["notes", "Anotações", "notes"], ["inventory", "Inventário", "inventory"], ["settings", "Ajustes", "settings"], ["exit", "Sair", "exit"]]
+## Áreas do design (D): margens de texto de cada página e o número de página (fólio).
+const LEFT_X := 316.0
+const RIGHT_X := 1016.0
+const COLUMN := 572.0
+const TOP := 84.0
+const PAGE_BOTTOM := 860.0
+const FOLIO_Y := 880.0
+const FOLIOS := {"pause": 1, "journal": 3, "map": 5, "notes": 7, "inventory": 9, "settings": 11, "controls": 11, "exit": 13}
+const BRANCH_INK := {"vontade": Color("7d3a26"), "materia": Color("5f6a44"), "intelecto": Color("46496e")}
 var hud: Control
 var game: Node2D
 var page := "pause"
 var _ui_scale := 1.0
 var _serif: Font
 var _entry_focus: Button
+var _tab_icons := {}
+var _close_text := "Continuar jornada"
+var _weapon_page: ScrollContainer
 
 func configure(owner_hud: Control, mode: String) -> void:
 	hud = owner_hud
@@ -37,16 +55,16 @@ func configure(owner_hud: Control, mode: String) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	name = "PauseNotebook"
 	_build_tabs()
-	var close := _button(self, "Esc  ·  Fechar caderno", Rect2(742, 506, 157, 27), hud._back)
-	close.name = "NotebookClose"
-	# Fora do papel: texto claro sobre o fundo escuro, sem moldura de tinta.
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		close.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	close.add_theme_color_override("font_color", Color("d4bd8f"))
-	for state in ["font_hover_color", "font_focus_color", "font_pressed_color"]:
-		close.add_theme_color_override(state, Color("fff0c8"))
+	# Lacre no pé do livro: "Esc Continuar jornada" (ou "Fechar caderno" quando veio do título/torre).
+	_close_text = "Continuar jornada" if str(hud.get("_book_return_to")) == "" else "Fechar caderno"
+	var close := _ink_button("NotebookClose", _close_rect(), hud._back)
+	close.tooltip_text = "Esc · " + _close_text
 	match page:
-		"pause": _character_page()
+		"pause":
+			_entry_focus = close
+			_weapon_page = PaperScroll.new()
+			_weapon_page.setup("WeaponScroll", Rect2(RIGHT_X, TOP, COLUMN, PAGE_BOTTOM - TOP), _ui_scale, _paint_weapon)
+			add_child(_weapon_page)
 		"journal":
 			var journal := Journal.new()
 			journal.embedded = true
@@ -57,8 +75,11 @@ func configure(owner_hud: Control, mode: String) -> void:
 			var chart := MapPage.new()
 			add_child(chart)
 			chart.configure(self)
-		"settings": _settings_page()
-		"controls": _controls_page()
+		"notes":
+			var notes := NotesPage.new()
+			add_child(notes)
+			notes.configure(self)
+		"settings", "controls": _settings_page()
 		"exit": _exit_page()
 	# Page roots fill the spread; the binding's navigation must stay on top.
 	for child in get_children():
@@ -70,31 +91,48 @@ func configure(owner_hud: Control, mode: String) -> void:
 func _focus_entry() -> void:
 	if is_instance_valid(_entry_focus) and _entry_focus.is_inside_tree(): _entry_focus.grab_focus()
 
+# ---------------------------------------------------------------- encadernação
+
+## Fita no design: a ativa avança para a esquerda; o nome da página é o título grande dela.
+func _ribbon_rect(index: int, active: bool) -> Rect2:
+	var y := 120.0 + index * 66.0 + (110.0 if TABS[index][0] == "exit" else 0.0)
+	return Rect2(72, y, 144, 56) if active else Rect2(112, y, 104, 56)
+
+func _close_rect() -> Rect2:
+	var w := 12.0 + 76.0 + 16.0 + Ink.width(self, _ui_scale, _close_text, Ink.BODY) + 22.0
+	return Rect2(960 - w * .5, 998, w, 60)
+
 func _build_tabs() -> void:
-	# Fitas de marcador presas sob a capa (desenhadas em _draw); o botão é só a área de toque.
 	for index in range(TABS.size()):
 		var tab: Array = TABS[index]
 		var target: String = tab[0]
-		var active: bool = _tab_active(target)
-		var button := _button(self, "", Rect2(20, 69 + index * 55, 62, 49), func(): hud.show_overlay(target))
-		button.name = "NotebookTab_" + target
+		var button := _ink_button("NotebookTab_" + target, _ribbon_rect(index, _tab_active(target)), func(): hud.show_overlay(target))
 		button.tooltip_text = tab[1]
-		var pixel_path: String = TAB_ICON_PATH % TAB_ICONS.get(target, "")
-		var path := pixel_path if ResourceLoader.exists(pixel_path) else "res://assets/ui/hud_" + str(tab[2]) + ".svg"
-		if ResourceLoader.exists(path):
-			button.icon = load(path) as Texture2D
-			button.expand_icon = true
-			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			button.add_theme_constant_override("icon_max_width", tab_icon_width(button.icon, _ui_scale) if path == pixel_path else roundi(22 * _ui_scale))
-		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		var light := Color("fff1cf") if active else Color(1, .9, .72, .62)
-		button.add_theme_color_override("icon_normal_color", light)
-		button.add_theme_color_override("icon_hover_color", Color("fff6de"))
-		button.add_theme_color_override("icon_focus_color", Color("fff6de"))
-		button.add_theme_color_override("icon_pressed_color", Color("fff6de"))
-		button.mouse_entered.connect(queue_redraw)
-		button.mouse_exited.connect(queue_redraw)
+		var path: String = TAB_ICON_PATH % TAB_ICONS.get(target, "")
+		if ResourceLoader.exists(path): _tab_icons[target] = load(path) as Texture2D
+
+## Botão sem texto próprio: a área de toque; o desenho (texto em pixels da janela) é feito no _draw.
+func _ink_button(button_name: String, design: Rect2, callback: Callable) -> Button:
+	var button := Button.new()
+	button.name = button_name
+	var rect := Ink.logical(design)
+	button.position = rect.position * _ui_scale
+	button.size = rect.size * _ui_scale
+	button.set_meta("design_rect", design)
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	button.pressed.connect(callback)
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.mouse_entered.connect(queue_redraw)
+	button.mouse_exited.connect(queue_redraw)
+	button.focus_entered.connect(queue_redraw)
+	button.focus_exited.connect(queue_redraw)
+	add_child(button)
+	return button
+
+func _hot(button_name: String) -> bool:
+	var button := get_node_or_null(button_name) as Button
+	return button != null and (button.is_hovered() or button.has_focus())
 
 ## Largura da fita em pixels de tela: múltiplo inteiro do ícone, para os pixels não borrarem.
 static func tab_icon_width(icon: Texture2D, ui_scale: float) -> int:
@@ -103,83 +141,326 @@ static func tab_icon_width(icon: Texture2D, ui_scale: float) -> int:
 func _tab_active(target: String) -> bool:
 	return target == page or (page == "controls" and target == "settings")
 
-func _character_page() -> void:
-	_label(self, "SENU", Rect2(155, 74, 200, 40), 28, INK)
-	_label(self, "D I S C Í P U L O", Rect2(157, 108, 260, 18), 10, FADED)
-	# Ficha de status (15/12/2026): linhas reais de scripts/progression/senu_sheet.gd por seção.
+func _ready() -> void:
+	# Agora que o nó está na árvore, a largura do lacre usa a medida real do texto.
+	var close := get_node_or_null("NotebookClose") as Button
+	if close != null:
+		var rect := Ink.logical(_close_rect())
+		close.position = rect.position * _ui_scale
+		close.size = rect.size * _ui_scale
+		close.set_meta("design_rect", _close_rect())
+
+func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * _ui_scale)
+	# O mundo pausado continua visível ao fundo, escurecido, com vinheta nas bordas.
+	draw_rect(Rect2(0, 0, 960, 540), Color(.02, .045, .055, .78))
+	for step in range(10):
+		var inset := float(step) * 9.0
+		draw_rect(Rect2(inset, inset, 960 - inset * 2, 540 - inset * 2), Color(0, 0, 0, .045), false, 9)
+	Ink.begin(self, _ui_scale)
+	# Fitas atrás da capa: só a ponta aparece à esquerda do livro.
+	for index in range(TABS.size()):
+		var target: String = TABS[index][0]
+		var active := _tab_active(target)
+		var rect := _ribbon_rect(index, active)
+		var hot := _hot("NotebookTab_" + target)
+		if hot and not active: rect = Rect2(rect.position.x - 16, rect.position.y, rect.size.x + 16, rect.size.y)
+		var color: Color = Style.RIBBONS.get(target, GOLD)
+		if not active and not hot: color = color.darkened(.38)
+		var body := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y), Vector2(rect.position.x + 14, rect.get_center().y)])
+		draw_colored_polygon(body, color)
+		draw_rect(Rect2(rect.position.x + 2, rect.position.y, rect.size.x - 2, 2), Color(1, .93, .78, .18))
+		Ink.icon(self, _ui_scale, _tab_icons.get(target), Vector2(rect.position.x + (64 if active else 50), rect.get_center().y), 48, Color("fff1cf") if active or hot else Color(1, .9, .72, .7))
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * _ui_scale)
+	draw_texture_rect(BOOK_IMAGE, Rect2(0, 0, 960, 540), false)
+	Ink.begin(self, _ui_scale)
+	match page:
+		"pause": _draw_senu()
+		"settings", "controls": _draw_settings()
+		"exit": _draw_exit()
+		"inventory": Inventory.draw_page(self)
+	if page in ["pause", "settings", "controls", "exit", "journal", "inventory", "map", "notes"]:
+		var folio: int = FOLIOS.get(page, 1)
+		Ink.text(self, _ui_scale, "— %d —" % folio, Vector2(252, FOLIO_Y), Ink.SMALL, Ink.NOTE, false, 1, 700)
+		Ink.text(self, _ui_scale, "— %d —" % (folio + 1), Vector2(952, FOLIO_Y), Ink.SMALL, Ink.NOTE, false, 1, 700)
+	_draw_close()
+
+func _draw_close() -> void:
+	var button := get_node_or_null("NotebookClose") as Button
+	if button == null: return
+	var rect: Rect2 = button.get_meta("design_rect")
+	var hot := _hot("NotebookClose")
+	draw_rect(Rect2(rect.position + Vector2(0, 4), rect.size), Color("3f1b10"))
+	draw_rect(rect, Color("86412b") if hot else Ink.SEAL)
+	Ink.frame(self, rect, Color("c49a5c") if hot else Color("3f1b10"), Color(0, 0, 0, 0))
+	draw_rect(Rect2(rect.position + Vector2(2, 2), Vector2(rect.size.x - 4, 2)), Color("8c4a33"))
+	var key := Rect2(rect.position + Vector2(12, 9), Vector2(76, 42))
+	Ink.frame(self, key, Color("c49a5c"), Color(0, 0, 0, 0))
+	Ink.text(self, _ui_scale, "Esc", Vector2(key.position.x, key.position.y + 5), Ink.BODY, Ink.SEAL_LIGHT, false, 1, key.size.x)
+	Ink.text(self, _ui_scale, _close_text, Vector2(key.end.x + 16, rect.position.y + 14), Ink.BODY, Color("fff3d4") if hot else Ink.SEAL_LIGHT)
+
+# ---------------------------------------------------------------- I · Senu
+
+func _draw_senu() -> void:
+	var data: Dictionary = game.store.data
 	var hero = game.player
-	_sheet(hero)
-	# Paragraphs determine their own height. Longer text scrolls inside the
-	# narrative area instead of covering the next heading or action buttons.
-	var narrative := ScrollContainer.new()
-	narrative.name = "CharacterNarrativeScroll"
-	narrative.position = Vector2(523, 80) * _ui_scale
-	narrative.size = Vector2(314, 296) * _ui_scale
-	narrative.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_theme_scroll(narrative)
-	add_child(narrative)
-	var paragraphs := VBoxContainer.new()
-	paragraphs.name = "CharacterParagraphs"
-	paragraphs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	paragraphs.add_theme_constant_override("separation", roundi(10 * _ui_scale))
-	narrative.add_child(paragraphs)
-	_flow_label(paragraphs, "“Entre ruínas e silêncios, ainda caminho.”", 15, FADED).name = "CharacterQuote"
-	_flow_label(paragraphs, "HISTÓRIA", 12, FADED).custom_minimum_size.y = 21 * _ui_scale
-	_flow_label(paragraphs, "Um jovem discípulo chega ao Porto dos Esquecidos em busca de Iri. Entre nomes perdidos e memórias encobertas, Senu segue os vestígios da irmã e procura uma passagem para o norte.", 17, INK).name = "CharacterHistory"
-	_flow_label(paragraphs, "ESTILO DE COMBATE", 12, FADED).custom_minimum_size.y = 21 * _ui_scale
-	_flow_label(paragraphs, "Passos atentos, esquivas e aparos abrem espaço para a lâmina. A arma e as Emanações definem suas possibilidades.", 16, INK).name = "CharacterCombatStyle"
-	_label(self, "EQUIPAMENTO ATUAL", Rect2(523, 391, 310, 21), 12, FADED).name = "CharacterEquipmentHeading"
-	var weapon = hero.equipped_weapon()
-	var equipped_icon := _icon("", Rect2(526, 420, 42, 42))
-	equipped_icon.texture = Inventory.icon_for_side(Families.icon_key(game.store.data, str(weapon.id)), 42 * _ui_scale)
-	equipped_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	Inventory.fit_pixel_icon(equipped_icon, Rect2(Vector2(526, 420) * _ui_scale, Vector2(42, 42) * _ui_scale))
-	_label(self, weapon.display_name, Rect2(585, 418, 245, 31), 17, INK)
-	_label(self, "Nível %d  ·  %d óbolos  ·  %d Nous" % [Economy.level(game.store.data), Economy.coins(game.store.data), game.store.data["fragments"]], Rect2(585, 442, 247, 22), 11, FADED)
-	_entry_focus = _button(self, "Continuar jornada", Rect2(157, 430, 177, 28), func(): hud.show_overlay(""))
-	_entry_focus.name = "NotebookResume"
-	Style.skin_button(_entry_focus, "seal")
+	var right := LEFT_X + COLUMN
+	# Valores que a página desenhou de fato, por bloco da ficha (o desenho não deixa Labels para os testes).
+	# "arma" é preenchido pela coluna da direita, que se redesenha por conta própria.
+	var drawn := {"corpo": {}, "arma": get_meta("sheet_drawn", {}).get("arma", {}), "build": {}}
+	set_meta("sheet_drawn", drawn)
+	var body: Dictionary = Sheet.body(hero, data)
+	var rows := {}
+	var extras := []
+	for row in body["rows"]:
+		if row[0] in ["Alma", "Resistência"]: extras.append(row)
+		else: rows[row[0]] = row
+	# Selo de nível, na ponta do título.
+	var badge := Rect2(right - 112, 80, 112, 112)
+	Ink.page_title(self, _ui_scale, "SENU", "Discípulo · em busca de Iri", Vector2(LEFT_X, 80), badge.position.x - 14)
+	Ink.frame(self, badge, Ink.FRAME, Color(0, 0, 0, 0))
+	Ink.frame(self, badge.grow(-5), GOLD, Color(0, 0, 0, 0))
+	Ink.text(self, _ui_scale, "NÍVEL", Vector2(badge.position.x, 92), Ink.BODY, Ink.NOTE, false, 1, badge.size.x)
+	Ink.text(self, _ui_scale, str(Economy.level(data)), Vector2(badge.position.x, 128), Ink.TITLE, Ink.INK, true, 1, badge.size.x)
+	# Experiência.
+	var level := Economy.level(data)
+	var progress := Economy.level_progress(Economy.xp(data))
+	var xp_text := "máximo" if level >= Economy.MAX_LEVEL else "%d / %d" % [progress.x, progress.y]
+	var fraction := 1.0 if level >= Economy.MAX_LEVEL else float(progress.x) / maxf(1.0, float(progress.y))
+	_gauge("XP", xp_text, fraction, GOLD, Vector2(LEFT_X, 208), right, self)
+	# Corpo: valor à direita e, quando cabe, a origem dele ao lado do nome.
+	Ink.heading(self, _ui_scale, "Corpo", Vector2(LEFT_X, 258), right, Ink.INK)
+	var y := 300.0
+	for key in ["Vida máxima", "Proteção", "Esquiva", "Bálsamos"]:
+		if not rows.has(key): continue
+		var row: Array = rows[key]
+		y += Ink.record(self, _ui_scale, str(row[0]), str(row[1]), str(row[2]), Vector2(LEFT_X, y), right, Ink.INK, 38) + 4.0
+		drawn["corpo"][row[0]] = str(row[1])
+	# Alma (fase 5), resistências e o que mais o corpo tiver.
+	for row in extras:
+		y += Ink.ledger(self, _ui_scale, str(row[0]), str(row[1]), Vector2(LEFT_X, y), right, Ink.INK, 38) + 4.0
+	# Caminho: Nous gastos por ramo.
+	y += 8.0
+	Ink.heading(self, _ui_scale, "Caminho", Vector2(LEFT_X, y), right, Ink.INK)
+	y += 42.0
+	var spent := Sheet.spent_by_branch(data)
+	var learned := false
+	for branch in ["vontade", "materia", "intelecto"]:
+		if spent[branch] > .001: learned = true
+	if learned:
+		for branch in ["vontade", "materia", "intelecto"]:
+			var amount: float = spent[branch]
+			var color: Color = BRANCH_INK[branch]
+			Ink.text(self, _ui_scale, Sheet.BRANCHES[branch], Vector2(LEFT_X, y), Ink.BODY)
+			var filled := clampi(roundi(amount), 0, 10)
+			for pip in range(10):
+				var box := Rect2(LEFT_X + 158 + pip * 25, y + 6, 20, 20)
+				if pip < filled: draw_rect(box, color)
+				Ink.frame(self, box, color if pip < filled else Ink.LEAD, Color(0, 0, 0, 0))
+			var amount_text := "%s Nous" % Sheet._num(amount)
+			Ink.text(self, _ui_scale, amount_text, Vector2(right - Ink.width(self, _ui_scale, amount_text, Ink.BODY), y), Ink.BODY)
+			drawn["build"][Sheet.BRANCHES[branch]] = amount_text
+			y += 38.0
+	else:
+		Ink.text(self, _ui_scale, "Nenhuma Emanação aprendida ainda.", Vector2(LEFT_X, y), Ink.BODY, Ink.NOTE)
+		y += 42.0
+	var build: Dictionary = Sheet.build(data)
+	for row in build["rows"]:
+		if row[0] == "Nous":
+			var nous_text := "%s · %s" % [row[1], row[2]]
+			y += 4.0 + Ink.ledger(self, _ui_scale, "Nous", nous_text, Vector2(LEFT_X, y + 4), right, Ink.INK, 38)
+			drawn["build"]["Nous"] = nous_text
+	# A epígrafe fecha a página enquanto a ficha deixa espaço.
+	if y + 100.0 <= PAGE_BOTTOM:
+		y += 24.0
+		y += Ink.paragraph(self, _ui_scale, "“Entre ruínas e silêncios, ainda caminho.”", Vector2(LEFT_X, y), COLUMN, Ink.BODY, Ink.NOTE, 38)
+	# Os testes de layout conferem que a ficha termina antes do número da página.
+	set_meta("senu_bottom", y)
+	if _weapon_page != null: Ink.scroll_mark(self, _weapon_page.get_meta("design_rect"), _weapon_page)
+
+## Rótulo, barra de tinta e valor numa linha.
+func _gauge(label: String, value: String, fraction: float, fill: Color, at: Vector2, right: float, canvas: CanvasItem) -> void:
+	var label_w := Ink.text(canvas, _ui_scale, label, at, Ink.BODY)
+	var value_w := Ink.width(canvas, _ui_scale, value, Ink.BODY)
+	Ink.text(canvas, _ui_scale, value, Vector2(right - value_w, at.y), Ink.BODY)
+	Ink.bar(canvas, Rect2(at.x + label_w + 14, at.y + 4, right - at.x - label_w - value_w - 28, 26), fraction, fill)
+
+func _paint_weapon(canvas: Control) -> float:
+	var drawn: Dictionary = get_meta("sheet_drawn", {}).get("arma", {})
+	return _draw_weapon(canvas, game.store.data, game.player, drawn)
+
+## A arma na mão, na coluna que rola (origem em RIGHT_X, TOP).
+func _draw_weapon(canvas: Control, data: Dictionary, hero: Node, drawn: Dictionary) -> float:
+	var definition = hero.equipped_weapon()
+	var rows := {}
+	var order := []
+	for row in Sheet.weapon(hero, data)["rows"]:
+		rows[row[0]] = row
+		order.append(row[0])
+	Ink.heading(canvas, _ui_scale, "Arma na mão", Vector2.ZERO, COLUMN)
+	var holder := Rect2(0, 44, 152, 152)
+	Ink.frame(canvas, holder, Ink.FRAME)
+	var texture := Inventory.icon_for_side(Families.icon_key(data, str(definition.id)), 144)
+	Ink.icon(canvas, _ui_scale, texture, holder.get_center(), 144)
+	var x := holder.end.x + 22
+	var title := str(rows["Arma"][1]) if rows.has("Arma") else str(definition.display_name)
+	var y := 46.0 + Inventory.draw_name(canvas, _ui_scale, title, Vector2(x, 46), COLUMN - x)
+	drawn["Arma"] = title
+	if rows.has("Família"):
+		y += 4.0 + Ink.paragraph(canvas, _ui_scale, "%s · %s" % [rows["Família"][1], rows["Família"][2]], Vector2(x, y + 4), COLUMN - x, Ink.BODY, Ink.NOTE, 36)
+	y = maxf(y, holder.end.y) + 12.0
+	# Estágio II com Domínio ainda a encher é a ficha mais longa: entrelinha mais justa.
+	var tight := rows.has("Domínio") and order.any(func(key): return str(key).begins_with("Estágio "))
+	var leading := 34.0 if tight else 36.0
+	if rows.has("Domínio"):
+		var parts := str(rows["Domínio"][1]).split("/")
+		var done := parts[0].strip_edges().to_float() if parts.size() == 2 else 0.0
+		var goal := parts[1].strip_edges().to_float() if parts.size() == 2 else 1.0
+		var tone := Families.accent(str(definition.id), Families.stage(data, str(definition.id)))
+		_gauge("Domínio", str(rows["Domínio"][1]), done / maxf(1.0, goal), tone if tone.a > 0 else Color("3f6660"), Vector2(0, y), COLUMN, canvas)
+		y += leading
+		y += Ink.paragraph(canvas, _ui_scale, str(rows["Domínio"][2]), Vector2(20, y), COLUMN - 20, Ink.BODY, Ink.NOTE, leading) + (2.0 if tight else 6.0)
+	# Golpe.
+	Ink.heading(canvas, _ui_scale, "Golpe", Vector2(0, y), COLUMN, Ink.INK)
+	y += leading + 4.0
+	var stage_row: Array = []
+	for key in order:
+		if key in ["Arma", "Família", "Domínio"]: continue
+		var row: Array = rows[key]
+		if str(key).begins_with("Estágio "):
+			stage_row = row
+			continue
+		y += Ink.record(canvas, _ui_scale, str(row[0]), str(row[1]), str(row[2]), Vector2(0, y), COLUMN, Ink.INK, leading) + (1.0 if tight else 5.0)
+		drawn[row[0]] = str(row[1])
+	if not stage_row.is_empty():
+		var label := str(stage_row[0]).to_upper()
+		var gain := "%s · %s" % [label, stage_row[1]]
+		var lines := Ink.wrap_lines(canvas, _ui_scale, gain, COLUMN - 28, Ink.BODY)
+		var box := Rect2(0, y + 2, COLUMN, 12 + lines.size() * leading)
+		Ink.frame(canvas, box, Color("3f6660"), Color(.25, .4, .38, .10))
+		Ink.paragraph(canvas, _ui_scale, gain, box.position + Vector2(14, 6), COLUMN - 28, Ink.BODY, Ink.INK, leading)
+		# O nome do estágio por cima das mesmas letras, na cor dele.
+		Ink.text(canvas, _ui_scale, label, box.position + Vector2(14, 6), Ink.BODY, Color("3f6660"))
+		y = box.end.y
+	set_meta("weapon_bottom", TOP + y)
+	return y
+
+# ---------------------------------------------------------------- IX · Ajustes e controles
+
+const MOVEMENT := [[["W", "A", "S", "D"], "Andar"], [["Shift"], "Correr"], [["Espaço"], "Rolar / esquivar"], [["E"], "Interagir / recolher"], [["Z", "X"], "Girar a sala (casas)"], [["M", "N", "T"], "Mapa / missões / árvore"], [["Esc"], "Abrir / fechar o caderno"]]
+const COMBAT := [[["J"], "Ataque leve"], [["F"], "Ataque forte"], [["K"], "Aparar"], [["Q"], "Poder da arma"], [["Tab"], "Trocar arma encontrada"], [["R"], "Usar bálsamo"], [["C"], "Selo de Mercúrio*"]]
+const TOGGLE_Y := [250.0, 352.0]
+const TOGGLE_H := 92.0
+const KEY_ROW := 41.0
 
 func _settings_page() -> void:
-	_heading("Configurações", "Os detalhes da travessia")
-	var fullscreen := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	_button(self, "Tela cheia: " + ("ativada" if fullscreen else "desativada"), Rect2(155, 181, 292, 39), hud._toggle_fullscreen).name = "NotebookFullscreen"
-	_button(self, "Limite de 60 quadros: " + ("ativado" if hud._limit_fps else "desativado"), Rect2(155, 235, 292, 39), func():
+	_entry_focus = _ink_button("NotebookFullscreen", Rect2(LEFT_X, TOGGLE_Y[0], COLUMN, TOGGLE_H), hud._toggle_fullscreen)
+	_ink_button("NotebookFrameLimit", Rect2(LEFT_X, TOGGLE_Y[1], COLUMN, TOGGLE_H), func():
 		hud._limit_fps = not hud._limit_fps
 		FramePacing.apply(hud._limit_fps)
 		hud._write_preferences()
-		hud._build_controls()).name = "NotebookFrameLimit"
-	_button(self, "Controles", Rect2(155, 289, 292, 39), func(): hud.show_overlay("controls")).name = "NotebookControls"
-	_label(self, "PREFERÊNCIAS", Rect2(523, 86, 310, 22), 12, FADED)
-	_label(self, "Ajuste a janela e o ritmo de exibição. Essas preferências ficam guardadas neste computador.", Rect2(523, 127, 309, 107), 18, INK)
-	_label(self, "Os comandos de movimento, combate e exploração estão reunidos na página Controles.", Rect2(523, 252, 309, 102), 17, FADED)
-	_label(self, "O progresso de Senu é gravado somente ao meditar em uma torre de salvamento.", Rect2(523, 379, 309, 80), 16, FADED)
+		hud._build_controls())
+	# Os controles ficam na página da direita; o modo "controls" abre esta mesma página.
+	_ink_button("NotebookControls", Rect2(RIGHT_X, TOP - 4, COLUMN, 38), func(): hud.show_overlay("controls"))
 
-func _controls_page() -> void:
-	_heading("Controles", "Configurações · comandos da jornada")
-	_label(self, "MOVIMENTO E EXPLORAÇÃO", Rect2(155, 181, 292, 25), 11, FADED)
-	_label(self, "COMBATE", Rect2(523, 86, 310, 25), 12, FADED)
-	var left := [["WASD / setas", "Andar"], ["Shift", "Correr"], ["Espaço", "Rolar / esquivar"], ["E", "Interagir / recolher"], ["Z / X", "Girar a sala (casas)"], ["M / N / T", "Mapa / missões / habilidades"], ["Esc", "Abrir / fechar o caderno"]]
-	var right := [["J / botão esquerdo", "Ataque leve"], ["F", "Ataque forte"], ["K / botão direito", "Aparar"], ["Q", "Poder da arma"], ["Tab", "Trocar arma encontrada"], ["R", "Usar bálsamo"], ["C", "Selo de Mercúrio¹"]]
-	for i in range(left.size()):
-		_label(self, left[i][0], Rect2(155, 214 + i * 29, 99, 28), 12, INK)
-		_label(self, left[i][1], Rect2(262, 214 + i * 29, 185, 28), 12, FADED)
-	for i in range(right.size()):
-		_label(self, right[i][0], Rect2(523, 133 + i * 37, 161, 31), 12, INK)
-		_label(self, right[i][1], Rect2(692, 133 + i * 37, 140, 31), 12, FADED)
-	_label(self, "¹ Aprenda essa Emanação antes de usar.", Rect2(523, 414, 308, 47), 13, FADED)
-	_button(self, "Voltar às configurações", Rect2(155, 432, 250, 29), func(): hud.show_overlay("settings"))
+func _draw_settings() -> void:
+	var right := LEFT_X + COLUMN
+	Ink.page_title(self, _ui_scale, "AJUSTES", "Os detalhes da travessia.", Vector2(LEFT_X, 80), right)
+	Ink.heading(self, _ui_scale, "Tela", Vector2(LEFT_X, 208), right, Ink.INK)
+	var fullscreen := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	_toggle("NotebookFullscreen", "Tela cheia", "ocupa a tela inteira do monitor", fullscreen, TOGGLE_Y[0], "ativada", "desativada")
+	_toggle("NotebookFrameLimit", "Limite de 60 quadros", "segura o ritmo de exibição", bool(hud._limit_fps), TOGGLE_Y[1], "ativado", "desativado")
+	Ink.paragraph(self, _ui_scale, "Essas preferências ficam guardadas neste computador.", Vector2(LEFT_X, 458), COLUMN)
+	Ink.heading(self, _ui_scale, "Jornada", Vector2(LEFT_X, 562), right, Ink.INK)
+	var warning := "O progresso de Senu é gravado somente ao meditar em uma torre de salvamento."
+	var lines := Ink.wrap_lines(self, _ui_scale, warning, COLUMN - 72, Ink.BODY)
+	var box := Rect2(LEFT_X, 606, COLUMN, 28 + lines.size() * 40)
+	Ink.frame(self, box, Ink.SEAL, Color(.44, .2, .13, .08))
+	Ink.diamond(self, box.position + Vector2(28, 32), 11, Ink.SEAL)
+	Ink.paragraph(self, _ui_scale, warning, box.position + Vector2(56, 16), COLUMN - 72, Ink.BODY, Ink.INK)
+	# Controles.
+	var r_right := RIGHT_X + COLUMN
+	Ink.heading(self, _ui_scale, "Controles · movimento", Vector2(RIGHT_X, TOP), r_right, Ink.INK if page == "controls" or _hot("NotebookControls") else Ink.NOTE)
+	var y := TOP + 42.0
+	for entry in MOVEMENT:
+		_key_row(entry[0], entry[1], y, r_right)
+		y += KEY_ROW
+	y += 6.0
+	Ink.heading(self, _ui_scale, "Combate", Vector2(RIGHT_X, y), r_right, Ink.INK)
+	y += 42.0
+	for entry in COMBAT:
+		_key_row(entry[0], entry[1], y, r_right)
+		y += KEY_ROW
+	y += 4.0 + Ink.paragraph(self, _ui_scale, "Setas também andam. Mouse: esquerdo ataca, direito apara. * Aprenda essa Emanação antes.", Vector2(RIGHT_X, y + 4), COLUMN, Ink.BODY, Ink.NOTE, 36)
+	set_meta("controls_bottom", y)
+
+func _toggle(button_name: String, label: String, note: String, on: bool, y: float, on_text: String, off_text: String) -> void:
+	var rect := Rect2(LEFT_X, y, COLUMN, TOGGLE_H)
+	var olive := Color("5f6a44")
+	var hot := _hot(button_name)
+	Ink.frame(self, rect, olive if on else (Ink.FRAME if hot else Ink.RULE), Color(.37, .42, .27, .12) if on else Color(.47, .33, .16, .12 if hot else .06))
+	var box := Rect2(rect.position + Vector2(16, 14), Vector2(32, 32))
+	if on:
+		draw_rect(box, Color("5e4423"))
+		draw_rect(box.grow(-2), Color("dccaa3"))
+		draw_rect(box.grow(-7), olive)
+	else:
+		Ink.frame(self, box, Ink.FRAME, Color(0, 0, 0, 0))
+	Ink.text(self, _ui_scale, label, rect.position + Vector2(62, 12), Ink.BODY)
+	Ink.text(self, _ui_scale, note, rect.position + Vector2(62, 50), Ink.BODY, Ink.NOTE)
+	var room := rect.size.x - 62 - 32 - Ink.width(self, _ui_scale, label, Ink.BODY)
+	var state := Ink.fitting(self, _ui_scale, [on_text if on else off_text, "sim" if on else "não"], room, Ink.BODY, true)
+	Ink.text(self, _ui_scale, state, Vector2(rect.end.x - 16 - Ink.width(self, _ui_scale, state, Ink.BODY, true), rect.position.y + 12), Ink.BODY, olive if on else Ink.NOTE, true)
+
+func _key_row(keys: Array, action: String, y: float, right: float) -> void:
+	var x := RIGHT_X
+	for index in range(keys.size()):
+		if index > 0:
+			x += Ink.text(self, _ui_scale, "/", Vector2(x + 2, y + 1), Ink.BODY, Ink.NOTE) + 4
+		var w := maxf(38.0, Ink.width(self, _ui_scale, str(keys[index]), Ink.BODY) + 18)
+		var cap := Rect2(x, y, w, 34)
+		draw_rect(Rect2(cap.position + Vector2(0, 3), cap.size), Ink.FRAME)
+		Ink.frame(self, cap, Color("5e4423"), Color("e2d2ad"))
+		Ink.text(self, _ui_scale, str(keys[index]), Vector2(cap.position.x, y + 1), Ink.BODY, Ink.INK, false, 1, w)
+		x += w + 4
+	var label := Ink.fitting(self, _ui_scale, [action], right - x - 10)
+	var action_w := Ink.width(self, _ui_scale, label, Ink.BODY)
+	Ink.text(self, _ui_scale, label, Vector2(right - action_w, y + 1), Ink.BODY)
+	Ink._dots(self, x + 10, right - action_w - 12, y + 24)
+
+# ---------------------------------------------------------------- XI · Sair
+
+const EXIT_RESUME := Rect2(RIGHT_X, 300, COLUMN, 68)
+const EXIT_QUIT := Rect2(RIGHT_X, 390, COLUMN, 68)
 
 func _exit_page() -> void:
-	_heading("Encerrar a travessia", "O último ponto de repouso permanece")
-	_label(self, "Senu só guarda a jornada ao meditar em uma torre de salvamento.", Rect2(155, 190, 292, 100), 19, INK)
-	_label(self, "Ao sair, mudanças feitas desde a última torre não serão mantidas na próxima partida.", Rect2(155, 308, 292, 115), 17, FADED)
-	_label(self, "SAIR DO JOGO", Rect2(523, 87, 309, 28), 18, INK)
-	_label(self, "Você pode continuar explorando e procurar uma torre antes de encerrar.", Rect2(523, 141, 308, 95), 18, INK)
-	Style.skin_button(_button(self, "Continuar jornada", Rect2(523, 294, 307, 39), func(): hud.show_overlay("")), "seal")
-	_button(self, "Sair do jogo", Rect2(523, 350, 307, 39), func():
+	_entry_focus = _ink_button("NotebookResume", EXIT_RESUME, func(): hud.show_overlay(""))
+	_ink_button("NotebookQuit", EXIT_QUIT, func():
 		if game.has_method("quit_without_save"): game.quit_without_save()
-		else: game.save_and_quit()).name = "NotebookQuit"
+		else: game.save_and_quit())
+
+func _draw_exit() -> void:
+	var right := LEFT_X + COLUMN
+	Ink.page_title(self, _ui_scale, "SAIR", "O último repouso permanece.", Vector2(LEFT_X, 80), right)
+	Ink.heading(self, _ui_scale, "Antes de partir", Vector2(LEFT_X, 228), right, Ink.INK)
+	var y := 280.0
+	y += Ink.paragraph(self, _ui_scale, "Senu só guarda a jornada ao meditar em uma torre de salvamento.", Vector2(LEFT_X, y), COLUMN, Ink.BODY, Ink.INK, 42)
+	y += 24.0
+	Ink.paragraph(self, _ui_scale, "Ao sair, o que mudou desde a última torre não será mantido na próxima partida.", Vector2(LEFT_X, y), COLUMN, Ink.BODY, Ink.NOTE, 42)
+	var r_right := RIGHT_X + COLUMN
+	Ink.heading(self, _ui_scale, "Encerrar a travessia", Vector2(RIGHT_X, TOP), r_right)
+	Ink.paragraph(self, _ui_scale, "Você pode continuar explorando e procurar uma torre antes de encerrar.", Vector2(RIGHT_X, 136), COLUMN, Ink.BODY, Ink.INK, 42)
+	var resume := EXIT_RESUME
+	var hot_resume := _hot("NotebookResume")
+	draw_rect(Rect2(resume.position + Vector2(0, 4), resume.size), Color("3f1b10"))
+	Ink.frame(self, resume, Color("c49a5c") if hot_resume else Color("3f1b10"), Color("86412b") if hot_resume else Ink.SEAL)
+	Ink.text(self, _ui_scale, "Continuar jornada", Vector2(resume.position.x, resume.position.y + 18), Ink.BODY, Ink.SEAL_LIGHT, false, 1, resume.size.x)
+	var quit := EXIT_QUIT
+	var hot_quit := _hot("NotebookQuit")
+	Ink.frame(self, quit, Color("5e4423") if hot_quit else Ink.FRAME, Color(.48, .32, .13, .22) if hot_quit else Color(.36, .25, .12, .09))
+	Ink.text(self, _ui_scale, "Sair do jogo", Vector2(quit.position.x, quit.position.y + 18), Ink.BODY, Ink.INK, false, 1, quit.size.x)
+
+# ---------------------------------------------------------------- ajudantes das páginas antigas (Missões, Mapa, Inventário)
 
 func _heading(title: String, subtitle: String) -> void:
 	_label(self, title, Rect2(155, 82, 292, 57), 25, INK)
@@ -251,78 +532,3 @@ func _theme_scroll(scroll: ScrollContainer) -> void:
 	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
 		bar.add_theme_stylebox_override(state, _style(Color(.36, .27, .14, .28), Color(0, 0, 0, 0)))
 
-func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * _ui_scale)
-	# O mundo pausado continua visível ao fundo, escurecido, com vinheta nas bordas.
-	draw_rect(Rect2(0, 0, 960, 540), Color(.02, .045, .055, .78))
-	for step in range(10):
-		var inset := float(step) * 9.0
-		var shade := Color(0, 0, 0, .045)
-		draw_rect(Rect2(inset, inset, 960 - inset * 2, 540 - inset * 2), shade, false, 9)
-	# Fitas atrás da capa: só a ponta aparece à esquerda do livro.
-	var hovered := ""
-	for child in get_children():
-		if child is Button and str(child.name).begins_with("NotebookTab_") and (child as Button).is_hovered():
-			hovered = str(child.name).trim_prefix("NotebookTab_")
-	for index in range(TABS.size()):
-		var target: String = TABS[index][0]
-		var active := _tab_active(target)
-		var tip := 14.0 if active else (22.0 if target == hovered else 28.0)
-		Style.draw_ribbon(self, tip, 112, 69 + index * 55 + 5, 39, Style.RIBBONS.get(target, GOLD), active or target == hovered)
-	draw_texture_rect(BOOK_IMAGE, BOOK_RECT, false)
-	if page in ["pause", "settings", "controls", "exit"]:
-		Style.draw_divider(self, Vector2(155, 127 if page == "pause" else 175), Vector2(447, 127 if page == "pause" else 175))
-		Style.draw_divider(self, Vector2(523, 107), Vector2(832, 107))
-	if page == "pause":
-		# Linhas pontilhadas ligam cada linha da ficha ao seu valor, como num registro.
-		for child in get_children():
-			if not (child is Label and str(child.name).begins_with("SheetLabel_")): continue
-			var value_label := get_node_or_null("SheetValue_" + str(child.name).trim_prefix("SheetLabel_")) as Label
-			if value_label == null: continue
-			var size_px: int = child.get_theme_font_size("font_size")
-			var box: Rect2 = child.get_meta("notebook_text_box")
-			var start: float = 157.0 + _serif.get_string_size(child.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x / _ui_scale + 5.0
-			var finish: float = 447.0 - _serif.get_string_size(value_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x / _ui_scale - 5.0
-			var x := start
-			while x < finish:
-				draw_rect(Rect2(x, box.position.y + 11.0, 1, 1), Color(FADED, .7))
-				x += 4.0
-
-# --- Ficha de status (15/12/2026): três blocos em tinta, dados reais (senu_sheet.gd) ---
-const Sheet = preload("res://scripts/progression/senu_sheet.gd")
-const Families = preload("res://scripts/progression/weapon_families.gd")
-const SHEET_TOP := 131.0
-const SHEET_BOTTOM := 424.0
-
-func _sheet(hero: Node) -> void:
-	var y := SHEET_TOP
-	for section in Sheet.sections(hero, game.store.data):
-		var rows: Array = section["rows"]
-		var start := 0
-		var heading := _label(self, section["title"], Rect2(157, y, 150, 18), 10, FADED)
-		heading.name = "SheetHeading_" + section["id"]
-		if section["id"] == "arma" and not rows.is_empty() and rows[0][0] == "Arma":
-			# O nome da arma (com a forja) fica na linha do título do bloco.
-			var name_label := _label(self, rows[0][1], Rect2(247, y - 2, 200, 19), 12, INK)
-			name_label.name = "SheetWeaponName"
-			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			start = 1
-		y += 17.0
-		for index in range(start, rows.size()):
-			var row: Array = rows[index]
-			var key := "%s_%d" % [section["id"], index]
-			_label(self, str(row[0]), Rect2(157, y, 150, 19), 12, INK).name = "SheetLabel_" + key
-			var value := _label(self, str(row[1]), Rect2(297, y, 150, 19), 12, INK)
-			value.name = "SheetValue_" + key
-			value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			y += 14.0
-			if str(row[2]) != "":
-				var detail := _label(self, str(row[2]), Rect2(165, y - 1, 282, 18), 10, FADED)
-				detail.name = "SheetDetail_" + key
-				detail.clip_text = true
-				y += 11.0
-		y += 5.0
-	# As caixas têm a altura da linha da fonte; o passo (14/11 px) é que aproxima as linhas.
-	set_meta("sheet_bottom", y)
-	for child in get_children():
-		if child is Label and str(child.name).begins_with("Sheet"): child.autowrap_mode = TextServer.AUTOWRAP_OFF

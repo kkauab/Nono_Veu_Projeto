@@ -158,7 +158,7 @@ func _test_pieces() -> void:
 	var ship := false
 	for node in world.actors.get_children():
 		if node is PortProp and node.kind == "boat" and FarLayout.isle_at(Layout.unproject(node.position)) == "wreck":
-			ship = node.has_node("ShipWater") and not catalog.has(Vector2i(Layout.unproject(node.position).round()))
+			ship = (node.has_node("ShipWater") or (node.has_node("ObjetosAgua") and node.material is ShaderMaterial and node.material.get_shader_parameter("hull_bottom") != null)) and not catalog.has(Vector2i(Layout.unproject(node.position).round()))
 	_check(ship, "the stranded ship sits in the water beside the reef")
 	for id in FarLayout.MARKERS:
 		var item := _item(id)

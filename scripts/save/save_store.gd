@@ -13,7 +13,8 @@ const COUNTERS := ["xp", "coins"]
 ## Compras e cargas das lojas (scripts/economy/shop_catalog.gd).
 const ShopCatalog = preload("res://scripts/economy/shop_catalog.gd")
 const SkillCatalog = preload("res://scripts/progression/skill_catalog.gd")
-const SKILLS := SkillCatalog.NODES
+const SoulAbilities = preload("res://scripts/progression/soul_abilities.gd")
+static var SKILLS: Dictionary = SkillCatalog.NODES  # Fase 5: o catálogo é montado ao carregar.
 var data: Dictionary
 var path: String
 var loaded_existing := false
@@ -90,7 +91,7 @@ func _valid(value: Variant) -> bool:
 			var amount: Variant = value[counter]
 			if not (amount is float or amount is int) or float(amount) != floorf(float(amount)) or amount < 0 or amount > 999999:
 				return false
-	if (value.has("purchases") or value.has("items")) and not ShopCatalog.valid_state(value.get("purchases", {}), value.get("items", {})):
+	if (value.has("purchases") or value.has("items")) and not ShopCatalog.valid_state(value.get("purchases", {}), value.get("items", {}), value.get("skills", [])):
 		return false
 	if value.has("forge") and not TowerServices.valid_forge(value["forge"]):
 		return false
@@ -103,6 +104,9 @@ func _valid(value: Variant) -> bool:
 	if value.has("weapon_stage") and not WeaponFamilies.valid_stages(value["weapon_stage"]):
 		return false
 	if value.has("inscriptions") and not WeaponInscriptions.valid(value["inscriptions"]):
+		return false
+	# Fase 5: almas recuperadas (o Ren), opcional.
+	if value.has("souls") and not SoulAbilities.valid(value["souls"]):
 		return false
 	if value.get("checkpoint") not in CHECKPOINTS or value.get("equipped") not in WEAPONS:
 		return false

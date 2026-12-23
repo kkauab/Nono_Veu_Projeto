@@ -1,0 +1,25 @@
+{
+  "name": "jard_pergola",
+  "canvas": [
+    440,
+    360
+  ],
+  "pivot": [
+    220,
+    300
+  ],
+  "used": [
+    176,
+    198,
+    86,
+    101
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 101,
+  "metodo": "textura_v3"
+}

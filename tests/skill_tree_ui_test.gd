@@ -54,7 +54,7 @@ func _run() -> void:
 		hud.show_overlay("tree")
 		await process_frame
 		var page: Control = hud.find_child("EmanationsScreen", true, false)
-		check(paused and page != null and page.nodes.size() == 13, "%s: tree screen pauses the world and exposes all 13 nodes" % resolution)
+		check(paused and page != null and page.nodes.size() == Skills.ORDER.size(), "%s: tree screen pauses the world and exposes every node" % resolution)
 		check(hud.find_child("Notebook", true, false) == null and hud.find_child("SkillBookPage", true, false) == null, "%s: the tree is its own screen, not a notebook page" % resolution)
 		check(page.hold_button != null and not page.hold_button.disabled, "%s: root can be learned with available Nous" % resolution)
 		var balance: int = demo.store.data["fragments"]

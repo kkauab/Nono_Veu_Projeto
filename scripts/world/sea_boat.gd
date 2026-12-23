@@ -8,6 +8,7 @@ extends CharacterBody2D
 const SeaArt = preload("res://scripts/world/sea_art.gd")
 const Sfx = preload("res://scripts/audio/sfx.gd")
 const SenuRemo = preload("res://scripts/world/senu_remo_view.gd")
+const Objetos3D = preload("res://scripts/world/objetos_3d.gd")
 ## Mesma escala vertical do movimento de Senu (player.gd).
 const ISO_Y := .70
 const CRUISE := 118.0
@@ -168,6 +169,9 @@ func _draw() -> void:
 		if SenuRemo.draw(self, direction(), pose[0], pose[1], Vector2(0, bob) + shake):
 			_draw_hull()
 			return
+	# Vazio: o casco com textura (objetos_3d.gd), sem o Senu; com --objetos-antigos, o quadro do boat_v4.
+	if rider == null and Objetos3D.draw_casco(self, direction(), Vector2(0, bob) + shake):
+		return
 	if SeaArt.draw_frame(self, "boat_v4", "boat_%02d" % direction(), frame(), Vector2(0, bob) + shake):
 		_draw_hull()
 		return

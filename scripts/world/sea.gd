@@ -19,8 +19,10 @@ const Art = preload("res://scripts/world/port_art.gd")
 const Swim = preload("res://scripts/world/sea_swim.gd")
 const Beasts = preload("res://scripts/world/sea_beasts.gd")
 const Ladders = preload("res://scripts/world/sea_ladders.gd")
+const BeachExit = preload("res://scripts/world/beach_exit.gd")
 const Depth = preload("res://scripts/world/sea_depth.gd")
 const Dive = preload("res://scripts/world/sea_dive.gd")
+const Objetos3D = preload("res://scripts/world/objetos_3d.gd")
 ## Nadando a esta distância do barco vazio, E sobe nele.
 const BOAT_REACH := 34.0
 const MOORED_SHADER = preload("res://assets/shaders/harbor_pixel_moored.gdshader")
@@ -259,6 +261,9 @@ static func seat_moored_ships(game) -> void:
 ## Assenta na água um nó que desenha a arte "boat" do porto (Art.draw_prop) no
 ## pivô de sempre. Serve também para navios que chegam e partem (trade_ship.gd).
 static func seat_ship(ship: Node2D) -> bool:
+	# Navio 3D com textura (objetos_3d.gd): água própria, do tamanho do casco 2x.
+	if Objetos3D.seat_node(ship):
+		return true
 	var bottom := _hull_bottom()
 	if bottom == null or ship.has_node("ShipWater"):
 		return false
@@ -509,8 +514,10 @@ static func _hop(tween: Tween, body: Node2D, from: Vector2, to: Vector2, action:
 
 static func _begin_transfer(body: Node2D, from: Vector2, to: Vector2, action: String) -> void:
 	_clear_transfer(body)
-	var view := SenuBoatView.new()
+	var view: Node2D = BeachExit.new() if action == "wade" else SenuBoatView.new()
 	view.name = "SenuSeaTransfer"
+	if action == "wade":
+		view.travel = from.distance_to(to)
 	view.actor = body
 	view.state = action
 	view.facing = (to - from).normalized()
@@ -521,8 +528,8 @@ static func _begin_transfer(body: Node2D, from: Vector2, to: Vector2, action: St
 	body.visible = false
 
 
-static func _transfer_step(phase: float, body: Node2D, from: Vector2, to: Vector2) -> void:
-	body.global_position = from.lerp(to, smoothstep(0.0, 1.0, phase))
+static func _transfer_step(phase: float, body: Node2D, from: Vector2, to: Vector2, even := false) -> void:
+	body.global_position = from.lerp(to, phase if even else smoothstep(0.0, 1.0, phase))
 	var view: Node2D = body.get_meta("sea_transfer") if body.has_meta("sea_transfer") else null
 	if is_instance_valid(view):
 		view.progress = phase
@@ -653,19 +660,24 @@ static func climb(game, ladder: Node2D) -> void:
 	player.collision_mask = 0
 	var tween: Tween = game.create_tween()
 	game.set_meta("sea_tween", tween)
-	_hop(tween, player, from, ladder.global_position, "land")
-	tween.tween_callback(_climbed.bind(game, str(ladder.dock)))
+	var beach := BeachExit.fits(ladder)
+	if beach:
+		_begin_transfer(player, from, ladder.global_position, "wade")
+		tween.tween_method(_transfer_step.bind(player, from, ladder.global_position, true), 0.0, 1.0, BeachExit.duration(from, ladder.global_position))
+	else:
+		_hop(tween, player, from, ladder.global_position, "land")
+	tween.tween_callback(_climbed.bind(game, str(ladder.dock), beach))
 	_sound(player, "water_splash", -14.0)
 
 
-static func _climbed(game, dock: String) -> void:
+static func _climbed(game, dock: String, beach := false) -> void:
 	_release(game.player)
 	game.sea_busy = false
 	if dock != "" and dock != game.boat_dock and not game.at_sea:
 		moor(game, dock)
 		game.hud.toast("A correnteza levou o barco de Sabu até o %s." % DOCKS[dock]["name"], Color("e2c693"), 4)
 	else:
-		game.hud.toast("Senu sobe pela escada, encharcado.", Color("e2c693"), 3)
+		game.hud.toast("Senu sai do mar pela areia, encharcado." if beach else "Senu sobe pela escada, encharcado.", Color("e2c693"), 3)
 
 
 ## O barco virado: emborca, afunda e some em bolhas.

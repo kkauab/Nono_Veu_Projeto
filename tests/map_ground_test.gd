@@ -4,6 +4,7 @@ extends SceneTree
 ## gate open, so locked progression is not mistaken for a blocked passage.
 
 const Dressing = preload("res://scripts/world/port_dressing.gd")
+const HouseCatalog = preload("res://scripts/world/house_catalog.gd")
 ## Pieces that must stop Senu. Reeds and boats are the only passable scenery.
 const SOLID_KINDS := ["pillar", "statue", "wall", "torch", "rubble", "stairs", "crate", "barrel", "bollard", "palm", "warehouse", "stall", "temple", "lighthouse", "arch"]
 ## Lattice of a quarter tile: neighbours are under 9 px apart, so a 6 px body
@@ -43,7 +44,8 @@ func _run() -> void:
 	catalog = PortLayout.tile_catalog()
 	space = world.actors.get_world_2d().direct_space_state
 	var props: Array = world.actors.get_children().filter(func(node): return node is PortProp)
-	var stands: Array = world.actors.get_children().filter(func(node): return node is PortInteractable and not node.footprint().is_empty())
+	var stands: Array = world.actors.get_children().filter(func(node): return node is PortInteractable and not node.footprint().is_empty() and not HouseCatalog.is_interior_point(node.position))
+	# Peças das salas fora da grade (Galeria dos Nomes Apagados) são conferidas pelos testes das salas.
 	_ground(props, stands)
 	_doorways(props)
 	await _passages(props + stands)

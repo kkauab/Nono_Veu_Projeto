@@ -1,17 +1,25 @@
 extends Control
-## Virada de folha do caderno de pausa (13/12/2026).
-## Usa uma foto da tela tirada antes da troca de aba: a folha antiga dobra
-## sobre a lombada e o verso, em papel liso, pousa revelando a página nova.
+## Virada de folha do caderno de pausa (22/12/2026, livro do caderno v2).
+## Usa uma foto da tela tirada antes da troca de aba. A folha antiga se ergue da lombada,
+## encurtando em perspectiva e ganhando curvatura e sombra; passa da vertical e o verso,
+## em papel do próprio livro, pousa sobre o outro lado revelando a página nova.
 ## Só desenha; não recebe cliques, então o caderno novo já responde.
 
-const DURATION := .46
-const BOOK_RECT := Rect2(65, 25, 850, 480)
-const BOOK_IMAGE := preload("res://assets/ui/quest_journal_v1.png")
-const SPINE := 491.0
-const PAPER_TOP := 44.0
-const PAPER_BOTTOM := 482.0
-const LEFT_EDGE := 103.0
-const RIGHT_EDGE := 878.0
+const DURATION := .58
+const BOOK_IMAGE := preload("res://assets/ui/caderno_v2/livro_caderno.png")
+## Medidas do livro_caderno.png (960 × 540, ocupa a tela lógica inteira).
+const SPINE := 477.0
+const PAPER_TOP := 25.0
+const PAPER_BOTTOM := 456.0
+const LEFT_EDGE := 122.0
+const RIGHT_EDGE := 832.0
+## Fita vermelha de cima com a sombra dela: presa à lombada, não vira junto com a folha.
+const RIBBON := Rect2(486, 23, 10, 42)
+const STRIPS := 56
+## Escurecimento máximo da folha erguida; o verso, sem tinta, fica acinzentado se passar disso.
+const SHADE_FRONT := .38
+const SHADE_VERSO := .2
+const LIFT := .075
 
 var forward := true
 var _snapshot: Texture2D
@@ -49,36 +57,86 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * _ui_scale)
 	var t := clampf(_time / DURATION, 0, 1)
-	var height := PAPER_BOTTOM - PAPER_TOP
-	# Lado que fica parado até a folha pousar sobre ele.
-	var still_from := 70.0 if forward else SPINE
-	var still_to := SPINE if forward else 910.0
-	var lifted_from := SPINE if forward else LEFT_EDGE
-	var lifted_to := RIGHT_EDGE if forward else SPINE
-	if t < .5:
-		var p := _ease(t / .5)
-		_old(Rect2(still_from, 28, still_to - still_from, 474))
-		# Página antiga se dobrando sobre a lombada.
-		var width := (lifted_to - lifted_from) * cos(p * PI * .5)
-		var sheet := Rect2(SPINE if forward else SPINE - width, PAPER_TOP - 6 * p, width, height + 12 * p)
-		var source := Rect2(lifted_from, PAPER_TOP, lifted_to - lifted_from, height)
-		draw_texture_rect_region(_snapshot, sheet, Rect2(source.position * _ui_scale * _pixels + _origin(), source.size * _ui_scale * _pixels))
-		draw_rect(sheet, Color(.12, .08, .04, .38 * p))
-		_shadow(sheet.end.x if forward else sheet.position.x, 26 * sin(p * PI), .26 * (1 - p))
+	# Ângulo da folha: 0 deitada no lado de origem, PI deitada no lado de destino.
+	var angle := _ease(t) * PI
+	var side := 1.0 if forward else -1.0
+	var origin_width := (RIGHT_EDGE - SPINE) if forward else (SPINE - LEFT_EDGE)
+	var target_width := (SPINE - LEFT_EDGE) if forward else (RIGHT_EDGE - SPINE)
+	if angle < PI * .5:
+		# O lado de destino continua sendo a página antiga até a folha pousar sobre ele.
+		_old(_target_paper())
+		var shadow := .3 * sin(angle)
+		var lifted := Rect2(SPINE if forward else LEFT_EDGE, PAPER_TOP, origin_width, PAPER_BOTTOM - PAPER_TOP)
+		_sheet(lifted, side, angle, true)
+		# Sombra que a folha erguida joga sobre a página nova, junto à lombada.
+		_shadow(SPINE, side * origin_width * .35 * sin(angle), shadow)
 	else:
-		var q := _ease((t - .5) / .5)
-		var reach := (SPINE - LEFT_EDGE if forward else RIGHT_EDGE - SPINE) * sin(q * PI * .5)
-		# O que ainda não foi coberto da página antiga do outro lado.
-		if forward: _old(Rect2(still_from, 28, maxf(0, SPINE - reach - still_from), 474))
-		else:
-			var start := SPINE + reach
-			_old(Rect2(start, 28, maxf(0, still_to - start), 474))
-		var sheet := Rect2(SPINE - reach if forward else SPINE, PAPER_TOP - 6 * (1 - q), reach, height + 12 * (1 - q))
-		var paper := Rect2(LEFT_EDGE if forward else SPINE, PAPER_TOP, (SPINE - LEFT_EDGE) if forward else (RIGHT_EDGE - SPINE), height)
-		var fade := 1.0 - smoothstep(.62, 1.0, q)
-		draw_texture_rect_region(BOOK_IMAGE, sheet, _book_region(paper), Color(1, 1, 1, fade))
-		draw_rect(sheet, Color(.12, .08, .04, .3 * (1 - q) * fade))
-		_shadow(sheet.position.x if forward else sheet.end.x, -22 * (1 - q) if forward else 22 * (1 - q), .22 * (1 - q))
+		var a := PI - angle
+		var reach := target_width * cos(a) * _curl(1.0, a)
+		# O que ainda não foi coberto da página antiga do lado de destino.
+		var old := _target_paper()
+		if forward: old = Rect2(old.position, Vector2(maxf(0, SPINE - reach - old.position.x), old.size.y))
+		else: old = Rect2(SPINE + reach, old.position.y, maxf(0, old.end.x - SPINE - reach), old.size.y)
+		_old(old)
+		_shadow(SPINE - side * reach, -side * 18 * sin(a), .22 * sin(a))
+		var verso := Rect2(LEFT_EDGE if forward else SPINE, PAPER_TOP, target_width, PAPER_BOTTOM - PAPER_TOP)
+		# Ao pousar, o verso some e deixa ver a página nova que já está desenhada embaixo.
+		_sheet(verso, -side, a, false, clampf(a / .45, 0, 1))
+	_old(RIBBON)
+
+## Desenha a folha em tiras verticais. side: +1 se a folha está à direita da lombada.
+## A borda livre se ergue (fica mais alta) e escurece conforme a folha se levanta.
+func _sheet(paper: Rect2, side: float, angle: float, from_snapshot: bool, alpha := 1.0) -> void:
+	var width := paper.size.x
+	var shown := width * cos(angle)
+	if shown < .5: return
+	var height := paper.size.y
+	for index in range(STRIPS):
+		var s0 := float(index) / STRIPS
+		var s1 := float(index + 1) / STRIPS
+		# Curvatura: a borda livre fica um pouco para trás da projeção reta.
+		# Bordas em pixels inteiros da janela: as tiras se encostam sem fresta nem sobreposição.
+		var x0 := _snap(SPINE + side * shown * _curl(s0, angle))
+		var x1 := _snap(SPINE + side * shown * _curl(s1, angle))
+		if is_equal_approx(x0, x1): continue
+		var grow := height * LIFT * sin(angle) * (s0 + s1) * .5
+		var dest := Rect2(minf(x0, x1), paper.position.y - grow * .5, absf(x1 - x0), height + grow)
+		# Faixa correspondente na folha deitada (do lado da lombada para fora).
+		var u0 := s0 if side > 0 else 1.0 - s1
+		var source := Rect2(paper.position.x + width * u0, paper.position.y, width / STRIPS, height)
+		var light := 1.0 - (SHADE_FRONT if from_snapshot else SHADE_VERSO) * sin(angle) * (.35 + .65 * (s0 + s1) * .5)
+		# Brilho na dobra perto da lombada quando a folha está quase de pé.
+		light += .12 * sin(angle * 2) * maxf(0, 1.0 - (s0 + s1) * 2.5)
+		var tint := Color(light, light * .98, light * .94, alpha)
+		if source.position.x < RIBBON.end.x and source.end.x > RIBBON.position.x:
+			# A fita não faz parte da folha: no lugar dela entra o papel logo abaixo.
+			var covered := RIBBON.end.y - source.position.y
+			var part := dest.size.y * covered / height
+			_strip(Rect2(dest.position, Vector2(dest.size.x, part)), Rect2(source.position + Vector2(0, covered), Vector2(source.size.x, covered)), from_snapshot, tint)
+			dest = Rect2(dest.position + Vector2(0, part), Vector2(dest.size.x, dest.size.y - part))
+			source = Rect2(source.position + Vector2(0, covered), Vector2(source.size.x, height - covered))
+		_strip(dest, source, from_snapshot, tint)
+	# Fio escuro na borda livre.
+	var edge := SPINE + side * shown * _curl(1.0, angle)
+	var grow_edge := height * LIFT * sin(angle)
+	draw_line(Vector2(edge, paper.position.y - grow_edge * .5), Vector2(edge, paper.end.y + grow_edge * .5), Color(.24, .17, .1, (.55 * sin(angle) + .15) * alpha), 1.0)
+
+func _strip(dest: Rect2, source: Rect2, from_snapshot: bool, tint: Color) -> void:
+	if from_snapshot:
+		draw_texture_rect_region(_snapshot, dest, Rect2(source.position * _ui_scale * _pixels + _origin(), source.size * _ui_scale * _pixels), tint)
+	else:
+		draw_texture_rect_region(BOOK_IMAGE, dest, source, tint)
+
+func _snap(x: float) -> float:
+	var unit := _ui_scale * _pixels.x
+	return roundf(x * unit) / unit
+
+func _curl(s: float, angle: float) -> float:
+	return s - .1 * sin(angle * 2) * s * s
+
+func _target_paper() -> Rect2:
+	if forward: return Rect2(LEFT_EDGE - 24, PAPER_TOP - 12, SPINE - LEFT_EDGE + 24, PAPER_BOTTOM - PAPER_TOP + 30)
+	return Rect2(SPINE, PAPER_TOP - 12, RIGHT_EDGE - SPINE + 30, PAPER_BOTTOM - PAPER_TOP + 30)
 
 func _old(rect: Rect2) -> void:
 	if rect.size.x <= 0: return
@@ -88,26 +146,23 @@ func _old(rect: Rect2) -> void:
 func _origin() -> Vector2:
 	return position * _pixels
 
-func _book_region(rect: Rect2) -> Rect2:
-	var ratio := Vector2(BOOK_IMAGE.get_size()) / BOOK_RECT.size
-	return Rect2((rect.position - BOOK_RECT.position) * ratio, rect.size * ratio)
-
 ## Sombra macia que a folha projeta sobre a página de baixo.
 func _shadow(x: float, width: float, strength: float) -> void:
 	if absf(width) < 1 or strength <= 0: return
-	var steps := 8
+	var steps := 24
 	for index in range(steps):
 		var a := float(index) / steps
 		var band := Rect2(x + width * a, PAPER_TOP, width / steps, PAPER_BOTTOM - PAPER_TOP).abs()
-		draw_rect(band, Color(.08, .05, .02, strength * (1 - a)))
+		draw_rect(band, Color(.08, .05, .02, strength * (1 - a) * (1 - a)))
 
 func _ease(value: float) -> float:
-	return value * value * (3.0 - 2.0 * value)
+	# Sai devagar, acelera no meio e pousa macio.
+	return value * value * value * (value * (value * 6.0 - 15.0) + 10.0)
 
 ## Farfalhar curto de papel, gerado na hora para não depender de arquivo.
 func _rustle() -> void:
 	var rate := 22050
-	var count := int(rate * .26)
+	var count := int(rate * .3)
 	var data := PackedByteArray()
 	data.resize(count * 2)
 	var rng := RandomNumberGenerator.new()

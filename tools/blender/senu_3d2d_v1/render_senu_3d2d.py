@@ -28,7 +28,7 @@ OUT_DIR = ROOT / "assets/sprites/senu_3d2d_v1"
 QA_DIR = ROOT / "qa/senu_3d2d_v1"
 import os  # noqa: E402
 SCRATCH = ROOT / f"tmp/senu_3d2d_v1_render_{os.getpid()}.png"   # um por processo: dá para renderizar conjuntos em paralelo
-NUMERIC = ("narrow", "yaw", "drop", "fwd", "side", "hip_twist", "pitch", "twist", "roll", "stretch", "head_level", "glow", "grip", "lie")
+NUMERIC = ("narrow", "yaw", "drop", "fwd", "side", "hip_twist", "pitch", "twist", "roll", "stretch", "head_level", "glow", "grip", "lie", "mostra")
 ATLAS_NAME = "senu_3d2d_v1"
 LANCA = False
 
@@ -84,6 +84,9 @@ def pose_clip(scene, rig, clip, u, swing=(0.0, 0.0, 0.0), cape=None):
         cape_mod().pose(rig, swing, off.get("narrow", 0.0), cape)
     if LANCA:
         import figurino_porteiro as FP
+        if off.get("mostra"):
+            import golpes_presets
+            golpes_presets.mostrar_arma(rig, off["mostra"])
         FP.two_hand(rig, off.get("grip") or 0.30)
         FP.set_glow(off.get("glow", 0.5))
 
@@ -813,6 +816,14 @@ def equip_conjunto(rig):
         equip_lanca(rig)
 
 
+def ligar_golpes(rig, argv):
+    """--golpes: golpes dos presets CC0 (golpes_presets.py), os que estão no jogo desde 21/12/2026."""
+    if "--golpes" in argv and CONJUNTO in (None, "adagas"):
+        import golpes_presets
+        golpes_presets.ligar(C, rig, "lanca" if LANCA else CONJUNTO or "espada")
+        R._toon_materials({})
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if "--paleta" in argv and argv[argv.index("--paleta") + 1] == "v2":
@@ -845,7 +856,8 @@ def main():
         diagonal_gif()
         return
     if "--smears" in argv:
-        R.reset_scene(argv[argv.index("--figurino") + 1] if "--figurino" in argv else "capa")
+        _, rig = R.reset_scene(argv[argv.index("--figurino") + 1] if "--figurino" in argv else "capa")
+        ligar_golpes(rig, argv)
         import smear_lamina
         smear_lamina.build(R, C, pose_clip, OUT_DIR / "efeitos")
         return
@@ -891,6 +903,7 @@ def main():
         setup_lanca()
         scene, rig = R.reset_scene(fig or "capa2")
         equip_lanca(rig)
+        ligar_golpes(rig, argv)
         build_all(scene, rig)
         import efeitos_porteiro as EP
         EP.build_senu_trails(sys.modules[__name__], scene, rig)
@@ -898,6 +911,7 @@ def main():
     scene, rig = R.reset_scene(fig)
     if CONJUNTO:
         equip_conjunto(rig)
+    ligar_golpes(rig, argv)
     if "--preview" in argv:
         names = argv[argv.index("--preview") + 1].split(",")
         dirs = [int(v) for v in argv[argv.index("--dirs") + 1].split(",")] if "--dirs" in argv else [0, 1, 2]

@@ -34,7 +34,7 @@ func _run() -> void:
 	print("WORLD_V6_LAYOUT rooms=", PortLayout.ROOMS.size(), " tiles=", catalog.size(), " enemies=", PortLayout.ENEMY_SPAWNS.size())
 	check(world.store.path.begins_with("user://qa/"), "New world test never uses the real save")
 	check(PortLayout.ROOMS.size() == 33 and catalog.size() >= 4000, "Expanded port has 27 districts, the echo route, the cloister, the Bennu island, the two far isles and at least 4000 floor cells")
-	check(PortLayout.ENEMY_SPAWNS.size() == 45 and get_nodes_in_group("enemies").size() == 45, "Forty-four regular enemies (seven on the islands) and one boss spawn")
+	check(PortLayout.ENEMY_SPAWNS.size() == 45 and get_nodes_in_group("enemies").size() - get_nodes_in_group("erased_enemies").size() == 45, "Forty-four regular enemies (seven on the islands) and one boss spawn (os Apagados da Galeria contam à parte)")
 	for enemy in get_nodes_in_group("enemies"):
 		enemy.queue_free()
 	await physics_frame

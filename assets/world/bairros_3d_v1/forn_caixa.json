@@ -1,0 +1,25 @@
+{
+  "name": "forn_caixa",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    81,
+    133,
+    36,
+    30
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 30,
+  "metodo": "textura_v3"
+}

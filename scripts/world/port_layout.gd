@@ -3,6 +3,9 @@ class_name PortLayout
 const Art = preload("res://scripts/world/port_art.gd")
 const WaterLife = preload("res://scripts/world/water_life.gd")
 const IsleLayout = preload("res://scripts/world/isle_layout.gd")
+const IsleGround = preload("res://scripts/world/isle_ground.gd")
+const PortoNatural = preload("res://scripts/world/porto_natural.gd")
+const ContinenteNorte = preload("res://scripts/world/continente_norte.gd")
 const CloisterLayout = preload("res://scripts/world/cloister_layout.gd")
 const FarIslesLayout = preload("res://scripts/world/far_isles_layout.gd")
 ## Onde o mar é desenhado. Interiores ficam fora dele, sobre fundo próprio.
@@ -216,6 +219,8 @@ var tiles: Dictionary = {}
 var tile_themes: Dictionary = {}
 ## Terra firme entre os distritos (land_tiles); não se anda nela.
 var land: Dictionary = {}
+## Terra só visual ao norte (continente_norte.gd): não se pisa; peixes, ondas e profundidade a tratam como seca.
+var far_land: Dictionary = {}
 ## Terra que encosta no chão de um distrito: vira muro baixo de pedra (o distrito
 ## fica cercado, e os conectores são os portões).
 var walls: Dictionary = {}
@@ -353,6 +358,7 @@ static func sea_only_tiles() -> Dictionary:
 
 func _ready() -> void:
 	z_index = -20
+	far_land = ContinenteNorte.tiles()
 	var sea := HarborWater.new()
 	sea.z_index = -1
 	add_child(sea)
@@ -374,7 +380,10 @@ func _ready() -> void:
 func _build_floor_chunks() -> void:
 	# Each CanvasItem has a small real drawing bound: distant districts are culled.
 	var groups: Dictionary = {}
+	var porto := PortoNatural.on()
 	for tile: Vector2i in tiles:
+		if IsleGround.paints(tile): continue   # as ilhas naturais têm o chão pintado inteiro
+		if porto and PortoNatural.covers(tile): continue   # Porto natural (docs/PORTO_NATURAL.md)
 		var key := Vector2i(floori(tile.x / 12.0), floori(tile.y / 12.0))
 		if not groups.has(key): groups[key] = []
 		groups[key].append(tile)
@@ -388,6 +397,7 @@ func _build_floor_chunks() -> void:
 		chunk.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		chunk.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		add_child(chunk)
+	IsleGround.mount(self)
 
 ## Chão v8 (tools/pixelorama/build_ground_v8.gd; docs/MUNDO_CHAO_V8.md): uma textura
 ## contínua por tema e as faces dos paredões, na paleta quente das construções.
@@ -625,7 +635,11 @@ const WALL_H := 18.0
 
 func _build_land_chunks() -> void:
 	var groups: Dictionary = {}
+	var porto := PortoNatural.on()
+	if porto: add_child(PortoNatural.new())   # antes da madeira e da mureta antiga, que ficam por cima
+	if ContinenteNorte.on(): add_child(ContinenteNorte.new())   # terra firme ao norte, só visual
 	for tile: Vector2i in land:
+		if porto and PortoNatural.covers(tile): continue
 		var key := Vector2i(floori(tile.x / 12.0), floori(tile.y / 12.0))
 		if not groups.has(key): groups[key] = []
 		groups[key].append(tile)

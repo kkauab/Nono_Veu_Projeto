@@ -27,6 +27,8 @@ const CombatFx = preload("res://scripts/actors/combat_fx.gd")
 const MercurySeal = preload("res://scripts/actors/mercury_projectile.gd")
 const Families = preload("res://scripts/progression/weapon_families.gd")
 const Inscriptions = preload("res://scripts/progression/weapon_inscriptions.gd")
+const SkillCatalog = preload("res://scripts/progression/skill_catalog.gd")
+const TreeCombat = preload("res://scripts/progression/tree_combat.gd")
 
 @export var move_speed: float = 80.0
 @export var sprint_multiplier: float = 1.70
@@ -66,6 +68,14 @@ var _slow_source := ""
 ## Runtime configuration only; the save/catalog remains the source of ownership.
 var learned_skills: Array = []
 var seal_cooldown_remaining: float = 0.0
+## Fase 5: efeitos somados da árvore (SkillCatalog.effects) e o estado dos efeitos novos.
+var tree: Dictionary = SkillCatalog.effects([])
+var seal_charges := 1
+var _tree_heavy := false
+var _tree_finisher := false
+var _last_breath_used := false
+var _echo_guard := 0.0
+var _echo_cooldown := 0.0
 
 var _dodge_timer: float = 0.0
 var _dodge_direction: Vector2 = Vector2.RIGHT
@@ -213,7 +223,9 @@ func _physics_process(delta: float) -> void:
 	_counter_timer = maxf(0.0, _counter_timer - delta)
 	_ascending_visual = maxf(0.0, _ascending_visual - delta)
 	_seal_cast_visual = maxf(0.0, _seal_cast_visual - delta)
-	seal_cooldown_remaining = maxf(0.0, seal_cooldown_remaining - delta)
+	_tick_seal(delta)
+	_echo_guard = maxf(0.0, _echo_guard - delta)
+	_echo_cooldown = maxf(0.0, _echo_cooldown - delta)
 	for i: int in range(_power_cooldowns.size()):
 		_power_cooldowns[i] = maxf(0.0, _power_cooldowns[i] - delta)
 	power_cooldown_remaining = _power_cooldowns[weapon_index]
@@ -294,6 +306,9 @@ func configure_skills(skills: Array) -> void:
 		if id is String and id not in normalized:
 			normalized.append(id)
 	learned_skills = normalized
+	tree = SkillCatalog.effects(normalized)
+	var charges := TreeCombat.mercury_charges(tree)
+	seal_charges = charges if seal_cooldown_remaining <= 0.0 else mini(seal_charges, charges)
 	if not has_skill("contra_ataque_agil"):
 		_counter_timer = 0.0
 		_counter_attack_bonus = 0
@@ -356,6 +371,8 @@ func try_attack(heavy: bool = false, use_mouse: bool = false) -> bool:
 	_attack_range = weapon.range_px
 	_attack_arc = deg_to_rad(weapon.arc_degrees)
 	_attack_stagger = heavy or _combo_step == 0
+	_tree_heavy = heavy
+	_tree_finisher = not heavy and _combo_step == 0
 	attack_timer = weapon.attack_interval
 	# The khopesh needs a readable coil and acceleration before its contact.
 	# Daggers keep their separate fast two-hit rhythm.
@@ -380,8 +397,9 @@ func try_attack(heavy: bool = false, use_mouse: bool = false) -> bool:
 		if _combo_step == 0:
 			_attack_damage += 5
 	if not heavy:
-		if has_skill("ritmo_lamina") and _combo_step == 0:
-			_attack_damage += 8
+		# Golpe final do combo: Ritmo da lâmina (+8) e os nós novos (Rigor, Têmpera) somados.
+		if _combo_step == 0:
+			_attack_damage += int(tree.get("combo_finisher_bonus", 0))
 		if has_skill("contra_ataque_agil") and _counter_timer > 0.0:
 			_counter_attack_bonus = 12
 			_attack_damage += _counter_attack_bonus
@@ -408,6 +426,8 @@ func try_dodge() -> bool:
 	invulnerability_timer = dodge_invulnerability
 	dodge_cooldown_remaining = dodge_cooldown
 	_begin_phase_dodge()
+	if bool(tree.get("dodge_echo_guard", false)) and _echo_cooldown <= 0.0:
+		_echo_guard = TreeCombat.ECHO_GUARD_TIME
 	_fx.dodge()
 	stats_changed.emit()
 	return true
@@ -427,6 +447,8 @@ func try_power(use_mouse: bool = false) -> bool:
 	if not _can_act() or _power_cooldowns[weapon_index] > 0.0:
 		return false
 	var weapon: WeaponDefinition = equipped_weapon()
+	_tree_heavy = false
+	_tree_finisher = false
 	_power_cooldowns[weapon_index] = weapon.power_cooldown * power_cooldown_scale
 	power_cooldown_remaining = _power_cooldowns[weapon_index]
 	facing = _aim_direction(use_mouse)
@@ -451,7 +473,7 @@ func try_power(use_mouse: bool = false) -> bool:
 		_attack_arc = deg_to_rad(175.0)
 		_attack_damage = 36 + roundi(_stage_value("power_damage")) + damage_bonus
 		if _riposte_timer > 0.0:
-			_attack_damage = 62 + roundi(_stage_value("riposte_damage")) + damage_bonus
+			_attack_damage = 62 + roundi(_stage_value("riposte_damage")) + damage_bonus + riposte_extra()
 			_riposte_timer = 0.0
 			combat_feedback.emit("RIPOSTA PERFEITA", Color("ffe0a2"))
 		else:
@@ -466,18 +488,40 @@ func try_power(use_mouse: bool = false) -> bool:
 
 
 func try_seal(use_mouse: bool = false) -> bool:
-	if not has_skill("selo_mercurio") or not _can_act() or seal_cooldown_remaining > 0.0:
+	if not has_skill("selo_mercurio") or not _can_act() or seal_charges <= 0:
 		return false
 	facing = _aim_direction(use_mouse)
-	seal_cooldown_remaining = 6.0 if has_skill("convergencia_nous") else 8.0
+	seal_charges -= 1
+	if seal_cooldown_remaining <= 0.0:
+		seal_cooldown_remaining = TreeCombat.mercury_cooldown(tree)
 	attack_timer = 0.28
 	_counter_attack_bonus = 0
 	_seal_cast_visual = 0.38
-	_spawn_mercury(facing, 32, 3 if has_skill("convergencia_nous") else 1)
+	var targets := int(tree.get("mercury_pierce", 3)) if has_skill("convergencia_nous") else 1
+	_spawn_mercury(facing, TreeCombat.mercury_damage(tree), targets)
+	if bool(tree.get("mercury_echo", false)):
+		# Eco do selo: um segundo selo mais fraco sai logo depois, na mesma direção.
+		var echo_direction := facing
+		get_tree().create_timer(TreeCombat.MERCURY_ECHO_DELAY).timeout.connect(func():
+			if is_inside_tree() and not dead:
+				_spawn_mercury(echo_direction, maxi(1, roundi(TreeCombat.mercury_damage(tree) * TreeCombat.MERCURY_ECHO_SHARE)), 1))
 	combat_feedback.emit("SELO DE MERCÚRIO", Color("e5d6a0"))
 	stats_changed.emit()
 	return true
 
+
+## Cargas do Selo (Selo de Hermes dá duas): a recarga devolve uma de cada vez.
+func _tick_seal(delta: float) -> void:
+	if seal_cooldown_remaining <= 0.0: return
+	seal_cooldown_remaining = maxf(0.0, seal_cooldown_remaining - delta)
+	if seal_cooldown_remaining <= 0.0:
+		var charges := TreeCombat.mercury_charges(tree)
+		seal_charges = mini(charges, seal_charges + 1)
+		if seal_charges < charges: seal_cooldown_remaining = TreeCombat.mercury_cooldown(tree)
+
+## Dano a mais da riposta pela árvore (os +12 do Contra-ataque ágil seguem no contra-ataque).
+func riposte_extra() -> int:
+	return int(tree.get("riposte_bonus", 0)) - (12 if has_skill("contra_ataque_agil") else 0)
 
 func _spawn_mercury(direction: Vector2, damage: int, max_targets: int) -> Node2D:
 	var projectile: Node2D = MercurySeal.new()
@@ -523,7 +567,7 @@ func receive_attack(damage: int, from_position: Vector2, attacker: Node=null, al
 		return AttackResult.EVADED
 	var incoming: Vector2 = _metric(from_position - global_position).normalized()
 	if allow_parry and parry_timer > 0.0 and facing.dot(incoming) >= -0.1:
-		var precise:=parry_window-parry_timer<=.10+_stage_value("precise_window")
+		var precise:=parry_window-parry_timer<=.10+_stage_value("precise_window")+float(tree.get("parry_precise_bonus",0.0))
 		parry_timer = 0.0
 		invulnerability_timer = 0.34
 		_riposte_timer = 2.80 + _stage_value("riposte_window")
@@ -542,16 +586,37 @@ func receive_attack(damage: int, from_position: Vector2, attacker: Node=null, al
 					body.call("receive_hit", 5, global_position, true)
 		if has_skill("reflexo_palavra"):
 			_spawn_mercury(_metric(from_position - global_position), 24, 1)
+		# Ponte das Mães, Verdade: o aparo devolve dano direto ao agressor.
+		var reflect_extra := int(tree.get("reflect_damage", 0)) - (24 if has_skill("reflexo_palavra") else 0)
+		if reflect_extra > 0 and is_instance_valid(attacker) and attacker.has_method("receive_hit") and not bool(attacker.get("dead")):
+			attacker.call("receive_hit", reflect_extra, global_position, false)
 		combat_feedback.emit("APARADO · Q ÚLTIMO CHAMADO" if equipped_weapon().category=="pesada" else "APARADO · Q PARA RIPOSTA", Color("ffe7a3"))
 		stats_changed.emit()
 		var result:=AttackResult.PERFECT_PARRY if precise else AttackResult.PARRIED
 		if is_instance_valid(attacker) and attacker.has_method("on_parried"):attacker.on_parried(precise)
 		attack_resolved.emit(attacker,result)
 		return result
+	if _echo_guard > 0.0 and damage > 0:
+		# Lua de Khonsu: o eco da esquiva absorve este golpe.
+		_echo_guard = 0.0
+		_echo_cooldown = TreeCombat.ECHO_GUARD_COOLDOWN
+		invulnerability_timer = 0.3
+		combat_feedback.emit("ECO DA LUA", Color("c9d4f0"))
+		attack_resolved.emit(attacker,AttackResult.EVADED)
+		return AttackResult.EVADED
 	var received_damage: int = maxi(0, damage)
-	if has_skill("pele_alabastro") and received_damage > 0:
-		received_damage = maxi(1, roundi(float(received_damage) * 0.85))
+	# Pele de alabastro (15%) e os nós novos de proteção, somados até 40%.
+	var reduction := float(tree.get("damage_reduction", 0.0))
+	if reduction > 0.0 and received_damage > 0:
+		received_damage = maxi(1, roundi(float(received_damage) * (1.0 - reduction)))
 	health = maxi(0, health - received_damage)
+	if health <= 0:
+		var back := TreeCombat.last_breath_health(tree, max_health, _last_breath_used)
+		if back > 0:
+			# Coroa do Nono Véu: uma vez até a próxima torre, Senu não cai.
+			health = back
+			_last_breath_used = true
+			combat_feedback.emit("ÚLTIMO FÔLEGO", Color("f2d58f"))
 	invulnerability_timer = 0.58
 	_hurt_visual = 0.22
 	_hurt_direction = (global_position - from_position).normalized()
@@ -602,6 +667,7 @@ func cancel_actions() -> void:
 
 func heal_full() -> void:
 	health = max_health
+	_last_breath_used = false
 	stats_changed.emit()
 
 
@@ -636,6 +702,9 @@ func reset_at(spawn_position: Vector2) -> void:
 	parry_cooldown_remaining = 0.0
 	invulnerability_timer = 0.65
 	seal_cooldown_remaining = 0.0
+	seal_charges = TreeCombat.mercury_charges(tree)
+	_echo_guard = 0.0
+	_echo_cooldown = 0.0
 	_counter_timer = 0.0
 	_counter_attack_bonus = 0
 	_ascending_visual = 0.0
@@ -709,11 +778,16 @@ func _damage_enemy(body: Node2D,amount: int,stagger: bool,origin: Vector2) -> bo
 	var glyph: String = str(weapon_glyph.get(equipped_weapon().id, ""))
 	if glyph != "":
 		amount = Inscriptions.scaled(amount, glyph, body)
-		stagger = Inscriptions.mind_stagger(glyph, body) or stagger
+		# Fase 5: a árvore multiplica o tipo e pode adiantar o desequilíbrio da mente.
+		amount = TreeCombat.glyph_scaled(amount, glyph, tree)
+		stagger = TreeCombat.mind_stagger(glyph, body, tree) or stagger
 		_note_affinity(body, glyph)
+	amount = TreeCombat.marked_scaled(amount, body)
+	TreeCombat.before_hit(body, _tree_heavy, tree)
 	body.call("receive_hit",amount,origin,stagger)
 	_fx.enemy_hit(body,stagger,bool(body.get("dead")),equipped_weapon().category=="leve")
 	if glyph != "": Inscriptions.after_hit(self, body, glyph, amount)
+	TreeCombat.after_hit(self, body, glyph, amount, stagger, _tree_heavy, _tree_finisher, tree)
 	enemy_struck.emit(equipped_weapon().id)
 	return true
 

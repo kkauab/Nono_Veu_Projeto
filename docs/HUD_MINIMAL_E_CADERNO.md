@@ -12,7 +12,7 @@ Somente o nome da área fica no alto à direita, com um pequeno marcador vertica
 
 **N** abre e fecha o caderno; ele também está na pausa. As páginas ficam sobre couro escuro e papiro claro. À esquerda, a seção Principais registra a travessia pelo Porto e a seção Secundárias reúne os pedidos conhecidos dos moradores. À direita, o conteúdo da missão selecionada flui com rolagem: nome, morador, próximo passo, anotação, objetivos e recompensa quando houver. Mouse, setas e rolagem permitem consultar páginas longas. Os marcadores refletem os itens, lugares visitados e conclusões reais do save.
 
-As abas abrem Missões, Mapa, Inventário e Emanações. **Esc / Voltar** segue a navegação do HUD. Ler ou trocar uma página não conclui missões nem concede recompensas. Uma partida sem pedidos conhecidos mostra orientação em páginas vazias.
+As abas abrem Missões, Mapa e Inventário (a Árvore das Emanações tem tela própria desde 16/12, aberta por T ou pelo totem). **Esc / Voltar** segue a navegação do HUD. Ler ou trocar uma página não conclui missões nem concede recompensas. Uma partida sem pedidos conhecidos mostra orientação em páginas vazias.
 
 Textos são controles nativos do Godot e usam o tamanho final da janela, sem ampliar letras rasterizadas em baixa resolução. Fundo ilustrado e texto são separados. As capturas de conferência incluem 960×540 e 1280×720.
 

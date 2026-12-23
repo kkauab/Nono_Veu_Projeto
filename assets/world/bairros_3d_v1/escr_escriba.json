@@ -1,0 +1,25 @@
+{
+  "name": "escr_escriba",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    83,
+    124,
+    27,
+    38
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 38,
+  "metodo": "textura_v3"
+}

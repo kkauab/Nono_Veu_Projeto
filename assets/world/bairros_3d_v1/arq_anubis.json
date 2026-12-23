@@ -1,0 +1,25 @@
+{
+  "name": "arq_anubis",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    65,
+    113,
+    47,
+    46
+  ],
+  "base_m": [
+    0.8,
+    1.6
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 46,
+  "metodo": "textura_v3"
+}

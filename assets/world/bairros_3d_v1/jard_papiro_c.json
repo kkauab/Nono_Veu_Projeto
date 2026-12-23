@@ -1,0 +1,25 @@
+{
+  "name": "jard_papiro_c",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    75,
+    106,
+    38,
+    51
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 51,
+  "metodo": "textura_v3"
+}

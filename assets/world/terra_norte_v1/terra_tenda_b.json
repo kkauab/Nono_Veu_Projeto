@@ -1,0 +1,25 @@
+{
+  "name": "terra_tenda_b",
+  "canvas": [
+    320,
+    320
+  ],
+  "pivot": [
+    160,
+    270
+  ],
+  "used": [
+    91,
+    177,
+    122,
+    95
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 95,
+  "metodo": "textura_v3"
+}

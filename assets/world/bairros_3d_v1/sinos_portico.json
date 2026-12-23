@@ -1,0 +1,25 @@
+{
+  "name": "sinos_portico",
+  "canvas": [
+    320,
+    320
+  ],
+  "pivot": [
+    160,
+    270
+  ],
+  "used": [
+    94,
+    136,
+    82,
+    135
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 135,
+  "metodo": "textura_v3"
+}

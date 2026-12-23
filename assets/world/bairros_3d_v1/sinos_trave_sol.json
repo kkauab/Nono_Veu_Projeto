@@ -1,0 +1,25 @@
+{
+  "name": "sinos_trave_sol",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    103,
+    148,
+    49,
+    78
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 78,
+  "metodo": "textura_v3"
+}

@@ -11,7 +11,10 @@ func _run() -> void:
 	if "--qa" not in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless":
 		quit(1)
 		return
-	root.size = Vector2i(1280, 720)
+	# Caderno v2 (16/12/2026): captura no tamanho do design (1080p) e em 720p.
+	var target := Vector2i(1920, 1080) if "--720" not in OS.get_cmdline_user_args() else Vector2i(1280, 720)
+	DisplayServer.window_set_size(target)
+	root.size = target
 	world = Main.instantiate()
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(world)
@@ -33,15 +36,21 @@ func _run() -> void:
 	for id in ["merit", "nakht", "adiam", "tarek"]: world.store.data["collected"].append("quest_started_" + id)
 	world.store.data["collected"].append("fisher_met")
 	world.hud._selected_quest = "merit"
-	for page in ["pause", "journal", "map", "tree", "inventory", "settings", "controls", "exit"]:
+	world.hud._geometry()
+	for page in ["pause", "journal", "map", "inventory", "settings", "controls", "exit"]:
 		world.hud.show_overlay(page)
-		await _capture("notebook_v8_" + page)
+		await _capture("caderno_v2_%d_%s" % [target.y, page])
+	# Carta desdobrada: espera o rolo abrir.
+	world.hud.show_overlay("map")
+	world.hud.show_overlay("chart")
+	await create_timer(.6, true).timeout
+	await _capture("caderno_v2_%d_chart" % target.y)
 	world.hud.show_overlay("pause")
 	root.size = Vector2i(960, 540)
 	await process_frame
 	world.hud._geometry()
 	world.hud.show_overlay("inventory")
-	await _capture("notebook_v8_inventory_960")
+	await _capture("caderno_v2_540_inventory")
 	world.hud.show_overlay("")
 	quit()
 

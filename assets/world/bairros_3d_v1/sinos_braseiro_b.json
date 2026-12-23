@@ -1,0 +1,25 @@
+{
+  "name": "sinos_braseiro_b",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    85,
+    130,
+    23,
+    30
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 30,
+  "metodo": "textura_v3"
+}

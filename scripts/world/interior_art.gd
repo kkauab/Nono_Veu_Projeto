@@ -43,6 +43,8 @@ const KEEPERS := {"huy": ["estivador", 3], "paser": ["escriba", 3], "iuny": ["ve
 ## A cada ciclo de 7 s, o morador conversa (gesticula) por 1,6 s.
 const KEEPER_TALK_CYCLE := 7.0
 const KEEPER_TALK_TIME := 1.6
+const FORGE_CYCLE := 10.0
+const FORGE_TIME := 6.25   ## cinco marteladas inteiras
 
 static func _draw_keeper(canvas: CanvasItem, name: String, clock: float, turn: int) -> bool:
 	var look: String = KEEPERS[name][0]
@@ -53,6 +55,9 @@ static func _draw_keeper(canvas: CanvasItem, name: String, clock: float, turn: i
 ## `turn`: lado de repouso da sala girada (0..3); a direção da folha 3D+2D gira junto.
 static func _draw_3d2d(canvas: CanvasItem, name: String, clock: float, turn: int = 0) -> bool:
 	_ensure()
+	# Nakht bate o bronze na bigorna à frente dele e, a cada ciclo, descansa como antes.
+	if name == "nakht" and fposmod(clock, FORGE_CYCLE) < FORGE_TIME and Art3D2D.has_clip(name, "hammer"):
+		return Art3D2D.draw(canvas, name, "hammer", clock, posmod(3 + 2 * turn, 8))
 	var gesture := false
 	if _sprites.has(name):
 		var sprite: Dictionary = _sprites[name]

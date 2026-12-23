@@ -32,6 +32,7 @@ const FISH_EYE := Color("142629")
 const FISH_PROFILE := [2, 3, 3, 3, 3, 2, 2, 1, 1]
 
 var layout: Node2D
+var _far := {}   # terra só visual ao norte (docs/CONTINENTE_NORTE.md): ali não há peixe nem onda
 var rng := RandomNumberGenerator.new()
 
 var _tiles: Dictionary = {}
@@ -96,6 +97,7 @@ func _ready() -> void:
 	if layout != null:
 		_tiles = layout.get("tiles")
 		_themes = layout.get("tile_themes")
+		_far = layout.get("far_land") if layout.get("far_land") is Dictionary else {}
 	else:
 		var catalog := PortLayout.tile_catalog()
 		for tile in catalog:
@@ -610,7 +612,7 @@ func _random_point(view: Rect2) -> Vector2:
 
 func _is_dry(point: Vector2) -> bool:
 	var tile := Vector2i(PortLayout.unproject(point).round())
-	return not PortLayout.SEA_RECT.has_point(point) or _tiles.has(tile) or PortLayout.is_land(tile)
+	return not PortLayout.SEA_RECT.has_point(point) or _tiles.has(tile) or PortLayout.is_land(tile) or _far.has(tile)
 
 
 ## Direção no plano da água (circular) para a tela (achatada).
