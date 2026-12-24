@@ -3748,12 +3748,237 @@ def ped_parede_nomes():
     return (0.0, 0.0)
 
 
+def ped_pedra_apep():
+    """Pedra de Apep (Galeria dos Nomes Apagados, galeria_pedra_apep): bloco de basalto negro mais alto que o de
+    hoje (1,4 m), quina para a frente, lascado e afunilado no alto, sobre um soco baixo de calcário rachado; nas
+    duas faces, anéis de serpente gastos em relevo. O sulco em S violeta que pulsa continua em código, na âncora
+    "sulco" (face chanfrada de frente). A pegada (footprint) é a do código."""
+    m = mec_mats()
+    basalto = T.liso("basalto_apep_v1", (0.075, 0.068, 0.09), 0.82, 6.0)
+    basalto_esc = T.liso("basalto_apep_esc_v1", (0.045, 0.04, 0.055), 0.82, 6.0)
+    c, lado, ch = 0.0, 0.5, 0.2
+    box((0.62, 0.62, 0.1), (c, c, 0.05), m["arenito_claro"], "soco", (0, 0, 0.06))
+    z0, z1, topo = 0.1, 1.28, 0.78
+    prisma(chanfrado(c, lado, ch), z0, z1, basalto, "pedra", topo=topo, centro=(c, c))
+    # Alto lascado: uma cunha torta em vez de pirâmide lisa.
+    M.frustum(lado / 2 * topo * math.sqrt(2) * 0.95, 0.06, 0.16, z1, basalto_esc, 4, "alto", at=(c + 0.03, c - 0.02))
+    box((0.16, 0.12, 0.1), (c + 0.12, c + 0.1, z1 + 0.02), basalto, "lasca", (0.2, 0.1, 0.5))
+    # Anéis da serpente em relevo raso nas duas faces largas (decoração; o S do puzzle é do código).
+    for k in range(4):
+        z = 0.3 + k * 0.22
+        for face, rot in (((c - lado / 2 - 0.012, c + 0.04 * (k % 2)), (0, 0, 0)), ((c + 0.04 * (k % 2), c - lado / 2 - 0.012), (0, 0, math.pi / 2))):
+            box((0.025, 0.2 - 0.02 * k, 0.05), (face[0], face[1], z), basalto_esc, "anel", rot)
+    d = distancia_chanfro(lado, ch) * (1 - (1 - topo) * (0.75 - z0) / (z1 - z0))
+    painel(c, d, 0.16, 0.6, 0.45, basalto_esc, "face_raspada")
+    ANCORAS["ped_pedra_apep"] = {"sulco": (*frente(c, d + 0.02), 0.78)}
+    return (0.0, 0.0)
+
+
+def ped_nicho(aberto=False):
+    """Nicho da Galeria (galeria_nicho), na parede ao longo de y: moldura de calcário saliente com lintel de
+    cornija e soleira, maior que o vão de hoje. Fechado: a laje do cartucho sem nome (o ponto violeta do selo é
+    do código, âncora "selo"). Aberto: a laje sumiu; vão escuro com prateleira e um pano de linho, onde o brilho
+    dourado do Nous continua em código (âncora "brilho")."""
+    m = mec_mats()
+    x, y0, zc = 0.11, -0.12, 1.0
+    w, h = 0.62, 0.78
+    box((0.1, w + 0.3, 0.14), (x, y0, zc + h / 2 + 0.07), m["arenito_claro"], "lintel")
+    box((0.14, w + 0.4, 0.06), (x - 0.02, y0, zc + h / 2 + 0.17), m["arenito_quente"], "cornija")
+    box((0.12, w + 0.2, 0.08), (x - 0.01, y0, zc - h / 2 - 0.04), m["arenito_claro"], "soleira")
+    for side in (-1, 1):
+        box((0.1, 0.13, h + 0.06), (x, y0 + side * (w / 2 + 0.065), zc), m["arenito_quente"], "umbral")
+    box((0.03, w + 0.32, 0.035), (x - 0.05, y0, zc + h / 2 + 0.005), m["turquesa"], "faixa")
+    if aberto:
+        box((0.02, w, h), (x + 0.04, y0, zc), m["hole"], "vao")
+        box((0.03, w - 0.06, 0.04), (x - 0.0, y0, zc - h / 2 + 0.18), m["arenito_claro"], "prateleira")
+        box((0.035, w * 0.6, 0.05), (x - 0.01, y0 + 0.05, zc - h / 2 + 0.215), m["bege"], "linho")
+        ANCORAS["ped_nicho_aberto"] = {"brilho": (x - 0.02, y0, zc + 0.05)}
+    else:
+        box((0.05, w, h), (x + 0.01, y0, zc), m["bege"], "laje")
+        elipse((0.03, w * 0.55, h * 0.78), (x - 0.025, y0, zc), m["arenito_claro"], "cartucho")
+        elipse((0.03, w * 0.42, h * 0.64), (x - 0.033, y0, zc), m["placa_escura"], "raspado")
+        ANCORAS["ped_nicho"] = {"selo": (x - 0.05, y0, zc + 0.2)}
+    return (0.0, 0.0)
+
+
+def mec_sino_pescador():
+    """Sino da travessia (fisher_bell, port_story.gd), r2: poste de acácia com mão-francesa e travessa, sino de
+    bronze claro 50% maior que o da r1 com boca dourada e aro escuro, e o cordão de linho com o nó de Hori. Pé de
+    basalto escuro (o claro chamava mais atenção que o sino). O quadradinho de estado continua em código (âncora
+    "corda")."""
+    m = mats()
+    a = arq_mats()
+    bronze = T.bronze("bronze_sino_pesc_v3", (0.64, 0.40, 0.13), (0.24, 0.46, 0.36))
+    px, py = -0.18, 0.18
+    box((0.5, 0.5, 0.12), (px, py, 0.06), a["granito_s"], "pedra_pe", (0, 0, 0.3))
+    box((0.15, 0.15, 1.85), (px, py, 0.925), m["post"], "poste")
+    box((0.13, 0.95, 0.11), (px, py - 0.38, 1.8), m["beam"], "travessa")
+    tube("mao_francesa", [(px, py - 0.02, 1.4), (px, py - 0.32, 1.74)], 0.04, m["beam"], 5)
+    bx, by = px, py - 0.66
+    tube("argola", [(bx, by, 1.75), (bx, by, 1.64)], 0.03, a["preto_s"], 5)
+    tube("sino", [(bx, by, 1.64), (bx, by, 1.13)], lambda t: 0.1 + 0.2 * t ** 1.4, bronze, 16)
+    tube("aro", [(bx, by, 1.15), (bx, by, 1.1)], 0.32, a["preto_s"], 16)
+    tube("boca", [(bx, by, 1.1), (bx, by, 1.06)], 0.3, a["ouro_s"], 16)
+    tube("faixa", [(bx, by, 1.45), (bx, by, 1.41)], 0.19, a["ouro_s"], 16)
+    tube("cordao", [(bx, by, 1.06), (bx + 0.02, by - 0.02, 0.42)], 0.018, m["rope"], 4)
+    M.cylinder(0.045, 0.05, 0.4, m["rope_dark"], 6, name="no").location = (bx + 0.02, by - 0.02, 0.4)
+    ANCORAS["mec_sino_pescador"] = {"corda": (bx + 0.02, by - 0.02, 0.32)}
+    return (0.0, 0.0)
+
+
+def ilha_altar(aberto=False):
+    """Altar-nicho das ilhas (extra_fixture.gd "niche", hoje isle_v1 altar_*): bloco de calcário claro de 1,34 m,
+    quina para a frente sobre a base de hoje, com cornija em gola e faixa turquesa; fechado, a tampa de pedra com
+    o íbis (o íbis dourado segue em código, âncora "ibis"); aberto (r2), a tampa deslizada para trás e apoiada na
+    borda, inclinada, e o vão com o disco de ouro que brilha (o brilho segue em código, âncora "brilho")."""
+    m = mec_mats()
+    a = arq_mats()
+    s = 1.34
+    c = s / 2
+    box((s, s, 0.12), (c, c, 0.06), m["arenito_claro"], "base")
+    box((s - 0.16, s - 0.16, 0.62), (c, c, 0.12 + 0.31), a["calc_s"], "altar")
+    box((s - 0.12, s - 0.12, 0.05), (c, c, 0.5), m["turquesa"], "faixa")
+    box((s - 0.02, s - 0.02, 0.1), (c, c, 0.79), m["arenito_claro"], "gola")
+    if aberto:
+        box((s - 0.4, s - 0.4, 0.02), (c, c, 0.845), m["hole"], "vao")
+        tube("disco", [(c - 0.1, c - 0.1, 0.85), (c - 0.1, c - 0.1, 0.87)], 0.2, a["ouro_s"], 14)
+        box((s - 0.2, s - 0.2, 0.08), (c + 0.62, c + 0.12, 0.9), a["calc_s"], "tampa_aberta", (0.0, 0.14, 0.0))
+        ANCORAS["ilha_altar_aberto"] = {"brilho": (c - 0.1, c - 0.1, 0.88)}
+    else:
+        box((s - 0.2, s - 0.2, 0.08), (c, c, 0.88), a["calc_s"], "tampa")
+        box((0.3, 0.3, 0.02), (c, c, 0.925), m["placa_escura"], "placa")
+        ANCORAS["ilha_altar"] = {"ibis": (c, c, 0.95)}
+    return (0.0, 0.0)
+
+
+def ilha_bau(aberto=False):
+    """Baú das ilhas (extra_fixture.gd "chest"), r2: cedro escuro em pés baixos, tampa abaulada, cintas e
+    cantoneiras de bronze, faixa pintada de lápis e ouro na frente (-X) e fecho dourado (o fio de estado segue em
+    código, âncora "fecho"). Aberto: tampa erguida para trás, paredes com a espessura da madeira, forro vermelho
+    e ouro dentro (o brilho segue em código, âncora "brilho"). Dentro da base de footprint()."""
+    a = arq_mats()
+    m = mats()
+    cedro = T.liso("cedro_escuro_v1", (0.25, 0.13, 0.06), 0.7, 2.5)
+    forro = T.liso("forro_linho_vermelho_v1", (0.50, 0.12, 0.08), 0.8)
+    w, l, h, f = 0.42, 0.95, 0.36, 0.06
+    cx, cy = w / 2 + 0.02, l / 2 + 0.04
+    z0 = f
+    for dx in (-1, 1):
+        for dy in (-1, 1):
+            box((0.07, 0.07, f), (cx + dx * (w / 2 - 0.04), cy + dy * (l / 2 - 0.04), f / 2), a["preto_s"], "pe")
+    if aberto:
+        t = 0.045
+        box((w, l, t), (cx, cy, z0 + t / 2), cedro, "fundo")
+        for sx in (-1, 1):
+            box((t, l, h), (cx + sx * (w - t) / 2, cy, z0 + h / 2), cedro, "parede")
+        for sy in (-1, 1):
+            box((w, t, h), (cx, cy + sy * (l - t) / 2, z0 + h / 2), cedro, "parede")
+        box((w - 2 * t, l - 2 * t, h - 0.08), (cx, cy, z0 + (h - 0.08) / 2 + 0.02), forro, "forro")
+        for k, dy in enumerate((-0.2, 0.0, 0.18)):
+            M.cylinder(0.07, 0.03, z0 + h - 0.1 + k * 0.01, a["ouro_s"], 10, name="moedas").location = (cx - 0.02, cy + dy, z0 + h - 0.045 + k * 0.012)
+        box((0.08, l, w * 0.9), (cx + w / 2 + 0.06, cy, z0 + h + w * 0.42), cedro, "tampa_aberta", (0, -0.25, 0))
+        tube("tampa_curva", [(cx + w / 2 + 0.02, cy - l / 2, z0 + h + w * 0.86), (cx + w / 2 + 0.02, cy + l / 2, z0 + h + w * 0.86)], 0.07, cedro, 10)
+        ANCORAS["ilha_bau_aberto"] = {"brilho": (cx - 0.02, cy, z0 + h - 0.04)}
+    else:
+        box((w, l, h), (cx, cy, z0 + h / 2), cedro, "caixa")
+        zc = z0 + h
+        def abaular(o):  # meia-cana achatada: a tampa sobe 0,55 do raio, sem sair das paredes
+            for v in o.data.vertices:
+                v.co.z = zc + (v.co.z - zc) * 0.55
+        abaular(tube("tampa", [(cx, cy - l / 2, zc), (cx, cy + l / 2, zc)], w / 2, cedro, 20))
+        for y in (cy - l / 2 + 0.14, cy + l / 2 - 0.14):
+            abaular(tube("cinta_tampa", [(cx, y - 0.025, zc), (cx, y + 0.025, zc)], w / 2 + 0.012, m["bronze"], 20))
+        box((0.04, 0.16, 0.16), (cx - w / 2 - 0.015, cy, z0 + h - 0.02), a["ouro_s"], "fecho")
+        ANCORAS["ilha_bau"] = {"fecho": (cx - w / 2 - 0.02, cy, z0 + h * 0.55)}
+    for y in (cy - l / 2 + 0.14, cy + l / 2 - 0.14):
+        box((w + 0.02, 0.05, h + 0.005), (cx, y, z0 + h / 2), m["bronze"], "cinta")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box((0.06, 0.06, h + 0.01), (cx + sx * w / 2, cy + sy * l / 2, z0 + h / 2), m["bronze"], "cantoneira")
+    box((0.012, l - 0.36, 0.07), (cx - w / 2 - 0.004, cy, z0 + h * 0.3), a["azul_s"], "faixa")
+    box((0.014, l - 0.36, 0.015), (cx - w / 2 - 0.006, cy, z0 + h * 0.3 + 0.045), a["ouro_s"], "filete")
+    box((0.014, l - 0.36, 0.015), (cx - w / 2 - 0.006, cy, z0 + h * 0.3 - 0.045), a["ouro_s"], "filete")
+    return (0.0, 0.0)
+
+
+def ilha_caixa():
+    """Caixote lacrado das ilhas (extra_fixture.gd "crate"): tábuas com cintas de corda, o lacre de cera fica em
+    código na face de frente (âncora "lacre")."""
+    m = mats()
+    s = 0.62
+    caixa((s / 2 + 0.05, s / 2 + 0.05), 0.0, 0.8, m, rope=True)
+    ANCORAS["ilha_caixa"] = {"lacre": (0.03, 0.03, 0.3)}
+    return (0.0, 0.0)
+
+
+def ilha_tora():
+    """Tora de deriva das ilhas (extra_fixture.gd "log"), r2: tronco de palmeira com casca, deitado e meio enterrado
+    na areia (montinhos dos lados), nós, a ponta cortada para a frente com anéis e um galho quebrado; o papiro que
+    boia em cima segue em código (âncora "papiro")."""
+    m = mats()
+    casca = T.madeira("tora_casca_v1", (0.30, 0.22, 0.14), along="y", plank=0.12, knots=True)
+    cerne = T.liso("tora_cerne_v1", (0.62, 0.50, 0.33), 0.8)
+    anel = T.liso("tora_anel_v1", (0.38, 0.27, 0.16), 0.8)
+    areia = T.liso("areia_deriva_v1", (0.62, 0.52, 0.36), 0.85)
+    r = 0.19
+    z = r * 0.55
+    tube("tora", [(0.28, -0.12, z), (0.3, 0.5, z + 0.01), (0.32, 1.05, z)], lambda t: r - 0.03 * t, casca, 12)
+    tube("corte", [(0.28, -0.13, z), (0.28, -0.135, z)], r - 0.015, cerne, 12)
+    for k, rr in enumerate((0.13, 0.08, 0.035)):
+        tube("anel", [(0.28, -0.136 - k * 0.001, z), (0.28, -0.14 - k * 0.001, z)], rr, anel if k % 2 == 0 else cerne, 12)
+    for (y, ang) in ((0.35, 0.0), (0.78, 2.0)):
+        M.cylinder(0.035, 0.04, 0.0, m["post"], 6, name="no").location = (0.28 - r * 0.9, y, z + 0.05)
+    tube("galho", [(0.38, 0.62, z + r * 0.8), (0.5, 0.7, z + r * 0.8 + 0.22)], lambda t: 0.045 - 0.02 * t, casca, 6)
+    for (x, y, s) in ((0.08, 0.1, 0.18), (0.1, 0.7, 0.2), (0.5, 0.3, 0.18), (0.5, 0.95, 0.16), (0.28, -0.2, 0.14)):
+        o = M.cylinder(s, 0.07, 0.0, areia, 10, name="areia")
+        o.location = (x, y, 0.0)
+        o.scale = (1.0, 1.6, 1.0)
+    ANCORAS["ilha_tora"] = {"papiro": (0.3, 0.45, z + r + 0.08)}
+    return (0.0, 0.0)
+
+
+def ilha_tabuinha():
+    """Plaqueta do íbis meio enterrada (extra_fixture.gd "tablet", atravessável): tabuinha de argila com borda
+    gasta, inclinada, saindo da areia; as duas linhas e o brilho seguem em código (âncora "brilho")."""
+    a = arq_mats()
+    m = mats()
+    box((0.5, 0.36, 0.06), (0.05, 0.05, 0.05), m["clay"], "tabuinha", (0.18, 0.0, 0.4))
+    box((0.44, 0.04, 0.03), (0.06, -0.05, 0.09), a["calc_s"], "borda", (0.18, 0.0, 0.4))
+    ANCORAS["ilha_tabuinha"] = {"brilho": (0.12, 0.0, 0.12)}
+    return (0.0, 0.0)
+
+
+def reg_tabua(papiro=False):
+    """Registros do Porteiro (gatekeeper_record.gd): lajota de basalto no chão com o registro em cima: tábua de
+    escriba de madeira com cantos de bronze, ou (o 03) uma folha de papiro presa por uma pedra. As linhas escritas
+    seguem em código (âncora "texto")."""
+    m = mats()
+    a = arq_mats()
+    box((0.62, 0.48, 0.05), (0.02, 0.02, 0.025), a["granito_s"], "lajota", (0, 0, 0.35))
+    if papiro:
+        box((0.46, 0.34, 0.012), (0.03, 0.03, 0.06), m["papyrus"], "papiro", (0.0, 0.0, 0.2))
+        tube("rolo", [(-0.2, 0.08, 0.07), (0.2, 0.2, 0.07)], 0.025, m["papyrus"], 6)
+        box((0.1, 0.09, 0.07), (0.16, -0.08, 0.1), a["calc_s"], "peso")
+    else:
+        box((0.46, 0.32, 0.05), (0.03, 0.03, 0.08), m["frame"], "tabua", (0.0, 0.0, 0.25))
+        for dx, dy in ((-0.2, -0.13), (0.2, 0.13)):
+            box((0.06, 0.06, 0.055), (0.03 + dx, 0.03 + dy, 0.085), m["bronze"], "canto", (0.0, 0.0, 0.25))
+    ANCORAS["reg_" + ("papiro" if papiro else "tabua")] = {"texto": (0.03, 0.03, 0.1)}
+    return (0.0, 0.0)
+
+
 for _name, _fn, _cv in (("ped_obelisco_giro", ped_obelisco_giro, SMALL), ("ped_altar_estrelas", ped_altar_estrelas, SMALL),
         ("ped_estela_pista", ped_estela_pista, SMALL), ("ped_estela_thoth", ped_estela_thoth, SMALL),
         ("ped_marca_iri", ped_marca_iri, SMALL), ("ped_relicario_iri", lambda: ped_relicario_iri(False), SMALL),
         ("ped_relicario_iri_aberto", lambda: ped_relicario_iri(True), SMALL),
         ("ped_relicario_alcova", lambda: ped_relicario_alcova(False), SMALL),
-        ("ped_relicario_alcova_aberto", lambda: ped_relicario_alcova(True), SMALL), ("ped_parede_nomes", ped_parede_nomes, MID)):
+        ("ped_relicario_alcova_aberto", lambda: ped_relicario_alcova(True), SMALL), ("ped_parede_nomes", ped_parede_nomes, MID),
+        ("ped_pedra_apep", ped_pedra_apep, SMALL), ("ped_nicho", lambda: ped_nicho(False), SMALL),
+        ("ped_nicho_aberto", lambda: ped_nicho(True), SMALL), ("mec_sino_pescador", mec_sino_pescador, SMALL),
+        ("ilha_altar", lambda: ilha_altar(False), SMALL), ("ilha_altar_aberto", lambda: ilha_altar(True), SMALL),
+        ("ilha_bau", lambda: ilha_bau(False), SMALL), ("ilha_bau_aberto", lambda: ilha_bau(True), SMALL),
+        ("ilha_caixa", ilha_caixa, SMALL), ("ilha_tora", ilha_tora, SMALL), ("ilha_tabuinha", ilha_tabuinha, SMALL),
+        ("reg_tabua", lambda: reg_tabua(False), SMALL), ("reg_papiro", lambda: reg_tabua(True), SMALL)):
     BUILDERS[_name] = (_fn, _cv)
 
 

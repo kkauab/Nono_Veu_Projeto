@@ -172,12 +172,33 @@ class GalleryFixture extends PortInteractable:
 						draw_line(top + Vector2(-6, row * 8), top + Vector2(5, row * 8 + 1), Color(VIOLET, .35 + .25 * glow), 1)
 			"stone":
 				draw_colored_polygon(PackedVector2Array([Vector2(-9, -2), Vector2(0, -6), Vector2(9, -2), Vector2(0, 2)]), Color(.02, .02, .03, .35))
+				var apep: Dictionary = Bairros3D.entry("ped_pedra_apep") if Bairros3D.on() else {}
+				if not apep.is_empty():
+					# Basalto 3D+2D (bairros.py ped_pedra_apep); o S violeta continua aqui, na âncora "sulco".
+					draw_texture(apep["texture"], -Vector2(apep["pivot"]))
+					var at := _anchor(apep, "sulco", Vector2(0, -16)) - Vector2(0, -16)
+					draw_polyline(PackedVector2Array([at + Vector2(-3, -24), at + Vector2(2, -21), at + Vector2(-2, -16), at + Vector2(3, -12), at + Vector2(-1, -7)]), Color(VIOLET, glow), 1.0)
+					return
 				draw_colored_polygon(PackedVector2Array([Vector2(-8, -3), Vector2(-7, -27), Vector2(0, -31), Vector2(7, -27), Vector2(8, -3), Vector2(0, 0)]), Color("1d1b24"))
 				draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(8, -3), Vector2(7, -27), Vector2(0, -31)]), Color("15131b"))
 				# O sulco da serpente: um S raspado que brilha violeta.
 				var curve := PackedVector2Array([Vector2(-3, -24), Vector2(2, -21), Vector2(-2, -16), Vector2(3, -12), Vector2(-1, -7)])
 				draw_polyline(curve, Color(VIOLET, glow), 1.0)
 			"niche":
+				var nicho: Dictionary = Bairros3D.entry("ped_nicho_aberto" if opened else "ped_nicho") if Bairros3D.on() else {}
+				if not nicho.is_empty():
+					# Moldura 3D+2D (bairros.py ped_nicho); o selo violeta e o brilho do Nous seguem aqui, nas âncoras.
+					draw_texture(nicho["texture"], -Vector2(nicho["pivot"]))
+					if opened:
+						if active:
+							var orb := _anchor(nicho, "brilho", Vector2(4, -22)) + Vector2(0, roundf(sin(time * 2.0)))
+							draw_circle(orb, 2.5, Color(GOLD, glow))
+							draw_circle(orb, 4.5, Color(GOLD, .2 * glow))
+					else:
+						var seal := _anchor(nicho, "selo", Vector2(3, -27))
+						draw_arc(seal + Vector2(0, 2), 3.5, 0, TAU, 12, Color("6e6878"), 1.0)
+						draw_rect(Rect2(seal + Vector2(-1, -2), Vector2(1, 1)), Color(VIOLET, glow))
+					return
 				draw_colored_polygon(PackedVector2Array([Vector2(-2, -36), Vector2(9, -30), Vector2(9, -14), Vector2(-2, -20)]), Color("2a2730") if opened else Color("4b4752"))
 				if opened:
 					if active:

@@ -1,0 +1,31 @@
+{
+  "name": "mec_sino_pescador",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    78,
+    112,
+    35,
+    54
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 54,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "corda": [
+      6.8,
+      -1.2
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "ilha_caixa",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    81,
+    131,
+    31,
+    31
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 31,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "lacre": [
+      0.0,
+      -8.0
+    ]
+  }
+}

@@ -358,7 +358,8 @@ func stand_points(from: Vector2) -> Array:
 const MECH_ART := {"lever": "mec_alavanca", "valve": "mec_comporta", "water_altar": "mec_altar_mare", "gate": "mec_selo",
 	"boss_lock": "mec_porta_lembrancas", "dial": "ped_obelisco_giro", "stars_altar": "ped_altar_estrelas",
 	"clue": "ped_estela_pista", "memory": "ped_estela_pista", "inscription": "ped_estela_pista", "glyph": "ped_estela_thoth",
-	"iri_mark": "ped_marca_iri", "iri_relic": "ped_relicario_iri", "cache": "ped_relicario_alcova"}
+	"iri_mark": "ped_marca_iri", "iri_relic": "ped_relicario_iri", "cache": "ped_relicario_alcova",
+	"fisher_bell": "mec_sino_pescador"}
 ## A alavanca da represa (aqueduto) tem peça própria.
 const MECH_BY_ID := {"alavanca_aqueduct": "mec_alavanca_represa"}
 
@@ -385,6 +386,9 @@ func _draw_mech_3d(gold: Color, teal: Color, bob: float) -> bool:
 		return false
 	draw_texture(art["texture"], -Vector2(art["pivot"]))
 	match kind:
+		"fisher_bell":
+			# O nó do cordão: dourado até o sino soar, verde-água depois (3 px, como o de antes).
+			draw_rect(Rect2(_anchor(art, "corda", Vector2(4, -6)) - Vector2(1, 1), Vector2(3, 3)), teal if opened else gold)
 		"lever":
 			# Pomo verde-água na ponta do cabo, como o círculo antigo (raio 3).
 			draw_circle(_anchor(art, "pomo", Vector2(-8, -21)), 3, teal)
