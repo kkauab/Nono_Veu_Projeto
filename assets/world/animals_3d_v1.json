@@ -1,0 +1,52 @@
+{
+ "versao": "animals_3d_v1",
+ "fonte": "tools/blender/objetos_3d/animais.py + animais_folha.py",
+ "cell": [
+  64,
+  48
+ ],
+ "pivot": [
+  32,
+  40
+ ],
+ "rows": {
+  "cat_black": 0,
+  "cat_mau": 1,
+  "dog_tesem": 2,
+  "dog_guard": 3
+ },
+ "cols": {
+  "se_idle_0": 0,
+  "se_idle_1": 1,
+  "se_walk_0": 2,
+  "se_walk_1": 3,
+  "se_walk_2": 4,
+  "se_walk_3": 5,
+  "se_walk_4": 6,
+  "se_walk_5": 7,
+  "se_walk_6": 8,
+  "se_walk_7": 9,
+  "ne_idle_0": 10,
+  "ne_idle_1": 11,
+  "ne_walk_0": 12,
+  "ne_walk_1": 13,
+  "ne_walk_2": 14,
+  "ne_walk_3": 15,
+  "ne_walk_4": 16,
+  "ne_walk_5": 17,
+  "ne_walk_6": 18,
+  "ne_walk_7": 19,
+  "se_sit": 20,
+  "se_lie": 21,
+  "se_react": 22
+ },
+ "passo_px": {
+  "dog": 1.8,
+  "cat": 1.22
+ },
+ "passo_px_fuga": {
+  "dog": 6.5,
+  "cat": 6.0
+ },
+ "retoques": 0
+}
