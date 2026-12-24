@@ -40,6 +40,7 @@ def mm():
         "gasto": T.liso("cedro_gasto_movel_v1", (0.40, 0.26, 0.15), 0.85),
         "sombra": T.liso("sombra_movel_v1", (0.07, 0.045, 0.03), 0.85),
         "bronze_claro": T.liso("bronze_claro_movel_v1", (0.80, 0.58, 0.25), 0.85, 3.0),
+        "ferro_claro": T.liso("ferro_claro_movel_v1", (0.40, 0.42, 0.44), 0.85),
         "teal": T.tecido("verde_azul_movel_v1", (0.035, 0.17, 0.18), stripe=(0.72, 0.64, 0.46), along="y", period=0.3, stripe_width=0.14, folds=0.2),
         "teal_z": T.tecido("verde_azul_movel_z_v1", (0.035, 0.17, 0.18), stripe=(0.72, 0.64, 0.46), along="z", period=0.35, stripe_width=0.12, folds=0.35),
         "linho_claro": T.tecido("linho_claro_movel_v1", (0.80, 0.72, 0.56), stripe=None, along="x", folds=0.25),
@@ -253,64 +254,94 @@ def counter():
 
 
 def trade_chest():
-    """Baú de troca da tenda (1,54 × 0,7 m): cedro com cantoneiras de bronze, tampa abaulada e o tapete azul e
-    vermelho dobrado em cima com um saquinho de moedas."""
+    """Baú de troca da tenda (1,54 × 0,7 m), r2: cedro com cintas e cantoneiras de bronze, tampa abaulada com as
+    cintas, fecho dourado grande na frente (-X) e o pano verde-azulado por cima, caindo pelos lados com franja de
+    linho, e um saquinho de moedas."""
     m = mm()
     L, D, H = 1.54, 0.7, 0.55
-    box((D, L, H), (0, 0, H / 2 + 0.05), m["cedro"], "caixa")
+    z0 = 0.05
+    box((D, L, H), (0, 0, z0 + H / 2), m["cedro"], "caixa")
     for x in (-D / 2 + 0.06, D / 2 - 0.06):
         for y in (-L / 2 + 0.06, L / 2 - 0.06):
-            box((0.1, 0.1, 0.05), (x, y, 0.025), m["escuro"], "pe")
+            box((0.1, 0.1, z0), (x, y, z0 / 2), m["escuro"], "pe")
+    zc = z0 + H
+    def abaular(o):
+        for v in o.data.vertices:
+            v.co.z = zc + (v.co.z - zc) * 0.45
+        return o
+    abaular(tube("tampa", [(0, -L / 2, zc), (0, L / 2, zc)], D / 2, m["cedro"], 20))
+    for y in (-L / 2 + 0.2, L / 2 - 0.2):
+        box((D + 0.02, 0.07, H + 0.005), (0, y, z0 + H / 2), m["bronze_claro"], "cinta")
+        abaular(tube("cinta_tampa", [(0, y - 0.035, zc), (0, y + 0.035, zc)], D / 2 + 0.014, m["bronze_claro"], 20))
     for sx in (-1, 1):
         for sy in (-1, 1):
-            box((0.06, 0.06, H + 0.01), (sx * D / 2, sy * L / 2, H / 2 + 0.05), m["bronze"], "cantoneira")
-    zc = H + 0.05
-    o = tube("tampa", [(0, -L / 2, zc), (0, L / 2, zc)], D / 2, m["cedro"], 18)
-    for v in o.data.vertices:
-        v.co.z = zc + (v.co.z - zc) * 0.4
-    box((0.02, 0.16, 0.14), (-D / 2 - 0.01, 0, zc - 0.05), m["ouro"], "fecho")
-    box((0.55, 0.8, 0.06), (0.0, -0.2, zc + 0.16), m["azul"], "tapete")
-    box((0.5, 0.75, 0.05), (0.02, -0.2, zc + 0.21), m["vermelho_z"], "tapete2")
-    elipse((0.16, 0.16, 0.14), (-0.05, 0.42, zc + 0.15), m["couro"], "saco")
+            box((0.07, 0.07, H + 0.01), (sx * D / 2, sy * L / 2, z0 + H / 2), m["bronze_claro"], "cantoneira")
+    box((0.04, 0.2, 0.2), (-D / 2 - 0.02, 0, zc - 0.06), m["ouro"], "fecho")
+    box((0.014, L - 0.5, 0.06), (-D / 2 - 0.006, 0, z0 + H * 0.35), m["pinta_azul"], "faixa")
+    # O pano por cima, no meio do comprimento: topo, as duas abas caídas e a franja de linho.
+    yc, wl = 0.05, 0.72
+    abaular(tube("pano", [(0, yc - wl / 2, zc + 0.012), (0, yc + wl / 2, zc + 0.012)], D / 2 + 0.03, m["teal"], 20))
+    for sx in (-1, 1):
+        box((0.025, wl, 0.26), (sx * (D / 2 + 0.03), yc, zc - 0.12), m["teal_z"], "pano_aba")
+        for k in range(9):
+            box((0.03, 0.05, 0.07), (sx * (D / 2 + 0.035), yc - wl / 2 + 0.05 + k * (wl - 0.1) / 8, zc - 0.28), m["linho_claro"], "franja")
+    elipse((0.15, 0.15, 0.13), (-0.05, -0.5, zc + 0.14), m["couro"], "saco")
+    box((0.03, 0.06, 0.03), (-0.05, -0.5, zc + 0.27), m["ouro"], "laco")
     return (0.0, 0.0)
 
 
 def furnace(frame=0):
-    """Forno da forja (2,59 × 1,69 m): cúpula de tijolo rebocado, boca em arco na frente (-X) com o fogo (3 quadros,
-    como o de hoje: a chama sobe e desce), chaminé de tijolo, fuligem em volta da boca e a pá de bronze encostada."""
+    """Forno da forja (2,59 × 1,69 m), r2: bloco de tijolo com cornija azul e cinta de bronze, a boca larga em arco
+    na frente (-X) com o fogo bem visível (3 quadros, como o de hoje: a chama sobe e desce), coifa e chaminé, fuligem
+    em volta da boca e a pá de bronze encostada."""
     m = mm()
     D, L = 1.69, 2.59
-    box((D, L, 0.3), (0, 0, 0.15), m["tijolo"], "base")
-    elipse((D * 0.95, L * 0.8, 2.2), (0.05, 0, 0.3), m["reboco"], "cupula")
-    box((0.6, 0.6, 1.4), (0.25, 0.35, 1.6), m["tijolo"], "chamine")
-    box((0.7, 0.7, 0.1), (0.25, 0.35, 2.32), m["fuligem"], "boca_chamine")
-    # A boca: moldura de tijolo, vão escuro e o fogo.
-    box((0.3, 0.9, 0.95), (-D / 2 + 0.1, 0, 0.72), m["tijolo"], "moldura")
-    box((0.32, 0.6, 0.62), (-D / 2 + 0.05, 0, 0.66), m["fuligem"], "boca")
-    tube("arco", [(-D / 2 - 0.02, -0.3, 0.97), (-D / 2 - 0.02, 0.3, 0.97)], 0.08, m["tijolo"], 6)
-    h = (0.32, 0.42, 0.36)[frame]
-    box((0.3, 0.5, 0.06), (-D / 2 + 0.02, 0, 0.38), m["brasa"], "brasas")
-    M.frustum(0.22, 0.0, h, 0.4, m["brasa"], 6, "chama", at=(-D / 2 + 0.02, -0.06 + 0.03 * frame))
-    M.frustum(0.12, 0.0, h * 0.7, 0.4, m["brasa_clara"], 6, "chama_clara", at=(-D / 2 - 0.0, 0.08 - 0.04 * frame))
-    tube("pa", [(-D / 2 - 0.05, 0.6, 0.0), (-D / 2 + 0.15, 0.72, 1.2)], 0.025, m["cedro_z"], 5)
-    box((0.04, 0.2, 0.26), (-D / 2 - 0.06, 0.58, 0.12), m["bronze"], "pa_lamina", (0.0, -0.2, 0.0))
+    d, l = D * 0.86, L * 0.78
+    fx = -d / 2
+    box((D, L, 0.24), (0, 0, 0.12), m["tijolo"], "base")
+    box((d, l, 1.0), (0.04, 0, 0.74), m["tijolo"], "corpo")
+    box((d + 0.1, l + 0.1, 0.1), (0.04, 0, 1.29), m["reboco"], "cornija")
+    box((0.03, l + 0.1, 0.06), (fx - 0.03, 0, 1.29), m["pinta_azul"], "cornija_azul")
+    box((d + 0.02, l + 0.02, 0.06), (0.04, 0, 0.3), m["bronze"], "cinta")
+    M.frustum(0.62, 0.3, 0.45, 1.34, m["reboco"], 4, "coifa", at=(0.15, 0.25))
+    box((0.48, 0.48, 0.75), (0.15, 0.25, 2.1), m["tijolo"], "chamine")
+    box((0.56, 0.56, 0.08), (0.15, 0.25, 2.5), m["fuligem"], "boca_chamine")
+    # A boca: moldura clara, vão escuro de fuligem, arco e o fogo saindo para a frente.
+    box((0.08, 1.2, 0.86), (fx - 0.01, 0, 0.72), m["reboco"], "moldura")
+    box((0.1, 0.92, 0.6), (fx - 0.03, 0, 0.62), m["fuligem"], "boca")
+    tube("arco", [(fx - 0.06, -0.5, 0.95), (fx - 0.06, 0.5, 0.95)], 0.09, m["tijolo"], 6)
+    box((0.06, 0.12, 0.12), (fx - 0.09, 0, 1.04), m["ouro"], "fecho_arco")
+    h = (0.38, 0.5, 0.44)[frame]
+    box((0.22, 0.8, 0.08), (fx - 0.06, 0, 0.36), m["brasa"], "brasas")
+    for k, (y, hh, r) in enumerate(((-0.24, 0.75, 0.16), (0.0, 1.0, 0.22), (0.24, 0.8, 0.16))):
+        dy = (0.03, -0.03, 0.02)[(k + frame) % 3]
+        M.frustum(r, 0.0, h * hh, 0.38, m["brasa"], 6, "chama", at=(fx - 0.1, y + dy))
+        M.frustum(r * 0.55, 0.0, h * hh * 0.7, 0.38, m["brasa_clara"], 6, "chama_clara", at=(fx - 0.16, y + dy))
+    tube("pa", [(fx - 0.08, 0.78, 0.0), (fx + 0.05, 0.86, 1.2)], 0.028, m["cedro_z"], 5)
+    box((0.04, 0.22, 0.28), (fx - 0.09, 0.76, 0.14), m["bronze_claro"], "pa_lamina", (0.0, -0.2, 0.0))
     return (0.0, 0.0)
 
 
 def anvil():
-    """Bigorna (Ø 0,92 m): toco de acácia com cintas de bronze, a bigorna de pedra escura com a face polida, o
-    martelo e as tenazes."""
+    """Bigorna (Ø 0,92 m), r3: toco escuro de acácia com cintas de bronze, a bigorna de ferro escuro com brilho só
+    na quina de cima, o chifre, o martelo de bronze e as tenazes."""
     m = mm()
-    tube("toco", [(0, 0, 0.0), (0, 0, 0.55)], lambda t: 0.3 - 0.05 * t, m["cedro_z"], 12)
-    for z in (0.1, 0.45):
-        tube("cinta", [(0, 0, z), (0, 0, z + 0.04)], 0.3 - 0.05 * z / 0.55 + 0.012, m["bronze"], 12)
-    box((0.3, 0.62, 0.2), (0, 0, 0.65), m["preto"], "bigorna")
-    box((0.32, 0.66, 0.04), (0, 0, 0.77), m["iron"] if "iron" in m else m["preto"], "face")
-    M.frustum(0.1, 0.02, 0.22, 0.6, m["preto"], 4, "chifre", at=(0, -0.38))
-    tube("martelo_cabo", [(-0.05, 0.05, 0.8), (-0.32, 0.25, 0.8)], 0.02, m["cedro_liso"], 5)
-    box((0.08, 0.16, 0.08), (-0.03, 0.05, 0.83), m["bronze"], "martelo")
-    tube("tenaz", [(0.32, -0.3, 0.0), (0.18, -0.2, 0.62)], 0.015, m["preto"], 4)
-    tube("tenaz2", [(0.34, -0.26, 0.0), (0.18, -0.2, 0.62)], 0.015, m["preto"], 4)
+    ferro = T.liso("bigorna_ferro_v2", (0.075, 0.078, 0.088), 0.85)
+    face = T.liso("bigorna_face_v2", (0.16, 0.165, 0.18), 0.9)
+    quina = T.liso("bigorna_quina_v1", (0.42, 0.43, 0.45), 0.9)
+    toco = T.madeira("toco_bigorna_v1", (0.14, 0.075, 0.04), along="z", plank=0.22, length=1.6, gap=0.0, ground=False, knots=True, streak=(0.58, 0.61))
+    tube("toco", [(0, 0, 0.0), (0, 0, 0.5)], lambda t: 0.4 - 0.06 * t, toco, 14)
+    for z in (0.08, 0.4):
+        tube("cinta", [(0, 0, z), (0, 0, z + 0.05)], 0.4 - 0.06 * z / 0.5 + 0.015, m["bronze"], 14)
+    box((0.36, 0.5, 0.12), (0, 0.04, 0.56), ferro, "pe_bigorna")
+    box((0.42, 0.84, 0.22), (0, 0.04, 0.73), ferro, "bigorna")
+    box((0.44, 0.86, 0.04), (0, 0.04, 0.85), face, "face")
+    box((0.03, 0.86, 0.02), (-0.215, 0.04, 0.865), quina, "quina")
+    tube("chifre", [(0, -0.36, 0.77), (0, -0.58, 0.79), (0, -0.74, 0.82)], lambda t: 0.1 - 0.08 * t, ferro, 8)
+    tube("martelo_cabo", [(-0.06, 0.12, 0.9), (-0.42, 0.42, 0.9)], 0.028, m["cedro_liso"], 5)
+    box((0.12, 0.22, 0.11), (-0.03, 0.1, 0.93), m["bronze_claro"], "martelo")
+    tube("tenaz", [(0.44, -0.36, 0.0), (0.24, -0.22, 0.8)], 0.02, face, 4)
+    tube("tenaz2", [(0.46, -0.3, 0.0), (0.24, -0.22, 0.8)], 0.02, face, 4)
     return (0.0, 0.0)
 
 
@@ -329,13 +360,14 @@ def rack():
         y = -L / 2 + 0.3 + k * 0.27
         kind = k % 3
         if kind == 0:
-            tube("cabo", [(0.0, y, 0.12), (0.03, y, 1.25)], 0.022, m["cedro_liso"], 5)
-            box((0.05, 0.16, 0.09), (0.0, y, 1.25), m["bronze"], "cabeca_martelo")
+            tube("cabo", [(0.0, y, 0.3), (0.03, y, 1.25)], 0.03, m["cedro_liso"], 5)
+            box((0.1, 0.22, 0.13), (0.0, y, 0.3), m["bronze_claro"], "cabeca_martelo")
         elif kind == 1:
-            tube("tenaz", [(0.0, y - 0.03, 0.15), (0.03, y, 1.24)], 0.014, m["preto"], 4)
-            tube("tenaz", [(0.0, y + 0.03, 0.15), (0.03, y, 1.24)], 0.014, m["preto"], 4)
+            tube("tenaz", [(-0.02, y - 0.06, 0.2), (0.03, y, 1.24)], 0.022, m["ferro_claro"], 4)
+            tube("tenaz", [(-0.02, y + 0.06, 0.2), (0.03, y, 1.24)], 0.022, m["ferro_claro"], 4)
         else:
-            tube("lima", [(0.0, y, 0.4), (0.03, y, 1.22)], 0.02, m["bronze"], 4)
+            box((0.04, 0.1, 0.7), (0.0, y, 0.75), m["bronze_claro"], "lamina")
+            tube("cabo_lamina", [(0.0, y, 1.1), (0.02, y, 1.26)], 0.03, m["cedro_liso"], 5)
     tube("lanca", [(-0.05, L / 2 - 0.25, 0.0), (0.0, L / 2 - 0.25, 1.7)], 0.02, m["cedro_liso"], 5)
     M.frustum(0.05, 0.0, 0.2, 1.7, m["bronze"], 4, "ponta", at=(0.0, L / 2 - 0.25))
     return (0.0, 0.0)
@@ -363,32 +395,48 @@ def cords():
 
 
 def easel():
-    """Cavalete de Adiam (Ø ~1,1 m): três pernas de cedro, a tábua com o mapa das rotas pintado em papiro (o Nilo
-    azul, oásis em verde e a estrada em ocre), voltada para -X, e um rolo e um pincel na travessa."""
+    """Cavalete de Adiam (Ø ~1,1 m), r2: três pernas de cedro e o mapa das rotas em pergaminho claro, grande e
+    voltado para -X, com o Nilo azul, a rota em vermelho, os oásis verdes e as marcas das paradas; um rolo na
+    travessa."""
     m = mm()
-    tube("perna", [(-0.3, -0.35, 0.0), (-0.05, 0.0, 1.55)], 0.03, m["cedro_z"], 5)
-    tube("perna", [(-0.3, 0.35, 0.0), (-0.05, 0.0, 1.55)], 0.03, m["cedro_z"], 5)
-    tube("perna", [(0.4, 0.0, 0.0), (-0.02, 0.0, 1.45)], 0.03, m["cedro_z"], 5)
-    box((0.08, 0.86, 0.05), (-0.22, 0.0, 0.58), m["cedro"], "travessa")
-    box((0.05, 0.8, 0.7), (-0.17, 0.0, 1.0), m["cedro_liso"], "tabua", (0.0, -0.18, 0.0))
-    box((0.02, 0.7, 0.6), (-0.2, 0.0, 1.0), m["papiro"], "mapa", (0.0, -0.18, 0.0))
-    tube("nilo", [(-0.215, -0.25, 0.78), (-0.24, -0.05, 1.0), (-0.27, -0.12, 1.24)], 0.02, m["pinta_azul"], 4)
-    tube("estrada", [(-0.215, 0.25, 0.8), (-0.24, 0.12, 0.98), (-0.25, 0.2, 1.18)], 0.012, m["pinta_ocre"] if "pinta_ocre" in m else m["ouro"], 4)
-    elipse((0.03, 0.08, 0.06), (-0.235, 0.05, 1.08), m["faianca"], "oasis")
-    tube("rolo", [(-0.26, -0.3, 0.62), (-0.26, 0.3, 0.62)], 0.035, m["papiro"], 8)
+    perg = T.liso("pergaminho_mapa_v1", (0.86, 0.74, 0.50), 0.9)
+    tinta = T.liso("tinta_rota_v1", (0.55, 0.10, 0.05), 0.85)
+    verde = T.liso("oasis_mapa_v1", (0.10, 0.40, 0.18), 0.85)
+    tube("perna", [(-0.3, -0.38, 0.0), (-0.02, 0.0, 1.6)], 0.032, m["cedro_z"], 5)
+    tube("perna", [(-0.3, 0.38, 0.0), (-0.02, 0.0, 1.6)], 0.032, m["cedro_z"], 5)
+    tube("perna", [(0.42, 0.0, 0.0), (0.0, 0.0, 1.5)], 0.032, m["cedro_z"], 5)
+    box((0.08, 0.92, 0.05), (-0.24, 0.0, 0.56), m["cedro"], "travessa")
+    tilt = -0.18
+    zc, xc = 1.02, -0.16
+
+    def face(y, z, out=0.0):  # ponto sobre a face do mapa (-X), afastado `out` para a câmera
+        return (xc - 0.03 + math.sin(tilt) * (z - zc) - out, y, z)
+
+    box((0.04, 0.84, 0.78), (xc + 0.02, 0.0, zc), m["cedro_liso"], "tabua", (0.0, tilt, 0.0))
+    box((0.02, 0.76, 0.68), face(0.0, zc), perg, "mapa", (0.0, tilt, 0.0))
+    tube("nilo", [face(-0.3, 0.72, 0.012), face(-0.1, 0.92, 0.012), face(-0.2, 1.12, 0.012), face(-0.08, 1.32, 0.012)], 0.03, m["pinta_azul"], 4)
+    tube("rota", [face(0.3, 0.74, 0.014), face(0.12, 0.88, 0.014), face(0.22, 1.04, 0.014), face(0.02, 1.2, 0.014), face(-0.18, 1.26, 0.014)], 0.022, tinta, 4)
+    for (y, z) in ((0.3, 0.74), (0.22, 1.04), (-0.18, 1.26)):
+        elipse((0.035, 0.05, 0.05), face(y, z, 0.02), tinta, "parada")
+    for (y, z) in ((0.12, 0.88), (0.02, 1.2)):
+        elipse((0.03, 0.07, 0.06), face(y, z, 0.018), verde, "oasis")
+    box((0.012, 0.76, 0.03), face(0.0, zc + 0.34, 0.006), m["escuro"], "borda_mapa", (0.0, tilt, 0.0))
+    box((0.012, 0.76, 0.03), face(0.0, zc - 0.34, 0.006), m["escuro"], "borda_mapa", (0.0, tilt, 0.0))
+    tube("rolo", [(-0.27, -0.32, 0.6), (-0.27, 0.32, 0.6)], 0.04, perg, 8)
     return (0.0, 0.0)
 
 
 def tub():
-    """Tina de têmpera da forja (Ø 1,2 m): aduelas de cedro com três aros de bronze e a água escura com um lingote
-    esfriando."""
+    """Tina de têmpera da forja (Ø 1,2 m), r2: aduelas de cedro, três aros de bronze, a borda em anel e a água
+    escura à vista, com um lingote esfriando."""
     m = mm()
-    tube("tina", [(0, 0, 0.0), (0, 0, 0.45)], lambda t: 0.5 + 0.05 * t, m["cedro_z"], 20)
-    for z in (0.06, 0.22, 0.4):
-        tube("aro", [(0, 0, z), (0, 0, z + 0.035)], 0.515 + 0.05 * z / 0.45, m["bronze"], 20)
-    tube("agua", [(0, 0, 0.38), (0, 0, 0.42)], 0.5, m["agua"], 20)
-    box((0.1, 0.3, 0.06), (0.1, 0.1, 0.43), m["bronze"], "lingote", (0.0, 0.0, 0.4))
-    tube("borda", [(0, 0, 0.45), (0, 0, 0.47)], 0.56, m["cedro_liso"], 20)
+    tube("tina", [(0, 0, 0.0), (0, 0, 0.36)], lambda t: 0.5 + 0.04 * t, m["cedro_z"], 22)
+    for z in (0.06, 0.22):
+        tube("aro", [(0, 0, z), (0, 0, z + 0.04)], 0.515 + 0.04 * z / 0.36, m["bronze_claro"], 22)
+    tube("agua", [(0, 0, 0.36), (0, 0, 0.37)], 0.52, m["agua"], 22)
+    B.anel(0.53, (0, 0, 0.39), (0, 0, 0), m["cedro_liso"], "borda", esp=0.06, seg=28)
+    B.anel(0.53, (0, 0, 0.33), (0, 0, 0), m["bronze_claro"], "aro_alto", esp=0.035, seg=28)
+    box((0.1, 0.3, 0.06), (0.1, 0.1, 0.37), m["bronze_claro"], "lingote", (0.0, 0.0, 0.4))
     return (0.0, 0.0)
 
 
@@ -435,14 +483,20 @@ def chest(aberto=False):
         zc = z0 + H
         o = tube("tampa", [(0, -L / 2, zc), (0, L / 2, zc)], D / 2, m["cedro"], 18)
         for v in o.data.vertices:
-            v.co.z = zc + (v.co.z - zc) * 0.5
-        box((0.03, 0.14, 0.14), (-D / 2 - 0.01, 0, zc - 0.03), m["ouro"], "fecho")
+            v.co.z = zc + (v.co.z - zc) * 0.55
+        for y in (-L / 2 + 0.16, L / 2 - 0.16):
+            c = tube("cinta_tampa", [(0, y - 0.025, zc), (0, y + 0.025, zc)], D / 2 + 0.012, m["bronze_claro"], 18)
+            for v in c.data.vertices:
+                v.co.z = zc + (v.co.z - zc) * 0.55
+        box((0.04, 0.16, 0.16), (-D / 2 - 0.015, 0, zc - 0.02), m["ouro"], "fecho")
     for y in (-L / 2 + 0.16, L / 2 - 0.16):
-        box((D + 0.02, 0.05, H + 0.005), (0, y, z0 + H / 2), m["bronze"], "cinta")
+        box((D + 0.02, 0.05, H + 0.005), (0, y, z0 + H / 2), m["bronze_claro"], "cinta")
     for sx in (-1, 1):
         for sy in (-1, 1):
-            box((0.06, 0.06, H + 0.01), (sx * D / 2, sy * L / 2, z0 + H / 2), m["bronze"], "cantoneira")
-    box((0.012, L - 0.4, 0.07), (-D / 2 - 0.004, 0, z0 + H * 0.4), m["pinta_azul"], "faixa")
+            box((0.06, 0.06, H + 0.01), (sx * D / 2, sy * L / 2, z0 + H / 2), m["bronze_claro"], "cantoneira")
+    box((0.012, L - 0.4, 0.07), (-D / 2 - 0.004, 0, z0 + H * 0.3), m["pinta_azul"], "faixa")
+    for dz in (0.045, -0.045):
+        box((0.014, L - 0.4, 0.015), (-D / 2 - 0.006, 0, z0 + H * 0.3 + dz), m["ouro"], "filete")
     return (0.0, 0.0)
 
 

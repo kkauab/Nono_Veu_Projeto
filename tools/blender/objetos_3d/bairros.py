@@ -2989,6 +2989,44 @@ for _name, _fn, _cv in (("arq_sarcofago", lambda: arq_sarcofago(0), MID), ("arq_
     BUILDERS[_name] = (_fn, _cv)
 
 
+def pere_entulho(v=0):
+    """Entulho da Escadaria dos Peregrinos (24/12, no lugar do entulho cinza, que lia como cadeira): blocos de
+    arenito quente deitados e partidos, de tamanhos diferentes, um deles rachado em dois, e lascas em volta."""
+    m = arq_mats()
+    are = T.liso("arenito_entulho_v2", (0.47, 0.31, 0.16), 0.85, 2.5)
+    are_esc = T.liso("arenito_entulho_esc_v2", (0.36, 0.23, 0.12), 0.85, 2.5)
+    quebra = T.liso("arenito_quebra_v2", (0.60, 0.43, 0.24), 0.9, 2.0)
+    s = 1.0 if v == 0 else 0.9
+    # Bloco grande deitado, com a quina partida (face clara da quebra).
+    box((0.62 * s, 0.42 * s, 0.24), (0.0, 0.0, 0.12), are, "bloco", (0.0, 0.03, 0.25 + 0.5 * v))
+    box((0.16, 0.2, 0.1), (0.26 * s, -0.12, 0.22), quebra, "quebra", (0.4, 0.2, 0.25 + 0.5 * v))
+    # Bloco rachado em dois, as metades afastadas e inclinadas.
+    for k, (x, y, r) in enumerate(((0.62, 0.32, 0.12), (0.86, 0.5, -0.18))):
+        box((0.26, 0.3, 0.18), (x, y, 0.09), are_esc if k else are, "metade", (r, 0.06, -0.6 + v * 0.9))
+    box((0.02, 0.28, 0.16), (0.74, 0.41, 0.09), m["hole"], "racha", (0.0, 0.0, -0.6 + v * 0.9))
+    # Bloco pequeno meio tombado.
+    box((0.24, 0.2, 0.15), (-0.42, 0.42, 0.08), are_esc, "bloco_peq", (0.2, 0.15, 0.9 + v))
+    # Lascas em volta.
+    for k, (x, y) in enumerate(((-0.4, -0.25), (0.35, -0.42), (0.05, 0.55), (1.05, 0.2))[: 4 - v]):
+        box((0.1 + 0.03 * (k % 2), 0.08, 0.05), (x, y, 0.025), quebra if k % 2 else are, "lasca", (0.3 * k, 0.2, 0.8 * k))
+    return (1.3, 1.1)
+
+
+BUILDERS["pere_entulho"] = (lambda: pere_entulho(0), SMALL)
+BUILDERS["pere_entulho_b"] = (lambda: pere_entulho(1), SMALL)
+
+
+def sem_areia(fn):
+    """A mesma peça sem os montes de areia (materiais "areia*"): o par que sem_contorno_areia.py compara."""
+    def build():
+        extent = fn()
+        for obj in [o for o in bpy.data.objects if o.type == "MESH" and o.active_material is not None
+                    and o.active_material.name.startswith("areia")]:
+            bpy.data.objects.remove(obj, do_unlink=True)
+        return extent
+    return build
+
+
 def geral_cabeca(v=0):
     """Cabeça colossal de faraó meio soterrada (no lugar do kit antigo, que lia como um bote virado): rosto de
     calcário voltado para a câmera, nemes listrado azul e ouro com as abas na areia, ureu na testa e duna em volta.
@@ -4517,6 +4555,13 @@ for _name, _fn, _cv in (("soter_portico", soter_portico, PORTAL), ("soter_coluna
         ("soter_estatua", soter_estatua, SMALL), ("soter_braseiro", soter_braseiro, SMALL), ("soter_muro", soter_muro, MID),
         ("soter_conchas", soter_conchas, SMALL), ("soter_poca", soter_poca, SMALL)):
     BUILDERS[_name] = (_fn, _cv)
+
+# Pares sem areia (24/12): o contorno só da areia sai com sem_contorno_areia.py.
+BUILDERS["soter_mao_sem_areia"] = (escala(girar(sem_areia(soter_mao), -45, (0.0, 0.0)), 1.35), MID)
+for _name, _fn in (("geral_cabeca_a", lambda: geral_cabeca(0)), ("geral_cabeca_b", lambda: geral_cabeca(1))):
+    BUILDERS[_name + "_sem_areia"] = (escala(girar(sem_areia(_fn), -45, (0.0, 0.0)), 1.35), MID)
+for _name in ("soter_coluna", "soter_estatua", "soter_muro", "soter_conchas", "terra_muro"):
+    BUILDERS[_name + "_sem_areia"] = (sem_areia(BUILDERS[_name][0]), BUILDERS[_name][1])
 
 
 # ==== BAIRRO: pilgrim ====

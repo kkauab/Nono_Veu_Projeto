@@ -109,8 +109,9 @@ const SWAPS := {
 	# pés do arco têm base), estelas votivas, banca da aguadeira, esteiras de oração e braseiros.
 	"pilgrim": {"arch": "pere_portico", "statue": ["pere_estela", "pere_estela_b"], "stall": "pere_banca_agua",
 		"kit_tapete": "pere_esteiras", "torch": ["sinos_braseiro", "sinos_braseiro_b"],
-		# A pedra cinza chata perto do obelisco (e a outra do bairro): o entulho novo (24/12).
-		"rubble": ["arq_entulho", "arq_entulho_b"],
+		# A pedra cinza chata perto do obelisco (e a outra do bairro): blocos de arenito quente deitados e partidos,
+		# com lascas em volta (24/12; o entulho cinza lia como cadeira).
+		"rubble": ["pere_entulho", "pere_entulho_b"],
 		# Os três altares de oferenda: o altar de pedra com vela e oferendas (o suporte _b fica para a Praça dos Sinos).
 		"kit_oferenda": "sinos_oferenda"},
 }
