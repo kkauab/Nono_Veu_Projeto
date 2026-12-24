@@ -239,6 +239,8 @@ class Furniture extends Node2D:
 	const ANIMATED := ["brazier", "merit", "furnace", "nakht", "adiam", "tarek", "coal", "bellows", "crucible", "incense", "lamp_stand",
 		"huy", "paser", "iuny", "nebet", "wenamun"]
 	const InteriorArt = preload("res://scripts/world/interior_art.gd")
+	## Móveis 3D+2D da interiors_v4 nas 4 vistas, já girados (moveis_3d.gd); sem a folha, o caminho de antes.
+	const Moveis3D = preload("res://scripts/world/moveis_3d.gd")
 	## Peças com frente decorada na face +y (a da esquerda na vista inicial): de
 	## costas, com a sala girada, usam a arte "<peça>_back" de interiors_decor_v1.
 	const FRONT_Y := ["shelf", "furnace", "rack", "counter", "easel", "naos"]
@@ -330,9 +332,7 @@ class Furniture extends Node2D:
 		if not BOXES.has(kind) or BOXES[kind].z < 30:
 			return false
 		var base := _footprint()
-		var bounds := InteriorArt.column_bounds(_art_name())
-		if mirrored:
-			bounds = Vector2i(-bounds.y, -bounds.x)
+		var bounds := _art_bounds()
 		var x := feet.x - position.x
 		if x < bounds.x - 4 or x > bounds.y + 4:
 			return false
@@ -362,9 +362,7 @@ class Furniture extends Node2D:
 	func _slice_art() -> void:
 		y_sort_enabled = true
 		var base := _footprint()
-		var bounds := InteriorArt.column_bounds(_art_name())
-		if mirrored:
-			bounds = Vector2i(-bounds.y, -bounds.x)
+		var bounds := _art_bounds()
 		for column in range(bounds.x, bounds.y, SLICE_WIDTH):
 			var slice := ArtSlice.new()
 			slice.furniture = self
@@ -389,7 +387,24 @@ class Furniture extends Node2D:
 			return lerpf(left.y, front.y, clampf((x - left.x) / maxf(1.0, front.x - left.x), 0, 1))
 		return lerpf(front.y, right.y, clampf((x - front.x) / maxf(1.0, right.x - front.x), 0, 1))
 
+	## Colunas pintadas na tela, a partir do pivô: a vista 3D já vem girada; a arte antiga espelha nos lados ímpares.
+	func _art_bounds() -> Vector2i:
+		var art := _art_3d()
+		if art != "":
+			return Moveis3D.column_bounds(art, view_k)
+		var bounds := InteriorArt.column_bounds(_art_name())
+		return Vector2i(-bounds.y, -bounds.x) if mirrored else bounds
+
+	## Nome na folha 3D, ou "" para a arte antiga. As costas 3D valem no lugar das "<peça>_back".
+	func _art_3d() -> String:
+		var name := _art_name().trim_suffix("_back")
+		return name if Moveis3D.has(name) else ""
+
 	func draw_slice(slice: ArtSlice) -> void:
+		var art := _art_3d()
+		if art != "":
+			Moveis3D.draw_columns(slice, art, _time, view_k, slice.from, slice.to, slice.position)
+			return
 		if mirrored:
 			# Espelhada: as colunas de tela [from, to) mostram as colunas [-to, -from) da arte.
 			slice.draw_set_transform(Vector2.ZERO, 0, Vector2(-1, 1))
@@ -487,6 +502,9 @@ class Furniture extends Node2D:
 		if kind == "furnace" and not back:
 			# O clarão do fogo cai no chão diante da boca, por baixo da arte.
 			draw_circle(_mouth(), 34, Color(1, .5, .18, .1 + sin(_time * 11.0) * .04))
+		var art := _art_3d()
+		if art != "" and Moveis3D.draw(self, art, _time, view_k):
+			return
 		# Espelhada nos lados ímpares; a reserva abaixo usa a base sem espelhar.
 		if mirrored:
 			draw_set_transform(Vector2.ZERO, 0, Vector2(-1, 1))

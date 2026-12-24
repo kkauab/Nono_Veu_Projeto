@@ -1,0 +1,4 @@
+Antes de ligar os móveis 3D da prancha 1 (24/12/2026).
+Para voltar: copie house_interior.gd desta pasta para scripts/world/ (ou: git apply -R qa/objetos_3d/moveis_rascunho_r2.diff).
+Arquivos novos, que podem ficar (sem o gancho não são usados): scripts/world/moveis_3d.gd, assets/world/moveis_3d_v1.png e moveis_3d_v1_manifest.json.
+Sem apagar nada: rodar o jogo com -- --objetos-antigos também volta à arte antiga.
