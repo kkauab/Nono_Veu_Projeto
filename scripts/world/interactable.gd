@@ -444,13 +444,17 @@ func _draw_mech_3d(gold: Color, teal: Color, bob: float) -> bool:
 			draw_line(g + Vector2(0, -1), g + Vector2(-3, 3), jade, 1.0)
 			draw_line(g + Vector2(2, 0), g + Vector2(2, 6), jade, 1.0)
 		"iri_mark":
+			# O sinal cabe no painel azul-petróleo; o brilho de "ainda não achada" fica num anel fora da pedra, para
+			# não clarear o painel.
 			var hermes := _anchor(art, "sinal", Vector2(0, -14))
 			if not opened:
-				draw_circle(hermes, 9 + bob * .5, Color(.86, .76, .55, .08))
-			draw_arc(hermes + Vector2(0, -4), 2.5, 0, TAU, 10, gold, 1)
-			draw_line(hermes + Vector2(0, -1), hermes + Vector2(0, 9), gold, 1)
-			draw_line(hermes + Vector2(-5, 1), hermes + Vector2(-1, 3), gold, 1)
-			draw_line(hermes + Vector2(5, 1), hermes + Vector2(1, 3), gold, 1)
+				draw_set_transform(Vector2.ZERO, 0, Vector2(1, .5))
+				draw_arc(Vector2(0, 0), 12 + bob * .5, 0, TAU, 24, Color(.86, .76, .55, .22), 1)
+				draw_set_transform(Vector2.ZERO)
+			draw_arc(hermes + Vector2(0, -4), 2.0, 0, TAU, 10, gold, 1)
+			draw_line(hermes + Vector2(0, -2), hermes + Vector2(0, 7), gold, 1)
+			draw_line(hermes + Vector2(-3, 1), hermes + Vector2(-1, 3), gold, 1)
+			draw_line(hermes + Vector2(3, 1), hermes + Vector2(1, 3), gold, 1)
 		"iri_relic":
 			var lid := _anchor(art, "tampa", Vector2(0, -13))
 			if opened:

@@ -2546,8 +2546,12 @@ def geral_estela_c():
 
 
 def geral_poco(v=0):
-    """Poço (base 1,6 × 1,6): parapeito de blocos, roldana, balde e cocho; v1 com cobertura de esteira e jarros."""
+    """Poço (base 1,6 × 1,6): parapeito de blocos, roldana, balde e cocho; v1 com cobertura de esteira e jarros;
+    v2 (Caravanas, 23/12) como o v1, em arenito quente."""
     m = geral_mats()
+    if v == 2:
+        m = dict(m)
+        m["calcario"] = T.blocos("arenito_poco_v1", (0.5, 0.36, 0.19), block=(0.5, 0.3), mortar=0.03, joint=0.2)
     ring = M.cylinder(0.6, 0.6, 0.0, m["calcario"], 14, at=(0.7, 0.8), name="parapeito")
     M.cylinder(0.48, 0.05, 0.57, m["hole"], 14, at=(0.7, 0.8), name="boca")
     M.cylinder(0.44, 0.02, 0.4, m["agua"], 14, at=(0.7, 0.8), name="agua_fundo")
@@ -2560,7 +2564,7 @@ def geral_poco(v=0):
     M.cylinder(0.12, 0.18, 0.85, m["stave"], 8, at=(0.7, 0.8), name="balde")
     box((0.45, 1.2, 0.32), (1.45, 0.8, 0.16), m["calcario"], "cocho")
     box((0.35, 1.05, 0.02), (1.45, 0.8, 0.31), m["agua"], "agua")
-    if v == 1:
+    if v >= 1:
         box((1.1, 1.4, 0.04), (0.7, 0.8, 1.78), m["reed"], "esteira_cobertura")
         anfora((0.1, 0.15), 0.0, m, 0.55)
         anfora((0.25, 1.5), 0.0, m, 0.5)
@@ -2651,7 +2655,7 @@ for _name, _fn, _cv in (
         ("geral_corda_b", lambda: geral_corda(1), SMALL), ("geral_carroca_a", lambda: geral_carroca(0), MID),
         ("geral_carroca_b", lambda: geral_carroca(1), MID), ("geral_tenda_a", lambda: geral_tenda(0), LARGE),
         ("geral_tenda_b", lambda: geral_tenda(1), LARGE), ("geral_estela_c", geral_estela_c, SMALL),
-        ("geral_poco_a", lambda: geral_poco(0), MID), ("geral_poco_b", lambda: geral_poco(1), MID),
+        ("geral_poco_a", lambda: geral_poco(0), MID), ("geral_poco_b", lambda: geral_poco(1), MID), ("carav_poco", lambda: geral_poco(2), MID),
         ("geral_armas_a", lambda: geral_armas(0), MID), ("geral_armas_b", lambda: geral_armas(1), MID),
         ("geral_cestos", geral_cestos, SMALL),
         ("geral_estante_a", girar(lambda: escr_estante(0), -90, (0.0, 1.5)), MID),
@@ -3363,6 +3367,8 @@ def mec_mats():
         "placa_escura": T.liso("placa_inscricao_v2", (0.06, 0.17, 0.18), 0.7, 2.0),
         "placa_jade": T.liso("placa_thoth_v2", (0.06, 0.18, 0.16), 0.6, 2.0),
         "bege": T.blocos("calcario_bege_estela_v1", (0.56, 0.49, 0.36), block=(0.6, 0.35), mortar=0.015, joint=0.15),
+        "arenito_quente": T.blocos("arenito_quente_parede_v1", (0.5, 0.36, 0.2), block=(0.6, 0.35), mortar=0.02, joint=0.18),
+        "petroleo": T.liso("placa_petroleo_iri_v1", (0.025, 0.08, 0.09), 0.75, 2.0),
         "violeta": T.liso("pedra_selo_v1", (0.36, 0.31, 0.46), 0.6, 2.0),
         "agua_canal": T.liso("agua_canal_v1", (0.12, 0.25, 0.26), 0.25, 1.0),
         "bronze_v": T.bronze("bronze_mecanismo_v1", (0.50, 0.33, 0.12), (0.18, 0.38, 0.30)),
@@ -3669,7 +3675,7 @@ def ped_marca_iri():
     M.frustum(lado / 2 * topo * math.sqrt(2), 0.05, 0.1, z1, m["verde_pedra_esc"], 4, "alto", at=(c, c))
     z = 0.5
     d = distancia_chanfro(lado, ch) * (1 - (1 - topo) * (z - z0) / (z1 - z0))
-    painel(c, d, 0.26, 0.6, z - 0.3, m["placa_escura"], "painel", esp=0.03)
+    painel(c, d, 0.26, 0.6, z - 0.3, m["petroleo"], "painel", esp=0.035)
     ANCORAS["ped_marca_iri"] = {"sinal": (*frente(c, d + 0.03), z)}
     return (0.0, 0.0)
 
@@ -3727,14 +3733,14 @@ def ped_parede_nomes():
     c = 0.0
     box((0.5, 1.2, 0.16), (c, c, 0.08), m["arenito_claro"], "base")
     box((0.42, 1.1, 0.05), (c, c, 0.185), m["turquesa"], "faixa")
-    box((0.24, 0.98, 1.72), (c, c, 0.21 + 0.86), m["bege"], "laje")
+    box((0.24, 0.98, 1.72), (c, c, 0.21 + 0.86), m["arenito_quente"], "laje")
     box((0.3, 1.06, 0.08), (c, c, 1.97), m["arenito_claro"], "cornija")
     face = c - 0.12
     for row in range(3):
         for col in range(3):
             y = (col - 1) * 0.3
             z = 1.6 - row * 0.45
-            elipse((0.03, 0.2, 0.34), (face, y, z), m["arenito"], "cartucho")
+            elipse((0.03, 0.2, 0.34), (face, y, z), m["arenito_claro"], "cartucho")
             elipse((0.03, 0.15, 0.27), (face - 0.008, y, z), m["placa_escura"], "raspado")
             for k in range(3):
                 box((0.012, 0.09, 0.022), (face - 0.022, y + (k - 1) * 0.02, z + 0.08 - k * 0.08), m["hole"], "sulco")
@@ -3748,6 +3754,600 @@ for _name, _fn, _cv in (("ped_obelisco_giro", ped_obelisco_giro, SMALL), ("ped_a
         ("ped_relicario_iri_aberto", lambda: ped_relicario_iri(True), SMALL),
         ("ped_relicario_alcova", lambda: ped_relicario_alcova(False), SMALL),
         ("ped_relicario_alcova_aberto", lambda: ped_relicario_alcova(True), SMALL), ("ped_parede_nomes", ped_parede_nomes, MID)):
+    BUILDERS[_name] = (_fn, _cv)
+
+
+# ==== BAIRRO: p2 ====
+def vozes_mats():
+    m = norte_mats()
+    # Pedra de cais aquecida (23/12): o cinza frio destoava do bairro.
+    m["pedra_vozes"] = T.blocos("pedra_vozes_v2", (0.45, 0.39, 0.29), block=(0.45, 0.25), mortar=0.03, joint=0.3)
+    m["marca_giz"] = T.liso("marca_giz_v1", (0.78, 0.75, 0.66), 0.9, 2.0)
+    return m
+
+
+def vozes_armazem():
+    """Armazém das Vozes (Empório de Merit, porta do jogo na face -X): pedra cinza de cais, duas cornetas de bronze
+    dos pregoeiros no parapeito, tábua de contagem riscada a giz ao lado da porta e ânforas na face -Y."""
+    m = vozes_mats()
+    W, D, H = 2.4, 2.3, 2.1
+    body = M.battered((W, D, H), 0.0, m["pedra_vozes"], 0.05, at=(W / 2, D / 2), name="corpo")
+    box((W + 0.08, D + 0.08, 0.3), (W / 2, D / 2, 0.15), m["calcario"], "soco")
+    box((W + 0.16, D + 0.16, 0.12), (W / 2, D / 2, H + 0.02), m["calcario_liso"], "cornija")
+    box((W + 0.03, D + 0.03, 0.1), (W / 2, D / 2, H - 0.28), m["pinta_azul"], "faixa")
+    for (sx, sy, x, y) in ((W + 0.1, 0.1, W / 2, 0.0), (0.1, D + 0.1, 0.0, D / 2), (W + 0.1, 0.1, W / 2, D), (0.1, D + 0.1, W, D / 2)):
+        box((sx, sy, 0.26), (x, y, H + 0.2), m["pedra_vozes"], "parapeito")
+    stains(m, W, D, H, 7)
+    doorway(0.0, 0.96, 1.05, 1.45, m)
+    window_y(0.0, 1.6, 1.4, m, 0.26, 0.22)
+    # Tábua de contagem: riscos a giz em grupos de cinco.
+    box((0.03, 0.42, 0.5), (-0.03, 1.75, 1.1), m["wood"], "tabua")
+    for k in range(4):
+        box((0.01, 0.015, 0.16), (-0.05, 1.6 + k * 0.08, 1.12), m["marca_giz"], "risco")
+    box((0.01, 0.3, 0.015), (-0.05, 1.72, 1.12), m["marca_giz"], "risco_cruz", (0.6, 0, 0))
+    # Cornetas dos pregoeiros: cones de bronze em hastes, virados para o cais.
+    for y in (0.4, 1.9):
+        post(0.15, y, H, 0.7, m, mat="bronze", r=0.03)
+        horn = M.frustum(0.04, 0.16, 0.45, 0.0, m["bronze"], 12, "corneta", at=(0, 0))
+        horn.rotation_euler = (0, -math.pi / 2.4, 0)
+        horn.location = (0.05, y, H + 0.78)
+    # Face -Y: ânforas encostadas e um caixote.
+    for k, x in enumerate((0.35, 0.7, 1.05)):
+        anfora((x, -0.3), 0.0, m, 0.55 if k % 2 == 0 else 0.48)
+    caixa((1.8, -0.35), 0.0, 0.5, m)
+    # Teto em uso (23/12): toldo pequeno de pregoeiro no canto do fundo, fardos e jarros de barro sob ele.
+    for (x, y) in ((1.55, 1.25), (2.15, 1.25), (1.55, 2.05), (2.15, 2.05)):
+        post(x, y, H + 0.08, 0.75, m, r=0.03)
+    awning(1.5, 2.2, 1.2, 2.1, H + 0.88, H + 0.78, "toldo_ocre", m)
+    sacks([(1.75, 1.5, H + 0.08), (2.0, 1.75, H + 0.08), (1.75, 1.85, H + 0.08)], m, h=0.42)
+    box((0.6, 0.4, 0.3), (0.65, 1.7, H + 0.23), m["sack"], "fardo_teto", (0, 0, 0.25))
+    for (x, y, h) in ((0.5, 0.55, 0.5), (0.8, 0.45, 0.44), (0.6, 0.85, 0.48)):
+        anfora((x, y), H + 0.08, m, h)
+    M.solid(body)
+    return (0.0, 0.0)
+
+
+def vozes_estante_anforas():
+    """Estante de três prateleiras com ânforas deitadas (peça nova, sólida, 1,5 × 0,5 m)."""
+    m = vozes_mats()
+    for x in (0.05, 1.45):
+        for y in (0.05, 0.45):
+            post(x, y, 0.0, 1.4, m, mat="wood", r=0.035)
+    for z in (0.3, 0.75, 1.2):
+        box((1.5, 0.5, 0.04), (0.75, 0.25, z), m["wood"], "prateleira")
+        for k in range(3):
+            # Ânfora deitada (anfora() não devolve os objetos): corpo, ombro e gargalo ao longo de +y.
+            x = 0.25 + k * 0.45
+            body = M.cylinder(0.11, 0.26, 0.0, m["clay"], 10, name="anfora_deitada")
+            body.rotation_euler = (math.pi / 2, 0, 0)
+            body.location = (x, 0.38, z + 0.13)
+            neck = M.frustum(0.11, 0.04, 0.12, 0.0, m["clay"], 10, "ombro_deitado")
+            neck.rotation_euler = (math.pi / 2, 0, 0)
+            neck.location = (x, 0.12, z + 0.13)
+    return (0.0, 0.0)
+
+
+def vozes_guindaste():
+    """Guindaste de carga em A de cedro, com roldana, corda e rede de jarros suspensa (peça nova, sólida nos pés)."""
+    m = vozes_mats()
+    for y in (0.0, 1.0):
+        tube("perna", [(0.0, y, 0.0), (0.55, 0.5, 2.4)], 0.06, m["wood"], 6)
+        tube("perna", [(1.1, y, 0.0), (0.55, 0.5, 2.4)], 0.06, m["wood"], 6)
+    M.cylinder(0.1, 0.06, 2.3, m["bronze"], 10, at=(0.55, 0.5), name="roldana")
+    tube("corda", [(0.55, 0.5, 2.3), (0.55, 0.5, 1.0)], 0.015, m["rope_dark"], 4)
+    tube("corda_puxar", [(0.55, 0.5, 2.3), (1.3, 0.2, 0.05)], 0.012, m["rope_dark"], 4)
+    elipse((0.3, 0.3, 0.28), (0.55, 0.5, 0.75), m["rope"], "rede")
+    for (dx, dy) in ((-0.1, -0.08), (0.12, 0.05), (0.0, 0.12)):
+        anfora((0.55 + dx, 0.5 + dy), 0.55, m, 0.38)
+    return (0.0, 0.0)
+
+
+for _name, _fn, _cv in (("vozes_armazem", escala(vozes_armazem, 1.5), HOUSE), ("vozes_estante_anforas", vozes_estante_anforas, MID),
+        ("vozes_guindaste", vozes_guindaste, LARGE)):
+    BUILDERS[_name] = (_fn, _cv)
+
+
+# ==== BAIRRO: caravan ====
+def carav_mats():
+    m = terra_mats()
+    m.update({
+        "reboco_carav": T.liso("reboco_carav_v1", (0.62, 0.48, 0.30), 0.9, 4.0),
+        "manta_listra": T.tecido("manta_listra_v1", (0.46, 0.14, 0.07), stripe=(0.70, 0.55, 0.22), along="x", period=0.22, stripe_width=0.3, folds=0.25),
+        "couro_sela": T.liso("couro_sela_v1", (0.36, 0.20, 0.09), 0.75, 3.0),
+        "agua_cocho": T.liso("agua_cocho_v1", (0.16, 0.30, 0.30), 0.3, 1.0),
+    })
+    return m
+
+
+def carav_armazem():
+    """Armazém da Tenda de Adiam (porta do jogo na face -X, como o Depósito do Mercado): reboco ocre de caravançará,
+    toldo listrado sobre a porta, tapete pendurado como insígnia, alforjes e sela na face -Y, tenda no terraço."""
+    m = carav_mats()
+    W, D, H = 2.4, 2.3, 2.0
+    body = M.battered((W, D, H), 0.0, m["reboco_carav"], 0.05, at=(W / 2, D / 2), name="corpo")
+    box((W + 0.08, D + 0.08, 0.34), (W / 2, D / 2, 0.17), m["pedra_t"], "soco")
+    box((W + 0.16, D + 0.16, 0.12), (W / 2, D / 2, H + 0.02), m["cornija_t"], "cornija")
+    for (sx, sy, x, y) in ((W + 0.1, 0.1, W / 2, 0.0), (0.1, D + 0.1, 0.0, D / 2), (W + 0.1, 0.1, W / 2, D), (0.1, D + 0.1, W, D / 2)):
+        box((sx, sy, 0.24), (x, y, H + 0.18), m["reboco_carav"], "parapeito")
+    beams_y(0.0, 0.1, W - 0.1, H - 0.12, m, 5)
+    stains(m, W, D, H, 5)
+    doorway(0.0, 0.96, 1.05, 1.45, m)
+    awning(-0.75, 0.05, 0.3, 1.62, 1.85, 1.55, "manta_listra", m)
+    for y in (0.3, 1.62):
+        post(-0.72, y, 0.0, 1.55, m)
+    # Insígnia: tapete de caravana pendurado ao lado da porta.
+    box((0.02, 0.45, 0.7), (-0.03, 1.85, 1.2), m["manta_b"], "tapete_insignia")
+    window_y(0.0, 1.6, 1.3, m, 0.26, 0.22)
+    # Pé da face -Y: alforjes, sela no cavalete e odres.
+    for (x, a) in ((0.35, 0.2), (0.9, -0.15)):
+        lying_sack(x, -0.32, 0.0, m, ang=a)
+    box((0.5, 0.12, 0.45), (1.6, -0.35, 0.22), m["wood"], "cavalete")
+    elipse((0.32, 0.22, 0.14), (1.6, -0.35, 0.52), m["couro_sela"], "sela")
+    box((0.5, 0.26, 0.03), (1.6, -0.35, 0.46), m["manta"], "manta_sela")
+    for x in (2.05, 2.25):
+        elipse((0.11, 0.09, 0.2), (x, -0.3, 0.2), m["couro_sela"], "odre")
+    # Terraço: tenda de pelo de cabra e fardos.
+    for (x, y) in ((0.4, 0.5), (1.5, 0.5), (0.4, 1.6), (1.5, 1.6)):
+        post(x, y, H, 0.85, m)
+    awning(0.35, 1.55, 0.45, 1.65, H + 0.95, H + 0.75, "manta", m)
+    sacks([(1.9, 1.8, H + 0.1), (1.9, 1.3, H + 0.1)], m, 0.45)
+    M.solid(body)
+    return (0.0, 0.0)
+
+
+def carav_banca(v=0):
+    """Banca do Portão das Caravanas: v0 rolos de tecido e tapetes dobrados; v1 cones de especiaria e incenso."""
+    m = carav_mats()
+
+    def goods(x0, x1, y0, y1):
+        if v == 0:
+            for k in range(5):
+                roll = M.cylinder(0.07, 0.55, 0.0, m["manta_listra" if k % 2 else "manta_b"], 8, name="rolo")
+                roll.rotation_euler = (math.pi / 2, 0, 0)
+                roll.location = (x0 + 0.2 + (k % 3) * 0.1, y0 + 0.3 + k * 0.22, 0.92)
+            box((0.5, 0.6, 0.12), (x1 - 0.3, (y0 + y1) / 2, 0.56), m["manta"], "tapetes_dobrados")
+        else:
+            for k, mat in enumerate(("esp_ocre", "esp_vermelha", "esp_verde", "esp_ocre")):
+                M.frustum(0.12, 0.02, 0.22, 0.86, m[mat], 10, "cone_especiaria", at=(x0 + 0.25, y0 + 0.25 + k * 0.32))
+            M.cylinder(0.05, 0.25, 0.86, m["bronze"], 8, at=(x1 - 0.35, y1 - 0.3), name="incensario")
+    _stall("toldo_barro" if v == 0 else "toldo_ocre", goods, m)
+    return (0.0, 0.0)
+
+
+def carav_lanterna():
+    """Poste de caravançará na base da tocha: vara de cedro, lanterna de bronze vazada com chama, odre pendurado."""
+    m = carav_mats()
+    M.cylinder(0.22, 0.12, 0.0, m["pedra_t"], 10, at=(0.5, 0.5), name="pe")
+    post(0.5, 0.5, 0.12, 2.0, m, r=0.06)
+    tube("braco", [(0.5, 0.5, 1.95), (0.15, 0.5, 2.0)], 0.03, m["wood"], 4)
+    tube("cordinha", [(0.15, 0.5, 2.0), (0.15, 0.5, 1.82)], 0.008, m["rope"], 3)
+    M.frustum(0.09, 0.07, 0.22, 1.6, m["bronze"], 8, "lanterna", at=(0.15, 0.5))
+    M.frustum(0.05, 0.0, 0.12, 1.66, m["brasa_clara"], 6, "chama", at=(0.15, 0.5))
+    M.frustum(0.1, 0.0, 0.08, 1.82, m["bronze"], 8, "tampa", at=(0.15, 0.5))
+    elipse((0.09, 0.07, 0.17), (0.62, 0.42, 1.35), m["couro_sela"], "odre")
+    return (0.0, 0.0)
+
+
+def carav_bebedouro():
+    """Cocho de pedra para os camelos (peça nova, sólida, 1,4 × 0,6 m): água, balde de couro e pegadas de barro."""
+    m = carav_mats()
+    box((1.4, 0.6, 0.45), (0.7, 0.3, 0.22), m["pedra_t"], "cocho")
+    box((1.24, 0.44, 0.05), (0.7, 0.3, 0.4), m["agua_cocho"], "agua")
+    M.frustum(0.13, 0.16, 0.22, 0.0, m["couro_sela"], 10, "balde", at=(1.6, 0.1))
+    tube("alca", [(1.48, 0.1, 0.22), (1.6, 0.1, 0.34), (1.72, 0.1, 0.22)], 0.01, m["rope"], 3)
+    return (0.0, 0.0)
+
+
+def carav_selas():
+    """Cavalete com duas selas de camelo e mantas (peça nova, sólida, 1,2 × 0,5 m)."""
+    m = carav_mats()
+    for x in (0.1, 1.1):
+        tube("pe", [(x, 0.0, 0.0), (x, 0.25, 0.7), (x, 0.5, 0.0)], 0.03, m["wood"], 4)
+    tube("trave", [(0.1, 0.25, 0.7), (1.1, 0.25, 0.7)], 0.04, m["wood"], 6)
+    for (x, mat) in ((0.35, "manta"), (0.85, "manta_b")):
+        box((0.3, 0.6, 0.03), (x, 0.25, 0.66), m[mat], "manta", (0.35, 0, 0))
+        elipse((0.16, 0.24, 0.1), (x, 0.25, 0.78), m["couro_sela"], "sela")
+        tube("arco", [(x, 0.1, 0.78), (x, 0.1, 0.95)], 0.02, m["wood"], 4)
+    return (0.0, 0.0)
+
+
+for _name, _fn, _cv in (("carav_armazem", escala(carav_armazem, 1.5), HOUSE), ("carav_banca_tecidos", lambda: carav_banca(0), MID),
+        ("carav_banca_especiarias", lambda: carav_banca(1), MID), ("carav_lanterna", carav_lanterna, SMALL),
+        ("carav_bebedouro", carav_bebedouro, SMALL), ("carav_selas", carav_selas, SMALL)):
+    BUILDERS[_name] = (_fn, _cv)
+
+
+# ==== BAIRRO: beacon ====
+def farol_mats():
+    m = norte_mats()
+    m["calc_farol"] = T.blocos("calcario_farol_v1", (0.46, 0.44, 0.38), block=(0.55, 0.3), mortar=0.025, joint=0.3)
+    m["oleo"] = T.liso("oleo_v1", (0.20, 0.13, 0.04), 0.25, 1.0)
+    m["espelho"] = T.liso("espelho_bronze_v1", (0.78, 0.58, 0.28), 0.2, 1.0)
+    return m
+
+
+def farol_braseiro():
+    """Braseiro de sinal do Farol na base da tocha (r2, 23/12): pedestal largo de calcário apoiado no chão, com
+    degrau e cornija, bacia de bronze e chama baixa; ~1,3 vez a altura do Senu. Lenha encostada no pé."""
+    m = farol_mats()
+    box((0.95, 0.95, 0.16), (0.5, 0.5, 0.08), m["calcario_liso"], "degrau")
+    box((0.72, 0.72, 1.3), (0.5, 0.5, 0.16 + 0.65), m["calc_farol"], "pedestal")
+    box((0.86, 0.86, 0.1), (0.5, 0.5, 1.51), m["calcario_liso"], "cornija")
+    box((0.74, 0.03, 0.08), (0.5, 0.125, 1.2), m["pinta_azul"], "faixa")
+    box((0.03, 0.74, 0.08), (0.125, 0.5, 1.2), m["pinta_azul"], "faixa")
+    M.frustum(0.22, 0.42, 0.22, 1.56, m["bronze"], 14, "bacia", at=(0.5, 0.5))
+    M.frustum(0.38, 0.2, 0.12, 1.76, m["brasa"], 12, "brasa", at=(0.5, 0.5))
+    M.frustum(0.24, 0.1, 0.3, 1.84, m["brasa_clara"], 9, "chama", at=(0.5, 0.5))
+    for k in range(3):
+        tube("acha", [(0.0 + k * 0.1, -0.05, 0.05), (0.08 + k * 0.1, 0.3, 0.6)], 0.045, m["wood"], 5)
+    return (0.0, 0.0)
+
+
+def farol_bloco(v=0):
+    """Blocos caídos do farol (no lugar do entulho): v0 bloco da cornija com ondas gravadas; v1 dois blocos e lascas."""
+    m = farol_mats()
+    if v == 0:
+        box((0.75, 0.45, 0.4), (0.15, 0.1, 0.2), m["calc_farol"], "bloco", (0, 0, 0.35))
+        for k in range(4):
+            box((0.12, 0.02, 0.05), (-0.1 + k * 0.17, -0.12, 0.3), m["pinta_azul"], "onda", (0, 0, 0.35))
+    else:
+        box((0.5, 0.4, 0.35), (-0.05, 0.25, 0.17), m["calc_farol"], "bloco", (0, 0, -0.2))
+        box((0.42, 0.35, 0.3), (0.35, -0.1, 0.32), m["calc_farol"], "bloco_tombado", (0.4, 0.2, 0.5))
+    for k in range(5):
+        box((0.08, 0.06, 0.04), (-0.25 + k * 0.17, 0.5 - (k % 2) * 0.7, 0.02), m["calcario_liso"], "lasca")
+    return (0.0, 0.0)
+
+
+def farol_lenha():
+    """Lenha do sinal (no lugar do kit_lenha): toras empilhadas sob esteira em varas e um jarro de óleo."""
+    m = farol_mats()
+    for row in range(3):
+        for k in range(4 - row):
+            log = M.cylinder(0.08, 0.9, 0.0, m["wood"], 8, name="tora")
+            log.rotation_euler = (math.pi / 2, 0, 0)
+            log.location = (0.3 + k * 0.17 + row * 0.085, 1.0, 0.08 + row * 0.14)
+    for (x, y) in ((0.15, 0.2), (1.1, 0.2), (0.15, 0.95), (1.1, 0.95)):
+        post(x, y, 0.0, 1.0, m)
+    box((1.15, 0.95, 0.04), (0.62, 0.58, 1.02), m["reed"], "esteira", (0.08, 0, 0))
+    anfora((1.0, 0.35), 0.0, m, 0.5)
+    return (0.0, 0.0)
+
+
+def farol_jarros_oleo():
+    """Jarros de óleo do farol na areia (no lugar do kit_anforas), funil e concha de bronze, mancha de óleo."""
+    m = farol_mats()
+    box((1.4, 0.8, 0.12), (0.85, 0.55, 0.06), m["wood"], "estrado")
+    for k, (x, y) in enumerate(((0.35, 0.35), (0.75, 0.3), (1.15, 0.35), (0.55, 0.75), (0.95, 0.75))):
+        anfora((x, y), 0.12, m, 0.6 if k < 3 else 0.5)
+    M.frustum(0.1, 0.02, 0.12, 0.72, m["bronze"], 10, "funil", at=(0.75, 0.3))
+    M.cylinder(0.3, 0.005, 0.0, m["oleo"], 14, at=(1.4, 0.0), name="mancha")
+    return (0.0, 0.0)
+
+
+def farol_espelho():
+    """Espelho de sinal: disco de bronze polido num suporte giratório de cedro (peça nova, sólida, 0,8 × 0,8 m)."""
+    m = farol_mats()
+    box((0.6, 0.6, 0.15), (0.4, 0.4, 0.07), m["calc_farol"], "base")
+    post(0.4, 0.4, 0.15, 1.1, m, mat="wood", r=0.05)
+    tube("garfo", [(0.4, 0.15, 1.1), (0.4, 0.15, 1.6), (0.4, 0.65, 1.6), (0.4, 0.65, 1.1)], 0.03, m["wood"], 4)
+    disc = M.cylinder(0.32, 0.03, 0.0, m["espelho"], 20, name="espelho")
+    disc.rotation_euler = (0, math.pi / 2.6, 0)
+    disc.location = (0.4, 0.4, 1.4)
+    return (0.0, 0.0)
+
+
+def farol_portico():
+    """Pórtico do Terraço (r2, 23/12): pilares de calcário com o dobro da largura, afastados para o vão ficar do mesmo
+    tamanho; verga alta com ondas azuis e um olho de Hórus grande pintado na face da frente."""
+    m = farol_mats()
+    piers = ((0.6, 1.66), (0.7, -0.17))
+    H = 2.3
+    for (x, y) in piers:
+        box((0.9, 0.9, 0.22), (x, y, 0.11), m["calcario_liso"], "base_pilar")
+        box((0.74, 0.74, H - 0.22), (x, y, 0.22 + (H - 0.22) / 2), m["calc_farol"], "pilar")
+        box((0.82, 0.82, 0.1), (x, y, H - 0.05), m["calcario_liso"], "capitel")
+    box((0.86, 2.7, 0.66), (0.65, 0.745, H + 0.33), m["calcario_liso"], "verga")
+    box((0.02, 2.5, 0.04), (0.215, 0.745, H + 0.03), m["pinta_azul"], "ondas")
+        # Olho de Hórus grande, em camadas finas saindo da face -X (x = 0,22): contorno, branco, íris e traços.
+    y0, zc = 0.745, H + 0.38
+    elipse((0.02, 0.9, 0.3), (0.215, y0, zc), m["tinta"], "olho_contorno")
+    elipse((0.02, 0.76, 0.2), (0.21, y0, zc), m["calcario_liso"], "olho_branco")
+    elipse((0.02, 0.24, 0.2), (0.205, y0 - 0.04, zc), m["tinta"], "iris")
+    box((0.02, 0.9, 0.06), (0.21, y0, zc + 0.22), m["tinta"], "sobrancelha")
+    box((0.02, 0.07, 0.24), (0.21, y0 - 0.2, zc - 0.22), m["tinta"], "traco")
+    box((0.02, 0.36, 0.06), (0.21, y0 + 0.2, zc - 0.18), m["tinta"], "espiral")
+    return (0.0, 0.0)
+
+
+for _name, _fn, _cv in (("farol_braseiro", farol_braseiro, SMALL), ("farol_bloco", lambda: farol_bloco(0), SMALL),
+        ("farol_bloco_b", lambda: farol_bloco(1), SMALL), ("farol_lenha", farol_lenha, MID),
+        ("farol_jarros_oleo", farol_jarros_oleo, MID), ("farol_espelho", farol_espelho, SMALL), ("farol_portico", farol_portico, PORTAL)):
+    BUILDERS[_name] = (_fn, _cv)
+
+
+# ==== BAIRRO: a02 ====
+def cata_mats():
+    m = arq_mats()
+    m["linho_mumia"] = T.tecido("linho_envolto_v1", (0.55, 0.49, 0.36), stripe=(0.45, 0.39, 0.27), along="z", period=0.05, stripe_width=0.4, folds=0.2)
+    return m
+
+
+def cata_muro_nichos():
+    """Muro das Catacumbas com nichos (r2, 23/12): blocos escuros; cada nicho tem moldura saliente de calcário, fundo
+    em sombra e luz quente de lamparina no alto, com vasos claros e fardos de linho bem à vista."""
+    m = cata_mats()
+    m["luz_nicho"] = T.liso("luz_nicho_v1", (0.62, 0.36, 0.12), 0.9, 2.0)
+    m["vaso_claro"] = T.liso("vaso_claro_v1", (0.6, 0.5, 0.36), 0.8, 3.0)
+    box((0.6, 2.0, 1.7), (0.48, 0.48, 0.85), m["pedra_arquivo"], "muro")
+    face = 0.18
+    for k, z in enumerate((0.45, 1.15)):
+        for j, y in enumerate((-0.15, 0.48, 1.11)):
+            if (k + j) % 2:
+                continue
+            # Moldura: ombreiras, verga e peitoril saindo da face; dentro, o fundo escuro e a luz da lamparina.
+            for dy in (-0.25, 0.25):
+                box((0.08, 0.07, 0.56), (face - 0.04, y + dy, z), m["calc_s"], "ombreira")
+            box((0.1, 0.58, 0.08), (face - 0.05, y, z + 0.27), m["calc_s"], "verga_nicho")
+            box((0.14, 0.58, 0.06), (face - 0.07, y, z - 0.25), m["calc_s"], "peitoril")
+            box((0.02, 0.44, 0.46), (face - 0.005, y, z), m["hole"], "fundo")
+            box((0.02, 0.3, 0.12), (face - 0.012, y, z + 0.14), m["luz_nicho"], "luz")
+            M.cylinder(0.03, 0.03, z + 0.05, m["brasa_clara"], 6, at=(face - 0.04, y + 0.15), name="chama_lamparina")
+            if j == 1:
+                elipse((0.12, 0.18, 0.09), (face - 0.08, y - 0.04, z - 0.13), m["linho_mumia"], "fardo")
+                elipse((0.1, 0.13, 0.07), (face - 0.08, y + 0.08, z - 0.03), m["linho_mumia"], "fardo")
+            else:
+                for dy, h in ((-0.1, 0.24), (0.08, 0.2)):
+                    M.cylinder(0.065, h, z - 0.22, m["vaso_claro"], 8, at=(face - 0.08, y + dy), name="vaso")
+                    M.cylinder(0.04, 0.04, z - 0.22 + h, m["vaso_claro"], 8, at=(face - 0.08, y + dy), name="tampa")
+    box((0.7, 2.1, 0.1), (0.48, 0.48, 1.75), m["calc_s"], "cornija")
+    return (0.0, 0.0)
+
+
+def cata_coluna_quebrada(v=0):
+    """Coluna quebrada das Catacumbas (no lugar das estelas antigas): tambores de calcário com a faixa azul, partida
+    em alturas diferentes (v0 alta, v1 baixa com o tambor caído ao lado)."""
+    m = cata_mats()
+    box((0.62, 0.62, 0.14), (0.35, 0.35, 0.07), m["calc_s"], "base")
+    alto = (1.25, 0.55)[v]
+    M.cylinder(0.22, alto, 0.14, m["calc_s"], 12, at=(0.35, 0.35), name="fuste")
+    M.cylinder(0.235, 0.06, 0.14 + alto * 0.55, m["azul_s"], 12, at=(0.35, 0.35), name="faixa")
+    M.frustum(0.22, 0.12, 0.12, 0.14 + alto, m["calc_s"], 7, "quebra", at=(0.37, 0.33))
+    if v == 1:
+        tambor = M.cylinder(0.2, 0.34, 0.0, m["calc_s"], 12, name="tambor_caido")
+        tambor.rotation_euler = (math.pi / 2, 0, 0.5)
+        tambor.location = (0.85, 0.2, 0.2)
+    for (x, y) in ((0.0, 0.62), (0.7, 0.05)):
+        box((0.12, 0.1, 0.08), (x, y, 0.04), m["calc_s"], "lasca", (0, 0, 0.6))
+    return (0.0, 0.0)
+
+
+def cata_lampada():
+    """Lamparina das Catacumbas na base da tocha: coluna fina de bronze, prato de barro com chama baixa."""
+    m = cata_mats()
+    M.cylinder(0.2, 0.08, 0.0, m["calc_s"], 10, at=(0.5, 0.5), name="pe")
+    M.cylinder(0.035, 1.3, 0.08, m["bronze"], 8, at=(0.5, 0.5), name="haste")
+    M.frustum(0.08, 0.14, 0.06, 1.38, m["clay"], 10, "prato", at=(0.5, 0.5))
+    M.frustum(0.04, 0.0, 0.1, 1.44, m["brasa_clara"], 6, "chama", at=(0.5, 0.5))
+    return (0.0, 0.0)
+
+
+def cata_pilar_djed():
+    """Pilar djed (no lugar do pilar): coluna com as quatro faixas do topo, em calcário com azul e ouro gastos."""
+    m = cata_mats()
+    box((0.7, 0.7, 0.15), (0.4, 0.4, 0.07), m["calc_s"], "base")
+    M.cylinder(0.2, 1.5, 0.15, m["calc_s"], 12, at=(0.4, 0.4), name="fuste")
+    for k in range(4):
+        M.cylinder(0.27, 0.07, 1.35 + k * 0.1, m["azul_s" if k % 2 else "ouro_s"], 12, at=(0.4, 0.4), name="faixa_djed")
+    M.cylinder(0.22, 0.06, 1.75, m["calc_s"], 12, at=(0.4, 0.4), name="topo")
+    return (0.0, 0.0)
+
+
+def cata_canopos():
+    """Os quatro vasos canópicos numa arca baixa (peça nova, sólida, 0,8 × 0,5 m), tampas dos quatro filhos de Hórus."""
+    m = cata_mats()
+    box((0.8, 0.5, 0.35), (0.4, 0.25, 0.17), m["cedro_s"], "arca")
+    box((0.84, 0.54, 0.04), (0.4, 0.25, 0.36), m["ouro_s"], "borda")
+    for k in range(4):
+        x = 0.15 + k * 0.17
+        M.frustum(0.06, 0.075, 0.2, 0.38, m["calc_s"], 10, "vaso", at=(x, 0.25))
+        elipse((0.06, 0.06, 0.06), (x, 0.25, 0.63), m["pele_s" if k % 2 else "preto_s"], "tampa")
+    return (0.0, 0.0)
+
+
+for _name, _fn, _cv in (("cata_muro_nichos", cata_muro_nichos, MID), ("cata_lampada", cata_lampada, SMALL),
+        ("cata_pilar_djed", cata_pilar_djed, SMALL), ("cata_canopos", cata_canopos, SMALL),
+        ("cata_coluna_quebrada", lambda: cata_coluna_quebrada(0), SMALL), ("cata_coluna_quebrada_b", lambda: cata_coluna_quebrada(1), SMALL)):
+    BUILDERS[_name] = (_fn, _cv)
+
+
+# ==== BAIRRO: buried ====
+def soter_mats():
+    m = arq_mats()
+    m.update({
+        "areia_s": T.liso("areia_soterrada_v1", (0.62, 0.52, 0.34), 0.95, 3.0),
+        "alga": T.liso("alga_mare_v1", (0.14, 0.24, 0.14), 0.8, 2.0),
+        "craca": T.liso("craca_v1", (0.70, 0.67, 0.60), 0.9, 2.0),
+        "mare": T.liso("linha_mare_v1", (0.24, 0.27, 0.24), 0.9, 2.0),
+        "poca": T.liso("poca_mare_v1", (0.14, 0.27, 0.28), 0.25, 1.0),
+    })
+    return m
+
+
+def soter_portico():
+    """Pórtico afundado (no lugar do arco): os dois pés do arco antigo meio enterrados em areia, linha da maré escura
+    e algas; verga inclinada; passagem livre."""
+    m = soter_mats()
+    piers = ((0.6, 1.49), (0.7, 0.0))
+    H = 1.9
+    for (x, y) in piers:
+        box((0.4, 0.4, H), (x, y, H / 2), m["calc_s"], "pilar")
+        box((0.42, 0.42, 0.3), (x, y, 0.65), m["mare"], "linha_mare")
+        M.frustum(0.45, 0.15, 0.35, 0.0, m["areia_s"], 10, "duna", at=(x - 0.1, y))
+        for k in range(3):
+            tube("alga", [(x - 0.21, y - 0.1 + k * 0.1, 0.8), (x - 0.23, y - 0.08 + k * 0.1, 0.45)], 0.02, m["alga"], 3)
+    box((0.45, 2.0, 0.28), (0.65, 0.745, H + 0.12), m["calc_s"], "verga", (0.06, 0, 0))
+    return (0.0, 0.0)
+
+
+def soter_coluna():
+    """Tambores de coluna tombados com cracas e conchas (no lugar do entulho)."""
+    m = soter_mats()
+    for k, (x, y) in enumerate(((0.0, 0.1), (0.38, 0.3))):
+        drum = M.cylinder(0.24, 0.4, 0.0, m["calc_s"], 12, name="tambor")
+        drum.rotation_euler = (math.pi / 2, 0, 0.5 + k)
+        drum.location = (x, y, 0.24)
+    for k in range(6):
+        elipse((0.035, 0.035, 0.02), (-0.15 + k * 0.12, 0.45 - (k % 2) * 0.5, 0.3 if k % 3 == 0 else 0.02), m["craca"], "concha")
+    M.frustum(0.5, 0.2, 0.12, 0.0, m["areia_s"], 12, "areia", at=(0.2, 0.15))
+    return (0.0, 0.0)
+
+
+def soter_estatua():
+    """Estátua enterrada até o peito (no lugar da estátua): cabeça com nemes, ombros, areia e algas."""
+    m = soter_mats()
+    M.frustum(0.45, 0.2, 0.35, 0.0, m["areia_s"], 12, "duna", at=(0.4, 0.4))
+    box((0.7, 0.35, 0.3), (0.4, 0.4, 0.45), m["calc_s"], "ombros")
+    elipse((0.17, 0.15, 0.2), (0.4, 0.4, 0.82), m["calc_s"], "cabeca")
+    box((0.42, 0.3, 0.32), (0.4, 0.42, 0.78), m["azul_s"], "nemes")
+    tube("alga", [(0.2, 0.25, 0.6), (0.18, 0.2, 0.3)], 0.02, m["alga"], 3)
+    return (0.0, 0.0)
+
+
+def soter_braseiro():
+    """Braseiro de maré na base da tocha: tripé de bronze esverdeado, crosta de sal e chama baixa."""
+    m = soter_mats()
+    for k in range(3):
+        a = k * 2 * math.pi / 3 + 0.4
+        tube("perna", [(0.5 + math.cos(a) * 0.24, 0.5 + math.sin(a) * 0.24, 0.0), (0.5, 0.5, 0.7)], 0.03, m["bronze"], 4)
+    M.frustum(0.12, 0.28, 0.18, 0.65, m["bronze"], 12, "bacia", at=(0.5, 0.5))
+    M.frustum(0.29, 0.27, 0.04, 0.7, m["craca"], 12, "crosta", at=(0.5, 0.5))
+    M.frustum(0.24, 0.07, 0.07, 0.82, m["brasa"], 12, "brasa", at=(0.5, 0.5))
+    M.frustum(0.09, 0.0, 0.1, 0.88, m["brasa_clara"], 8, "chama", at=(0.5, 0.5))
+    M.frustum(0.4, 0.1, 0.08, 0.0, m["areia_s"], 12, "areia", at=(0.5, 0.5))
+    return (0.0, 0.0)
+
+
+def soter_muro():
+    """Muro com a marca das marés (no lugar do muro): linhas escuras em faixas, cracas e areia acumulada."""
+    m = soter_mats()
+    box((0.6, 2.0, 1.4), (0.48, 0.48, 0.7), m["calc_s"], "muro")
+    for k, z in enumerate((0.35, 0.65, 0.9)):
+        box((0.62, 2.02, 0.05 + k * 0.02), (0.48, 0.48, z), m["mare"], "faixa_mare")
+    for k in range(9):
+        elipse((0.03, 0.03, 0.02), (0.17, -0.4 + k * 0.22, 0.25 + (k % 3) * 0.15), m["craca"], "craca")
+    M.frustum(0.6, 0.2, 0.3, 0.0, m["areia_s"], 10, "areia", at=(0.1, 0.9))
+    return (0.0, 0.0)
+
+
+def soter_conchas():
+    """Conchas e algas secas na areia (peça nova, rasa, sem colisão)."""
+    m = soter_mats()
+    M.frustum(0.5, 0.35, 0.03, 0.0, m["areia_s"], 14, "areia", at=(0.5, 0.4))
+    for k in range(10):
+        elipse((0.04, 0.03, 0.015), (0.15 + (k * 0.37) % 0.8, 0.1 + (k * 0.53) % 0.6, 0.03), m["craca"], "concha")
+    for k in range(4):
+        tube("alga", [(0.2 + k * 0.18, 0.2, 0.03), (0.3 + k * 0.18, 0.5, 0.03)], 0.015, m["alga"], 3)
+    return (0.0, 0.0)
+
+
+def soter_poca():
+    """Poça da maré entre lajes (peça nova, rasa, sem colisão)."""
+    m = soter_mats()
+    M.cylinder(0.45, 0.01, 0.0, m["poca"], 18, at=(0.5, 0.4), name="poca")
+    for k in range(5):
+        box((0.3, 0.2, 0.05), (0.5 + math.cos(k * 1.3) * 0.5, 0.4 + math.sin(k * 1.3) * 0.4, 0.02), m["calc_s"], "laje", (0, 0, k))
+    return (0.0, 0.0)
+
+
+for _name, _fn, _cv in (("soter_portico", soter_portico, PORTAL), ("soter_coluna", soter_coluna, SMALL),
+        ("soter_estatua", soter_estatua, SMALL), ("soter_braseiro", soter_braseiro, SMALL), ("soter_muro", soter_muro, MID),
+        ("soter_conchas", soter_conchas, SMALL), ("soter_poca", soter_poca, SMALL)):
+    BUILDERS[_name] = (_fn, _cv)
+
+
+# ==== BAIRRO: pilgrim ====
+def pere_mats():
+    m = terra_mats()
+    m["linho_votivo"] = T.tecido("linho_votivo_v1", (0.70, 0.64, 0.50), folds=0.5)
+    m["fita"] = T.liso("fita_votiva_v1", (0.55, 0.14, 0.06), 0.8)
+    return m
+
+
+def pere_portico():
+    """Pórtico dos Peregrinos na boca norte (no lugar do arco, onde chegam os viajantes): dois pilones baixos nos pés
+    do arco, verga com o disco alado, fitas votivas e lamparinas; a passagem fica livre."""
+    m = pere_mats()
+    piers = ((0.6, 1.49), (0.7, 0.0))
+    H = 2.5
+    for (x, y) in piers:
+        M.battered((0.5, 0.5, H), 0.0, m["pedra_t"], 0.05, at=(x, y), name="pilone")
+        for k in range(3):
+            box((0.02, 0.05, 0.4 - k * 0.08), (x - 0.27, y - 0.12 + k * 0.12, 1.6 - k * 0.05), m["fita" if k % 2 else "linho_votivo"], "fita")
+        M.frustum(0.06, 0.09, 0.05, 1.2, m["clay"], 8, "lamparina", at=(x - 0.3, y))
+    box((0.55, 2.1, 0.3), (0.65, 0.745, H + 0.15), m["cornija_t"], "verga")
+    elipse((0.02, 0.14, 0.1), (0.37, 0.745, H + 0.15), m["pinta_vermelha"], "disco")
+    for s in (-1, 1):
+        box((0.02, 0.35, 0.06), (0.37, 0.745 + s * 0.28, H + 0.17), m["pinta_azul"], "asa", (s * 0.2, 0, 0))
+    return (0.0, 0.0)
+
+
+def pere_estela(v=0):
+    """Estela votiva dos peregrinos (no lugar da estátua): v0 com as orelhas de Ptah que escutam as preces;
+    v1 com sandálias e pão deixados ao pé."""
+    m = pere_mats()
+    box((0.5, 0.18, 1.0), (0.4, 0.3, 0.5), m["calcario"], "estela")
+    M.cylinder(0.25, 0.18, 0.92, m["calcario"], 12, at=(0.4, 0.3), name="topo")
+    if v == 0:
+        for (x, z) in ((0.28, 0.65), (0.52, 0.65), (0.28, 0.4), (0.52, 0.4)):
+            elipse((0.05, 0.02, 0.08), (x, 0.2, z), m["pinta_ocre"], "orelha")
+    else:
+        box((0.02, 0.4, 0.3), (0.4, 0.2, 0.7), m["pinta_azul"], "registro")
+        for x in (0.25, 0.4):
+            box((0.1, 0.22, 0.02), (x, 0.0, 0.01), m["couro"] if "couro" in m else m["wood"], "sandalia")
+        M.cylinder(0.08, 0.05, 0.0, m["pao"] if "pao" in m else m["clay"], 10, at=(0.6, 0.0), name="pao")
+    return (0.0, 0.0)
+
+
+def pere_banca_agua():
+    """Banca da aguadeira (no lugar da barraca): talhas grandes de barro, copos, concha e toldo de palma."""
+    m = pere_mats()
+
+    def goods(x0, x1, y0, y1):
+        for y in (y0 + 0.3, y0 + 0.8):
+            anfora((x0 + 0.3, y), 0.86, m, 0.55)
+        for k in range(4):
+            M.frustum(0.04, 0.05, 0.08, 0.86, m["clay"], 8, "copo", at=(x0 + 0.2 + (k % 2) * 0.12, y1 - 0.4 + (k // 2) * 0.12))
+        tube("concha", [(x0 + 0.5, y1 - 0.2, 0.9), (x0 + 0.65, y1 - 0.1, 1.05)], 0.012, m["wood"], 4)
+    _stall("toldo_ocre", goods, m)
+    return (0.0, 0.0)
+
+
+def pere_esteiras():
+    """Esteiras de oração (no lugar do tapete, rasa): duas abertas e uma enrolada."""
+    m = pere_mats()
+    box((0.9, 0.55, 0.02), (0.45, 0.3, 0.01), m["reed"], "esteira", (0, 0, 0.1))
+    box((0.9, 0.55, 0.02), (0.55, 1.0, 0.01), m["linho_votivo"], "esteira_b", (0, 0, -0.1))
+    roll = M.cylinder(0.07, 0.6, 0.0, m["reed"], 8, name="rolo")
+    roll.rotation_euler = (math.pi / 2, 0, 0.2)
+    roll.location = (1.2, 0.4, 0.07)
+    return (0.0, 0.0)
+
+
+def pere_cajados():
+    """Cajados de peregrino encostados num marco baixo, com cabaça e sandálias gastas (peça nova, sem colisão)."""
+    m = pere_mats()
+    box((0.3, 0.3, 0.45), (0.15, 0.15, 0.22), m["pedra_t"], "marco")
+    for k in range(3):
+        tube("cajado", [(0.05 + k * 0.1, -0.25, 0.0), (0.1 + k * 0.06, 0.1, 1.3)], 0.025, m["wood"], 4)
+    elipse((0.09, 0.09, 0.12), (0.32, 0.3, 0.55), m["clay"], "cabaca")
+    for x in (0.45, 0.6):
+        box((0.1, 0.22, 0.02), (x, -0.15, 0.01), m["couro_sela"] if "couro_sela" in m else m["wood"], "sandalia", (0, 0, 0.3))
+    return (0.0, 0.0)
+
+
+for _name, _fn, _cv in (("pere_portico", pere_portico, PORTAL), ("pere_estela", lambda: pere_estela(0), MID),
+        ("pere_estela_b", lambda: pere_estela(1), MID), ("pere_banca_agua", pere_banca_agua, MID),
+        ("pere_esteiras", pere_esteiras, SMALL), ("pere_cajados", pere_cajados, SMALL)):
     BUILDERS[_name] = (_fn, _cv)
 
 

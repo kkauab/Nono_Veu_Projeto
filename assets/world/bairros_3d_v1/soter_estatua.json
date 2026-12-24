@@ -1,0 +1,25 @@
+{
+  "name": "soter_estatua",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    83,
+    124,
+    27,
+    36
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 36,
+  "metodo": "textura_v3"
+}

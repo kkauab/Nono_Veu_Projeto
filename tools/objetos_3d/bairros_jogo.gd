@@ -35,6 +35,23 @@ const SHOTS := [["market", Vector2(22.6, -3.2), Vector2i(1000, 600), Vector2(22.
 	["estrada_sal", Vector2(65.0, 18.5), Vector2i(1500, 1000), Vector2(66.5, 20.6), "bairro_estrada_sal_jogo", "Estrada das Cargas de Sal — montes de sal, caixas, barris e a banca"],
 	["estrada_sal_monte", Vector2(66.5, 16.0), Vector2i(1000, 640), Vector2(67.6, 16.6), "estrada_sal_monte_perto", "Estrada do Sal — o monte marco e a carroça, de perto"],
 	["estrada_sal_banca", Vector2(61.0, 15.0), Vector2i(1000, 640), Vector2(62.4, 15.6), "estrada_sal_banca_perto", "Estrada do Sal — a banca e o armazém, de perto"],
+	["vozes", Vector2(33.0, 2.5), Vector2i(1500, 1000), Vector2(32.6, 2.4), "bairro_vozes_jogo", "Armazém das Vozes — no jogo"],
+	["vozes_perto", Vector2(31.5, 1.0), Vector2i(1000, 640), Vector2(31.8, 2.2), "vozes_armazem_perto", "Armazém das Vozes — o Empório de Merit, de perto"],
+	["caravanas", Vector2(48.0, 2.5), Vector2i(1500, 1000), Vector2(48.6, 4.6), "bairro_caravanas_jogo", "Portão das Caravanas — no jogo"],
+	["caravanas_perto", Vector2(47.5, -0.5), Vector2i(1000, 640), Vector2(47.0, 0.4), "caravanas_armazem_perto", "Portão das Caravanas — a Tenda de Adiam, de perto"],
+	["caravanas_patio", Vector2(54.0, 2.5), Vector2i(1000, 640), Vector2(52.8, 3.4), "caravanas_patio_perto", "Portão das Caravanas — camelos e cocho, de perto"],
+	["farol", Vector2(81.0, 18.5), Vector2i(1500, 1000), Vector2(81.6, 17.6), "bairro_farol_jogo", "Terraço do Farol Partido — no jogo"],
+	["farol_perto", Vector2(80.0, 13.5), Vector2i(1000, 640), Vector2(80.4, 14.6), "farol_portico_perto", "Terraço do Farol — pórtico, braseiros e lenha, de perto"],
+	["catacumbas", Vector2(-20.0, 25.0), Vector2i(1300, 900), Vector2(-17.6, 25.2), "bairro_catacumbas_jogo", "Limiar das Catacumbas — no jogo"],
+	["catacumbas_perto", Vector2(-21.0, 22.0), Vector2i(1000, 640), Vector2(-19.6, 23.2), "catacumbas_nichos_perto", "Catacumbas — muros com nichos, djed e canópicos, de perto"],
+	["vozes_r2", Vector2(32.0, 1.5), Vector2i(1200, 800), Vector2(31.8, 2.4), "vozes_teto_perto", "Armazém das Vozes — teto do Empório e ânforas novas"],
+	["caravanas_r2", Vector2(46.5, 0.5), Vector2i(1200, 800), Vector2(46.8, 2.2), "caravanas_poco_perto", "Portão das Caravanas — poço de arenito e fardos variados"],
+	["soterrado", Vector2(-6.5, 38.5), Vector2i(1300, 900), Vector2(-7.6, 39.8), "bairro_soterrado_jogo", "Santuário Soterrado da Maré — no jogo"],
+	["soterrado_perto", Vector2(-6.5, 35.0), Vector2i(1000, 640), Vector2(-5.6, 36.4), "soterrado_portico_perto", "Soterrado — pórtico, colunas tombadas e estátua, de perto"],
+	["farol_r2", Vector2(79.5, 15.0), Vector2i(1200, 800), Vector2(80.4, 15.4), "farol_retoques_perto", "Farol — braseiro com pedestal, pórtico, armas e lenha"],
+	["catacumbas_r2", Vector2(-21.0, 23.0), Vector2i(1200, 800), Vector2(-19.4, 24.2), "catacumbas_retoques_perto", "Catacumbas — nichos com luz, djed e colunas quebradas"],
+	["escadaria", Vector2(25.0, -14.0), Vector2i(1600, 1000), Vector2(23.6, -12.6), "bairro_escadaria_jogo", "Escadaria dos Peregrinos — no jogo"],
+	["escadaria_perto", Vector2(23.5, -18.0), Vector2i(1000, 640), Vector2(24.4, -16.4), "escadaria_portico_perto", "Escadaria — pórtico dos peregrinos e esteiras, de perto"],
 	["porta_sacristia", Vector2(-3.4, -3.4), Vector2i(360, 260), Vector2(-3.4, -3.1), "porta_sacristia", "Casa com porta — Sacristia"]]
 
 var world: Node2D
