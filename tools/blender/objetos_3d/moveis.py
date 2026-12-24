@@ -399,14 +399,14 @@ def easel():
     voltado para -X, com o Nilo azul, a rota em vermelho, os oásis verdes e as marcas das paradas; um rolo na
     travessa."""
     m = mm()
-    perg = T.liso("pergaminho_mapa_v1", (0.86, 0.74, 0.50), 0.9)
+    perg = T.liso("pergaminho_mapa_v2", (0.78, 0.58, 0.28), 0.9, 2.0)
     tinta = T.liso("tinta_rota_v1", (0.55, 0.10, 0.05), 0.85)
     verde = T.liso("oasis_mapa_v1", (0.10, 0.40, 0.18), 0.85)
     tube("perna", [(-0.3, -0.38, 0.0), (-0.02, 0.0, 1.6)], 0.032, m["cedro_z"], 5)
     tube("perna", [(-0.3, 0.38, 0.0), (-0.02, 0.0, 1.6)], 0.032, m["cedro_z"], 5)
     tube("perna", [(0.42, 0.0, 0.0), (0.0, 0.0, 1.5)], 0.032, m["cedro_z"], 5)
     box((0.08, 0.92, 0.05), (-0.24, 0.0, 0.56), m["cedro"], "travessa")
-    tilt = -0.18
+    tilt = 0.2
     zc, xc = 1.02, -0.16
 
     def face(y, z, out=0.0):  # ponto sobre a face do mapa (-X), afastado `out` para a câmera
@@ -414,10 +414,10 @@ def easel():
 
     box((0.04, 0.84, 0.78), (xc + 0.02, 0.0, zc), m["cedro_liso"], "tabua", (0.0, tilt, 0.0))
     box((0.02, 0.76, 0.68), face(0.0, zc), perg, "mapa", (0.0, tilt, 0.0))
-    tube("nilo", [face(-0.3, 0.72, 0.012), face(-0.1, 0.92, 0.012), face(-0.2, 1.12, 0.012), face(-0.08, 1.32, 0.012)], 0.03, m["pinta_azul"], 4)
-    tube("rota", [face(0.3, 0.74, 0.014), face(0.12, 0.88, 0.014), face(0.22, 1.04, 0.014), face(0.02, 1.2, 0.014), face(-0.18, 1.26, 0.014)], 0.022, tinta, 4)
+    tube("nilo", [face(-0.3, 0.72, 0.012), face(-0.1, 0.92, 0.012), face(-0.2, 1.12, 0.012), face(-0.08, 1.32, 0.012)], 0.038, m["pinta_azul"], 4)
+    tube("rota", [face(0.3, 0.74, 0.014), face(0.12, 0.88, 0.014), face(0.22, 1.04, 0.014), face(0.02, 1.2, 0.014), face(-0.18, 1.26, 0.014)], 0.032, tinta, 4)
     for (y, z) in ((0.3, 0.74), (0.22, 1.04), (-0.18, 1.26)):
-        elipse((0.035, 0.05, 0.05), face(y, z, 0.02), tinta, "parada")
+        elipse((0.045, 0.07, 0.07), face(y, z, 0.02), tinta, "parada")
     for (y, z) in ((0.12, 0.88), (0.02, 1.2)):
         elipse((0.03, 0.07, 0.06), face(y, z, 0.018), verde, "oasis")
     box((0.012, 0.76, 0.03), face(0.0, zc + 0.34, 0.006), m["escuro"], "borda_mapa", (0.0, tilt, 0.0))
