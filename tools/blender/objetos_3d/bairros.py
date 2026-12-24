@@ -1744,7 +1744,11 @@ def sinos_braseiro():
     M.frustum(0.12, 0.28, 0.18, 0.7, m["bronze"], 12, "bacia", at=(0.3, 0.3))
     M.frustum(0.26, 0.08, 0.08, 0.86, m["brasa"], 12, "brasa", at=(0.3, 0.3))
     M.frustum(0.1, 0.0, 0.08, 0.92, m["brasa_clara"], 8, "chama", at=(0.3, 0.3))
-    M.cylinder(0.3, 0.02, 0.0, m["calcario"], 12, at=(0.3, 0.3), name="laje")
+    # A laje redonda de antes saía escura e lia como sombra deslocada para a direita e para baixo (24/12): cada
+    # perna termina numa sapata de bronze, e o contato fica no pé.
+    for k in range(3):
+        a = k * 2 * math.pi / 3 + 0.4
+        M.cylinder(0.045, 0.03, 0.0, m["bronze"], 8, at=(0.3 + math.cos(a) * 0.22, 0.3 + math.sin(a) * 0.22), name="sapata")
     return (0.0, 0.0)
 
 
@@ -3016,6 +3020,31 @@ def geral_cabeca(v=0):
     return (2.2, 2.2)
 
 
+def soter_mao():
+    """Mão colossal de pedra saindo da duna (Santuário Soterrado, no lugar da cabeça de trás, que ficava por cima
+    da outra; 24/12): a mesma duna e base da cabeça, antebraço inclinado com a pulseira de ouro e lápis, a palma
+    aberta para o céu e os dedos partidos em alturas diferentes."""
+    m = arq_mats()
+    areia = T.liso("areia_cabeca_v1", (0.60, 0.49, 0.32), 0.95)
+    pedra = T.liso("calcario_rosto_v1", (0.62, 0.52, 0.38), 0.85)
+    elipse((2.2, 2.0, 0.55), (0.0, 0.05, 0.0), areia, "duna")
+    tube("antebraco", [(0.15, 0.3, 0.05), (0.05, 0.1, 0.6), (0.0, 0.0, 0.95)], lambda t: 0.3 - 0.06 * t, pedra, 12)
+    tube("pulseira", [(0.03, 0.06, 0.74), (0.02, 0.04, 0.84)], 0.29, m["ouro_s"], 12)
+    tube("pulseira_azul", [(0.025, 0.05, 0.78), (0.022, 0.045, 0.8)], 0.3, m["azul_s"], 12)
+    box((0.62, 0.26, 0.42), (0.0, -0.02, 1.12), pedra, "palma", (0.25, 0, 0))
+    for k, (x, h) in enumerate(((-0.22, 0.42), (-0.075, 0.5), (0.075, 0.28), (0.22, 0.36))):
+        box((0.13, 0.15, h), (x, 0.04, 1.33 + h / 2), pedra, "dedo", (0.25, 0, 0))
+        if h < 0.4:
+            box((0.12, 0.14, 0.03), (x, 0.06, 1.33 + h), m["hole"], "quebra", (0.25, 0, 0))
+    tube("polegar", [(-0.3, -0.06, 1.02), (-0.46, -0.08, 1.24)], 0.07, pedra, 8)
+    elipse((1.0, 0.7, 0.3), (0.55, -0.55, 0.0), areia, "areia_frente")
+    elipse((0.9, 0.8, 0.35), (0.1, 0.35, 0.1), areia, "areia_braco")
+    return (2.2, 2.2)
+
+
+BUILDERS["soter_mao"] = (escala(girar(soter_mao, -45, (0.0, 0.0)), 1.35), MID)
+
+
 for _name, _fn in (("geral_cabeca_a", lambda: geral_cabeca(0)), ("geral_cabeca_b", lambda: geral_cabeca(1))):
     BUILDERS[_name] = (escala(girar(_fn, -45, (0.0, 0.0)), 1.35), MID)
 
@@ -3911,7 +3940,7 @@ def ilha_caixa():
     return (0.0, 0.0)
 
 
-def ilha_tora():
+def ilha_tora(areia_on=True):
     """Tora de deriva das ilhas (extra_fixture.gd "log"), r2: tronco de palmeira com casca, deitado e meio enterrado
     na areia (montinhos dos lados), nós, a ponta cortada para a frente com anéis e um galho quebrado; o papiro que
     boia em cima segue em código (âncora "papiro")."""
@@ -3929,7 +3958,7 @@ def ilha_tora():
     for (y, ang) in ((0.35, 0.0), (0.78, 2.0)):
         M.cylinder(0.035, 0.04, 0.0, m["post"], 6, name="no").location = (0.28 - r * 0.9, y, z + 0.05)
     tube("galho", [(0.38, 0.62, z + r * 0.8), (0.5, 0.7, z + r * 0.8 + 0.22)], lambda t: 0.045 - 0.02 * t, casca, 6)
-    for (x, y, s) in ((0.08, 0.1, 0.18), (0.1, 0.7, 0.2), (0.5, 0.3, 0.18), (0.5, 0.95, 0.16), (0.28, -0.2, 0.14)):
+    for (x, y, s) in ((0.08, 0.1, 0.18), (0.1, 0.7, 0.2), (0.5, 0.3, 0.18), (0.5, 0.95, 0.16), (0.28, -0.2, 0.14)) if areia_on else ():
         o = M.cylinder(s, 0.07, 0.0, areia, 10, name="areia")
         o.location = (x, y, 0.0)
         o.scale = (1.0, 1.6, 1.0)
@@ -3977,7 +4006,7 @@ for _name, _fn, _cv in (("ped_obelisco_giro", ped_obelisco_giro, SMALL), ("ped_a
         ("ped_nicho_aberto", lambda: ped_nicho(True), SMALL), ("mec_sino_pescador", mec_sino_pescador, SMALL),
         ("ilha_altar", lambda: ilha_altar(False), SMALL), ("ilha_altar_aberto", lambda: ilha_altar(True), SMALL),
         ("ilha_bau", lambda: ilha_bau(False), SMALL), ("ilha_bau_aberto", lambda: ilha_bau(True), SMALL),
-        ("ilha_caixa", ilha_caixa, SMALL), ("ilha_tora", ilha_tora, SMALL), ("ilha_tabuinha", ilha_tabuinha, SMALL),
+        ("ilha_caixa", ilha_caixa, SMALL), ("ilha_tora", ilha_tora, SMALL), ("ilha_tora_sem_areia", lambda: ilha_tora(False), SMALL), ("ilha_tabuinha", ilha_tabuinha, SMALL),
         ("reg_tabua", lambda: reg_tabua(False), SMALL), ("reg_papiro", lambda: reg_tabua(True), SMALL)):
     BUILDERS[_name] = (_fn, _cv)
 

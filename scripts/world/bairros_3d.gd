@@ -102,11 +102,17 @@ const SWAPS := {
 	# Santuário Soterrado da Maré: pórtico afundado, colunas tombadas com cracas, estátua enterrada até o peito,
 	# muros com a marca das marés e braseiros de bronze esverdeado.
 	"buried": {"arch": "soter_portico", "rubble": "soter_coluna", "statue": "soter_estatua", "wall": "soter_muro",
-		"torch": "soter_braseiro"},
+		"torch": "soter_braseiro",
+		# As duas cabeças ficavam uma por cima da outra: a de trás vira a mão de pedra, na mesma duna e base (24/12).
+		"kit_cabeca_soterrada@-9.0;35.9": "soter_mao"},
 	# Escadaria dos Peregrinos: pórtico na boca norte (onde chegam os viajantes da estrada das caravanas; só os
 	# pés do arco têm base), estelas votivas, banca da aguadeira, esteiras de oração e braseiros.
 	"pilgrim": {"arch": "pere_portico", "statue": ["pere_estela", "pere_estela_b"], "stall": "pere_banca_agua",
-		"kit_tapete": "pere_esteiras", "torch": ["sinos_braseiro", "sinos_braseiro_b"]},
+		"kit_tapete": "pere_esteiras", "torch": ["sinos_braseiro", "sinos_braseiro_b"],
+		# A pedra cinza chata perto do obelisco (e a outra do bairro): o entulho novo (24/12).
+		"rubble": ["arq_entulho", "arq_entulho_b"],
+		# Os três altares de oferenda: o altar de pedra com vela e oferendas (o suporte _b fica para a Praça dos Sinos).
+		"kit_oferenda": "sinos_oferenda"},
 }
 ## Peças novas (nome, tile, sólida). O mastro fica sobre o muro, sem colisão (PORTO_NATURAL §8.1).
 const NOVAS := {
@@ -193,7 +199,9 @@ const GLOBAL := {"kit_lenha": "jard_lenha", "crate": ["geral_caixa_a", "geral_ca
 ## Peças cuja arte não traz sombra no chão: ficam com a base pintada antiga (world_prop.draw_ground).
 const SOMBRA_ANTIGA: Array[String] = []
 const EM_TODA_PARTE := ["pillar", "statue", "kit_sarcofago", "kit_cabeca_soterrada", "kit_tenda", "kit_sacos", "kit_carroca",
-	"kit_anforas", "kit_poco", "kit_lenha", "kit_armas", "kit_estela"]
+	"kit_anforas", "kit_poco", "kit_lenha", "kit_armas", "kit_estela",
+	# Os altares de oferenda antigos (caixa bege e verde, tampo laranja) que sobravam na Escadaria (24/12).
+	"kit_oferenda"]
 ## Peças sem colisão que mudam de lugar (tipo@x;y → tile novo): a touceira que tapava os pilares da pérgula.
 ## Marcos grandes: a mesma forma, base, porta e colisão do monumento antigo, com a textura nova, em qualquer bairro.
 const MARCOS := {"grand_temple": "marco_templo", "lighthouse": "marco_farol", "grand_obelisk": "marco_obelisco", "grand_arch": "marco_arco"}
