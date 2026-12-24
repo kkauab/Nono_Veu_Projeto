@@ -34,6 +34,9 @@ var mirror := false
 ## um último trecho de chegada até a vaga paralela (tempos e paradas dos estivadores não mudam).
 var heading := "ne"
 var berth_heading := ""
+## Cena do cais (cais_vivo.gd): px a mais de água entre o casco e o cais, e chegada que freia perto da vaga.
+var afasta := 0.0
+var suave := false
 var _pull_off := false
 var _route := PackedVector2Array()
 var _point := 0
@@ -85,15 +88,33 @@ func _berth_3d() -> void:
 	if place.is_empty():
 		return
 	berth_heading = place["heading"]
-	if place["shift"] != Vector2.ZERO:
-		var old := arrive[arrive.size() - 1]
-		arrive.append(old + place["shift"])
+	var old := arrive[arrive.size() - 1]
+	var shift: Vector2 = place["shift"]
+	if afasta != 0.0:
+		shift -= _lado(old + shift) * afasta
+	if shift != Vector2.ZERO:
+		arrive.append(old + shift)
 		# Para sair, primeiro se afasta de lado até a vaga antiga; dali segue a rota de sempre.
 		if astern.is_empty():
 			leave.insert(0, old)
 		else:
 			astern.insert(0, old)
 		_pull_off = true
+
+
+## Direção na tela do costado para o cais, com o navio na vaga.
+func lado_do_cais() -> Vector2:
+	return _lado(arrive[arrive.size() - 1])
+
+
+func _lado(berth: Vector2) -> Vector2:
+	var side := Objetos3D.heading_vector(berth_heading).orthogonal()
+	for k in range(0, 240, 2):
+		if Objetos3D.over_floor(berth + side * k):
+			return side
+		if Objetos3D.over_floor(berth - side * k):
+			return -side
+	return side
 
 
 func _physics_process(delta: float) -> void:
@@ -129,6 +150,8 @@ func _step(delta: float) -> void:
 			if _clock >= dock_time: _set_state("astern" if not astern.is_empty() else "leaving")
 		"arriving", "astern", "leaving":
 			var speed := ASTERN_SPEED if state == "astern" else SAIL_SPEED
+			if suave and state == "arriving":
+				speed *= clampf(position.distance_to(arrive[arrive.size() - 1]) / 90.0, .35, 1.0)
 			var target := _route[_point]
 			var offset := target - position
 			var travel := speed * delta

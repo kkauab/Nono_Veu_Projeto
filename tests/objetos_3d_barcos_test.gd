@@ -45,7 +45,7 @@ func _rope(label: String, node: Node) -> void:
 
 
 ## Confere um navio parado desenhado com a arte `name` e o pivô em `at` (px do mundo).
-func _moored(label: String, name: String, at: Vector2, must_dock: bool) -> void:
+func _moored(label: String, name: String, at: Vector2, must_dock: bool, afasta := 0.0) -> void:
 	var item := Objetos3D.entry(name)
 	check(not item.is_empty(), "%s: arte %s instalada" % [label, name])
 	if item.is_empty():
@@ -63,8 +63,14 @@ func _moored(label: String, name: String, at: Vector2, must_dock: bool) -> void:
 		# Barco pequeno: encosta de lado ("lado") ou pela ponta ("ponta", a balsa de travessia).
 		var mode := Objetos3D.small_mode(name)
 		var far := Objetos3D._contact(name, heading, mode == "ponta") if mode != "" else Objetos3D._broadside(Objetos3D._sampled(name, "linha_dagua", Objetos3D.GAP_MAX), heading)
+		# Navio da cena do cais (cais_vivo.gd): fica `afasta` px mais longe, para a prancha.
+		var desvio := Vector2.ZERO
+		if afasta > 0.0:
+			for lado in [Objetos3D.heading_vector(heading).orthogonal(), -Objetos3D.heading_vector(heading).orthogonal()]:
+				if _floor_hits(far, at + lado * afasta) > 0:
+					desvio = lado * afasta
 		check(_floor_hits(near, at) == 0, "%s: pelo menos %d px de água entre o casco e o cais" % [label, int(Objetos3D.GAP_MIN)])
-		check(_floor_hits(far, at) > 0, "%s: o %s encosta no cais a até %d px" % [label, "ponta" if mode == "ponta" else "costado", int(Objetos3D.GAP_MAX)])
+		check(_floor_hits(far, at + desvio) > 0, "%s: o %s encosta no cais a até %d px" % [label, "ponta" if mode == "ponta" else "costado", int(Objetos3D.GAP_MAX + desvio.length())])
 		if mode != "":
 			# Nenhuma parte (casco, vara, remos, cabo) toca areia, margem, água rasa, tablado ou ponte, com 2 px de
 			# folga; e quem encosta é um cais de verdade (tablado ou pedra), não a praia.
@@ -195,7 +201,7 @@ func _run() -> void:
 			ship.advance(.25)
 		check(ship.state == "docked", "%s atraca" % ship.ship_id)
 		check(ship.heading == ship.berth_heading and not ship.berth_heading.is_empty(), "%s fica de lado na vaga lida do cais" % ship.ship_id)
-		_moored(ship.ship_id, Objetos3D.trade_art("docked", ship.heading), ship.global_position, true)
+		_moored(ship.ship_id, Objetos3D.trade_art("docked", ship.heading), ship.global_position, true, ship.afasta)
 		ship.queue_redraw()
 		await process_frame
 		_water(ship.ship_id, ship)
