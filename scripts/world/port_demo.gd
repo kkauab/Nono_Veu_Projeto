@@ -4,7 +4,9 @@ const Layout = preload("res://scripts/world/port_layout.gd")
 const Hud = preload("res://scripts/ui/game_hud_v6.gd")
 const Inputs = preload("res://scripts/core/input_bindings.gd")
 const Dressing = preload("res://scripts/world/port_dressing.gd")
-const Opening = preload("res://scripts/ui/opening_cutscene.gd")
+## Abertura em teatro de sombras. "-- --abertura-antiga" volta à anterior, com retratos.
+const Opening = preload("res://scripts/ui/opening_shadow.gd")
+const FormerOpening = preload("res://scripts/ui/opening_cutscene.gd")
 const LEVER_FLAGS := {"alavanca": "shortcut", "alavanca_aqueduct": "aqueduct", "alavanca_eco": "echo"}
 const Story = preload("res://scripts/world/port_story.gd")
 const Life = preload("res://scripts/world/port_life.gd")
@@ -720,16 +722,17 @@ func start_journey() -> void:
 func _resume_journey(after_arrival := false) -> void:
 	hud.show_overlay("")
 	if after_arrival:
-		hud.toast("O caminho dos armazéns segue a leste, depois do mercado. [E] interagir · [Esc] ajuda", Color("d8c9a8"), 6)
+		hud.toast("O caminho dos armazéns segue a leste, depois do mercado · [E] interagir, [Esc] ajuda", Color("d8c9a8"), 6)
 		return
-	hud.toast("Senu desperta à margem da Inversão. [E] interagir · [Esc] ajuda", Color("d8c9a8"), 5)
+	hud.toast("Senu desperta à margem da Inversão · [E] interagir, [Esc] ajuda", Color("d8c9a8"), 5)
 
 func _play_opening() -> void:
 	if opening_active: return
 	# Rodar o jogo sem o editor depois de uma atualização deixa o cache de classes
 	# (.godot) velho, e a abertura pode não compilar: segue sem ela em vez de
 	# esconder o mundo e travar numa tela preta. JOGAR.cmd reimporta nesses casos.
-	var opening_script: Script = Opening
+	var former: bool = "--abertura-antiga" in OS.get_cmdline_user_args() or get_tree().has_meta("nono_abertura_antiga")
+	var opening_script: Script = FormerOpening if former else Opening
 	if not opening_script.can_instantiate():
 		push_error("A abertura não pôde ser carregada; reimporte o projeto (JOGAR.cmd faz isso).")
 		_resume_journey()
@@ -744,7 +747,7 @@ func _play_opening() -> void:
 	_opening_layer.name = "OpeningCinematic"
 	_opening_layer.layer = 80
 	add_child(_opening_layer)
-	_opening_player = Opening.new()
+	_opening_player = opening_script.new()
 	_opening_player.connect("finished", _opening_finished)
 	_opening_layer.add_child(_opening_player)
 	# The arrival is staged on the Cais dos Esquecidos itself; Senu is handed over there.
@@ -761,7 +764,10 @@ func _opening_finished() -> void:
 	world_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	world_container.show()
 	var follow := player.get_node_or_null("IsometricCamera") as Camera2D
-	if follow != null: follow.reset_smoothing()
+	if follow != null:
+		follow.reset_smoothing()
+		# Sem isto, o primeiro quadro do jogo ainda mostra o lugar onde a câmera estava antes.
+		follow.force_update_scroll()
 	player.controls_enabled = true
 	hud.show()
 	hud.set_process_unhandled_input(true)

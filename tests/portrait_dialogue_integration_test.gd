@@ -102,6 +102,8 @@ func _run() -> void:
 	root.content_scale_size = Vector2i(1280,720)
 	root.size = Vector2i(1280,720)
 	check_delivery_independence()
+	# Os retratos vivem na abertura anterior, que continua disponível por --abertura-antiga.
+	set_meta("nono_abertura_antiga", true)
 	world = load("res://scenes/boot/main.tscn").instantiate()
 	root.add_child(world)
 	current_scene = world
