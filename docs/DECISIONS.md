@@ -67,6 +67,7 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 - **Descoberta sem interferência (13/12/2026, Kauã):** mapas e menus não mostram porcentagem de completude nem marcam segredos ou lugares não visitados; só o que Senu já viu (ou o que o jogador comprou, como o mapa da loja).
 - **Porto 1,5× (13/12/2026, Kauã):** o mundo cresce por `PortLayout.WORLD_SCALE` sem reescrever coordenadas; construções e atores mantêm o tamanho e os interiores ficam na escala antiga. Monumentos grandes são 3D+2D envelhecidos (pedra gasta, areia, paleta v7), peças próprias por distrito; o v7 continua para as peças genéricas. Detalhes em [MAPA_AMPLIADO.md](MAPA_AMPLIADO.md).
 - **Porto em terra firme (14/12/2026, Kauã):** nada de lajes sobre o mar. Distritos cercados por muro baixo em terra; o mar só na costa, na bacia do porto interno e no canal do Cais do Cobre; tanques pequenos ficam água. Detalhes em [MAPA_AMPLIADO.md](MAPA_AMPLIADO.md).
+- **Sem giro nas casas (24/12/2026, Kauã):** o jogador não gira mais a sala; Z e X ficam livres e a vista é sempre a do lado 0. Substitui a decisão abaixo; a conta das vistas continua no código para os testes.
 - **Giro das salas (14/12/2026, Gustavo):** dentro das casas a câmera gira com Z/X em passos de 90°, animado, e para só nos quatro lados isométricos (pixel art, colisão e profundidade certas). Lados ímpares espelham a arte; peças com frente mostram as costas; as quatro paredes têm detalhes. A vista não é salva e volta ao lado 0 ao entrar e sair. Detalhes em [MUNDO_CONSTRUCOES.md](MUNDO_CONSTRUCOES.md).
 - **Casas do Mercado (15/12/2026, Gustavo):** os dois armazéns do Mercado das Cinzas abrem como Depósito das Cargas (cargas lacradas e sem dono, do registro do mercador) e Casa de Pesagem (a balança de Thoth e Maat). Quem só conversa usa o objeto `talker`, com falas em sequência que não são salvas; moradores novos sem folha antiga são sempre 3D+2D. Interação perto de uma porta não pode disputar a tecla: o santuário e a estela do Mercado foram afastados das portas, com os mesmos IDs. Detalhes em [MUNDO_CONSTRUCOES.md](MUNDO_CONSTRUCOES.md).
 - **Todo armazém de distrito abre (15/12/2026, Gustavo):** Sacristia das Oferendas (Santuário da Primeira Palavra), Salgadeira da Estrada e Armazém do Cobre completam os nove interiores; cada um tem um morador 3D+2D que só conversa e um tema do próprio distrito. A pedra de meditação da partida (`hub`) saiu de diante da porta e foi para (−2; −3); o renascimento segue em `hub_spawn`. Interiores novos ficam à direita, a cada 44 tiles (x 320, 364, 408, 452, 496). Detalhes em [MUNDO_CONSTRUCOES.md](MUNDO_CONSTRUCOES.md).
@@ -122,3 +123,30 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 - A câmera sobe até 120 px só perto das três saídas do norte; no resto do jogo ela continua a de sempre (escolha do Kauã, 22/12/2026).
 - Gente e camelos entram e saem pelas três estradas (pedido do Kauã, 23/12/2026), só visuais e poucos por vez. O muro se abre só no desenho; o Senu continua sem passar.
 - A terra nova fica em `layout.far_land`, separada de `layout.land`. Detalhes em `docs/CONTINENTE_NORTE.md`.
+
+## Avisos no canto, 25/12/2026 (Kauã: "Gostei desse estilo")
+- Todo aviso de `hud.toast()` aparece no canto inferior direito, só com ícone e texto, sem caixa, em Alegreya Sans suave (`scripts/ui/corner_notice.gd`). Numa frase com " · ", a primeira parte é o título e o resto vira a linha menor; "+N" no começo vai para depois do título. O ícone aparece só em ganhos.
+- O convite de interação (tecla E ao lado do objeto) segue o mesmo estilo desde 25/12: sem caixa, só a tecla com moldura (`scripts/ui/interaction_prompt.gd`).
+- No mesmo dia o resto do HUD de exploração seguiu (Kauã: "Top!!"): balão de conversa em fundo escuro, nome do lugar, nome e barra do chefe, nome da arma e "Mapa atualizado".
+- Alegreya Sans vale no jogo inteiro (25/12, Kauã: "Eu quero que essas fontes sejam aplicadas no jogo todo"): Medium na leitura, Bold nos títulos, sempre com algarismos altos (`assets/fonts/letra_leitura.tres` e `letra_titulo.tres`, usadas por `ui_typography.gd`). Acabou a regra de múltiplos de 16 px; no caderno o mínimo é 20 e a leitura segue em 32. A tela inicial é redesenhada em trabalho próprio.
+
+## Abertura em teatro de sombras, 25/12/2026 (Kauã: "Reimagine por inteiro, com o A")
+- Sombra é o que já passou ou é contado; a cor só chega quando Senu pisa no porto e o jogador assume. Não misturar retratos nem sprites coloridos dentro do teatro.
+- O texto das 31 falas continua o aprovado. A legenda usa Alegreya Sans; o pescador só aparece como "Djedi" depois de dizer o nome, e o perde na fala em que se esquece.
+- A abertura anterior, com retratos, fica guardada e volta com `--abertura-antiga`.
+
+## Cenas do Porteiro e gancho das Catacumbas, 25/12/2026 (Kauã: "Gostei, pode implementar")
+- Chegada, derrota e limiar usam o teatro de sombras da abertura; a metade da luta fica no mapa, só sem cor, para não quebrar o ritmo.
+- As falas do Porteiro não mudaram. As do limiar são novas. A mão que escreve o nome de Senu fica sem dono: o jogo só levanta a suspeita sobre Iri.
+- Os balões antigos voltam com `--cenas-porteiro-antigas`. Detalhes em `docs/CENAS_PORTEIRO.md`.
+
+## Músicas, 25/12/2026 (Kauã: "TOP GOSTEI")
+- Todas as músicas nascem do mesmo tema de nove notas, e a nona nunca toca: fica guardada para um momento futuro da história. Música nova deve citar o tema e também parar na oitava.
+- Cada bairro tem seu clima; a arena fica muda até a luta. O Porteiro tem uma música por fase, trocada no grito dele.
+- Instrumentos reais de uso livre (CC0). Detalhes em `docs/MUSICAS.md`; volta com `--musicas-antigas`.
+
+## Tela inicial "o véu", 25/12/2026 (Kauã: "FICOU MUITO BOM")
+- O pôr do sol é o véu: o céu do deserto é um pano bordado, a fenda mostra a noite, e Senu caminha até ela. A pintura é própria, sem peças do jogo; ao começar a jornada o pano se abre inteiro.
+- Letreiro e símbolo novos: nove véus pendurados, e o nono é a letra V. Menu só com letra, sem caixas; sem jornada guardada, "Retomar jornada" não aparece.
+- Sons só desta tela: passar pelas opções toca as notas do tema do jogo, e a nona continua sem tocar.
+- O carregamento existe porque montar o porto trava o jogo por alguns segundos (na abertura e ao recomeçar): os nove véus do símbolo se acendem um a um. Detalhes em `docs/TELA_INICIAL.md`.

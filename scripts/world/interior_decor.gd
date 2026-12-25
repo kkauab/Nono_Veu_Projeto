@@ -22,6 +22,7 @@ extends RefCounted
 const Layout = preload("res://scripts/world/port_layout.gd")
 const InteriorArt = preload("res://scripts/world/interior_art.gd")
 const RoomView = preload("res://scripts/world/room_view.gd")
+const Moveis3D = preload("res://scripts/world/moveis_3d.gd")
 const WALL_HEIGHT := 62.0
 ## Altura (px) da abertura das janelas de interiors_decor_v1, para a luz partir dela.
 const WINDOW_LOW := 35.0
@@ -41,6 +42,11 @@ static func draw_wall_pieces(canvas: CanvasItem, view: RoomView) -> void:
 		if name == "note":
 			canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 			_note(canvas, view, wall, float(piece[2]))
+			continue
+		if Moveis3D.has_wall(name):
+			var side := view.side(wall)
+			canvas.draw_set_transform_matrix(view.wall_transform(wall, float(piece[2]), side))
+			Moveis3D.draw_wall(canvas, name, side)
 			continue
 		var native := "left" if InteriorArt.placement(name) == "wall_left" else "right"
 		canvas.draw_set_transform_matrix(view.wall_transform(wall, float(piece[2]), native))

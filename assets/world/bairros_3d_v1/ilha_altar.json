@@ -1,0 +1,31 @@
+{
+  "name": "ilha_altar",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    68,
+    112,
+    57,
+    50
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 50,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "ibis": [
+      0.0,
+      -36.8
+    ]
+  }
+}

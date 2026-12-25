@@ -3,6 +3,8 @@ extends RefCounted
 ## Catálogo de Animais Terrestres do Porto dos Esquecidos (docs/MUNDO_VIDA.md).
 ## Cães (Tesem Real e Guarda Anúbis) e Gatos (Mau Egípcio e Sagrado de Bastet).
 ## Define raças, comportamentos, pontos de repouso e rotas no mundo.
+## `walk_speed_3d`: passeio com a arte 3D (animals_3d_v1), um quadro a cada `passo_px` do manifesto a
+## 15 quadros/s, sem a pata deslizar; com -- --objetos-antigos vale `walk_speed`. A fuga (`run_speed`) é a mesma.
 ## `scale` só muda a sombra: a arte é desenhada em escala 1 (pixels nítidos).
 ## `flee_dist` é o raio em que Senu andando assusta; correndo vale 1,5×,
 ## atacando 2,5× (animal_life.gd). A casa fica em chão livre, longe de
@@ -15,6 +17,7 @@ const BREEDS := {
 		"row": 0,
 		"scale": Vector2(0.95, 0.95),
 		"walk_speed": 45.0,
+		"walk_speed_3d": 18.0,
 		"run_speed": 110.0,
 		"flee_dist": 65.0
 	},
@@ -24,6 +27,7 @@ const BREEDS := {
 		"row": 1,
 		"scale": Vector2(0.95, 0.95),
 		"walk_speed": 48.0,
+		"walk_speed_3d": 18.0,
 		"run_speed": 115.0,
 		"flee_dist": 60.0
 	},
@@ -33,6 +37,7 @@ const BREEDS := {
 		"row": 2,
 		"scale": Vector2(1.05, 1.05),
 		"walk_speed": 55.0,
+		"walk_speed_3d": 27.0,
 		"run_speed": 125.0,
 		"flee_dist": 40.0
 	},
@@ -42,6 +47,7 @@ const BREEDS := {
 		"row": 3,
 		"scale": Vector2(1.12, 1.12),
 		"walk_speed": 50.0,
+		"walk_speed_3d": 27.0,
 		"run_speed": 120.0,
 		"flee_dist": 45.0
 	}

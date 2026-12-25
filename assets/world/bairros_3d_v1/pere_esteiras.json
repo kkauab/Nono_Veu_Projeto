@@ -1,0 +1,25 @@
+{
+  "name": "pere_esteiras",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    72,
+    136,
+    50,
+    25
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 25,
+  "metodo": "textura_v3"
+}

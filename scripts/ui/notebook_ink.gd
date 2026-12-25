@@ -3,8 +3,7 @@ extends RefCounted
 ##
 ## O caderno ocupa 960 × 540 unidades lógicas, multiplicadas por hud._factor; o projeto ainda estica o
 ## canvas até a janela. Formas e texturas usam D (1 D = 1 pixel da janela em 1080p). O texto é
-## desenhado direto em pixels da janela, posição arredondada, com a PixelOperator só em múltiplos de
-## 16 px — a mesma regra da tela das Emanações — para não borrar em 1080p.
+## desenhado direto em pixels da janela, em posição arredondada, para não borrar em 1080p.
 ##
 ## Uso: no _draw do nó, chame begin(canvas, ui_scale) uma vez; depois todas as funções recebem D.
 
@@ -17,11 +16,10 @@ const LEAD := Color("a88b5e")
 const TILE := Color(.47, .33, .16, .07)
 const SEAL := Color("6f3322")
 const SEAL_LIGHT := Color("f2e2bc")
-const NATIVE_PX := 16
 ## Escala de letras do caderno (22/12/2026, pedido do Kauã: "as letras estão muito pequenas"), em
-## pixels reais a 1080p: 16 só para o fólio, marcas mínimas e nomes dentro do desenho do mapa;
+## pixels reais a 1080p: 20 só para o fólio, marcas mínimas e nomes dentro do desenho do mapa;
 ## 32 para tudo o que se lê; 48 nos títulos de entrada; 64 nos títulos de página.
-const SMALL := 16
+const SMALL := 20
 const BODY := 32
 const TITLE := 48
 const DISPLAY := 64
@@ -29,9 +27,9 @@ const LEADING := 40.0
 ## Só para os testes: quando é uma Array, cada texto desenhado entra nela com a sua caixa em D.
 static var trace: Variant = null
 
-## Fonte comum (PixelOperator Bold) e de títulos (PixelOperator HB), como no design.
+## Alegreya Sans: Medium no texto comum, Bold nos títulos e destaques.
 static func font(heavy := false) -> Font:
-	return Typography.body() if heavy else Typography.title()
+	return Typography.crisp(heavy)
 
 static func window_scale(canvas: CanvasItem) -> float:
 	if not canvas.is_inside_tree(): return 1.0
@@ -41,16 +39,9 @@ static func window_scale(canvas: CanvasItem) -> float:
 static func factor(canvas: CanvasItem, ui_scale: float) -> float:
 	return .5 * ui_scale * window_scale(canvas)
 
-## Tamanho real da fonte: múltiplo de 16 px; abaixo de 1080p segue proporcional para caber. Numa
-## janela quase em 1080p (com a barra de título, por exemplo) encosta no múltiplo de 16 vizinho,
-## para as letras não ficarem com pixels desiguais.
+## Tamanho real da fonte na janela.
 static func px(canvas: CanvasItem, ui_scale: float, design: int) -> int:
-	var f := factor(canvas, ui_scale)
-	var raw := design * f
-	var near := NATIVE_PX * maxi(1, roundi(raw / NATIVE_PX))
-	if absf(near - raw) <= raw * .06: return near
-	if f < .99: return maxi(1, roundi(raw))
-	return NATIVE_PX * maxi(1, floori(raw / NATIVE_PX + .4))
+	return maxi(1, roundi(design * factor(canvas, ui_scale)))
 
 ## Transforma o desenho do nó para D.
 static func begin(canvas: CanvasItem, ui_scale: float) -> void:
@@ -61,11 +52,11 @@ static func _to_window(canvas: CanvasItem) -> Transform2D:
 	return canvas.get_viewport().get_final_transform() * canvas.get_global_transform_with_canvas()
 
 ## Largura do texto em D, medida no tamanho real.
-static func width(canvas: CanvasItem, ui_scale: float, text: String, size := 16, heavy := false) -> float:
+static func width(canvas: CanvasItem, ui_scale: float, text: String, size := SMALL, heavy := false) -> float:
 	return font(heavy).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px(canvas, ui_scale, size)).x / factor(canvas, ui_scale)
 
 ## Texto com o topo em `at` (D). align: 0 esquerda, 1 centro, 2 direita dentro de `box_width`.
-static func text(canvas: CanvasItem, ui_scale: float, value: String, at: Vector2, size := 16, color := INK, heavy := false, align := 0, box_width := 0.0) -> float:
+static func text(canvas: CanvasItem, ui_scale: float, value: String, at: Vector2, size := SMALL, color := INK, heavy := false, align := 0, box_width := 0.0) -> float:
 	var face := font(heavy)
 	var real := px(canvas, ui_scale, size)
 	var f := factor(canvas, ui_scale)
@@ -83,7 +74,7 @@ static func text(canvas: CanvasItem, ui_scale: float, value: String, at: Vector2
 	return w
 
 ## Quebra por palavras para caber em `max_width` D.
-static func wrap_lines(canvas: CanvasItem, ui_scale: float, value: String, max_width: float, size := 16, heavy := false) -> PackedStringArray:
+static func wrap_lines(canvas: CanvasItem, ui_scale: float, value: String, max_width: float, size := SMALL, heavy := false) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var line := ""
 	for word in value.split(" ", false):

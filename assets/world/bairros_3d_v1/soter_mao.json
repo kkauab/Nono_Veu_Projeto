@@ -1,0 +1,25 @@
+{
+  "name": "soter_mao",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    87,
+    135,
+    83,
+    84
+  ],
+  "base_m": [
+    2.2,
+    2.2
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 84,
+  "metodo": "textura_v3"
+}

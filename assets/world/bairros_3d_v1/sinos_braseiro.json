@@ -9,10 +9,10 @@
     160
   ],
   "used": [
-    87,
+    88,
     128,
-    19,
-    32
+    17,
+    31
   ],
   "base_m": [
     0.0,
@@ -20,6 +20,6 @@
   ],
   "foundations": [],
   "pixels_per_meter_vertical": 24.61,
-  "height_px": 32,
+  "height_px": 31,
   "metodo": "textura_v3"
 }

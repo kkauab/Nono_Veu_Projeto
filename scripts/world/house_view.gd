@@ -1,8 +1,9 @@
 extends Node
 
-## Giro da câmera dentro das casas (Gustavo, 14/12/2026; docs/MUNDO_CONSTRUCOES.md).
-## Z gira a sala 90° para um lado e X para o outro; quatro toques dão a volta
-## inteira. O giro é animado: piso, paredes, móveis e Senu acompanham o ângulo, e a
+## Vista da sala dentro das casas (Gustavo, 14/12/2026; docs/MUNDO_CONSTRUCOES.md).
+## Kauã tirou o giro do jogo em 24/12/2026: nenhuma tecla gira a sala, que fica sempre
+## no lado 0. `turn` continua aqui para os testes e as capturas, e a transparência das
+## peças altas segue valendo. O giro é animado: piso, paredes, móveis e Senu acompanham o ângulo, e a
 ## sala para sempre num dos quatro lados isométricos, onde a pixel art e a colisão
 ## ficam certas (room_view.gd). Durante o giro Senu não anda e a porta não abre.
 ## A vista não é salva: ao sair (e ao entrar) a sala volta ao lado 0.
@@ -50,14 +51,6 @@ func _process(delta: float) -> void:
 		_apply(lerpf(_from, _to, eased))
 		if _clock >= 1.0:
 			_finish()
-		return
-	var step := 0
-	if Input.is_action_just_pressed("rotate_view_left"):
-		step = -1
-	elif Input.is_action_just_pressed("rotate_view_right"):
-		step = 1
-	if step != 0:
-		turn(step)
 
 
 ## Estantes, forno e armeiro de costas ficam translúcidos quando Senu (ou o lojista)

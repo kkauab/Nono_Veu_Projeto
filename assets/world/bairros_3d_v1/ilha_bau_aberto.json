@@ -1,0 +1,31 @@
+{
+  "name": "ilha_bau_aberto",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    75,
+    124,
+    34,
+    37
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 37,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "brilho": [
+      -6.1,
+      -16.6
+    ]
+  }
+}

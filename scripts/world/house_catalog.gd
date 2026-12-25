@@ -44,16 +44,17 @@ const HOUSES := {
 		"wall_decor": [
 			["window_l", "left", -9.0],
 			["cloak_pegs_l", "left", -7.2],
+			# As armas da guarda vieram das paredes que não aparecem mais (24/12/2026).
+			["khopesh_pair_r", "left", -10.0],
+			["bow_quiver_l", "left", -6.0],
 			# Os riscos dos turnos ficam logo acima do bilhete do baú.
 			["tally_r", "right", 150.6],
 			["patrol_map_r", "right", 155.05],
 			# O bilhete do baú fica pregado na parede (antes era desenhado pelo objeto).
 			["note", "y0", 151.4],
-			# Paredes que só aparecem com a sala girada (Z / X; room_view.gd): x1, à
+			# Paredes que só apareciam com a sala girada (o giro saiu em 24/12/2026; room_view.gd): x1, à
 			# direita do fundo, e y1, a da porta.
 			["window_l", "x1", -9.5],
-			["khopesh_pair_r", "x1", -7.3],
-			["bow_quiver_l", "y1", 150.6],
 			# y0 e y1 nunca aparecem juntas: mais uma contagem de turnos, perto da porta.
 			["tally_r", "y1", 154.4]
 		],
@@ -109,10 +110,9 @@ const HOUSES := {
 		"wall_decor": [
 			["window_l", "left", -8.4],
 			["herbs_l", "left", -6.6],
+			["perfume_niche_r", "left", -5.3],
 			["nefertem_r", "right", 195.95],
-			# Paredes da sala girada: o nicho dos perfumes atrás das ânforas e os
-			# escaninhos das receitas junto da porta.
-			["perfume_niche_r", "x1", -7.0],
+			# Paredes que não aparecem no jogo: os escaninhos das receitas junto da porta.
 			["window_l", "x1", -9.4],
 			["recipe_scrolls_l", "y1", 190.9],
 			["nefertem_r", "y1", 195.3]
@@ -171,9 +171,10 @@ const HOUSES := {
 			["window_l", "left", -6.2],
 			["shelf_molds_r", "right", 235.8],
 			["djed_relief_r", "right", 239.05],
-			# Paredes da sala girada: a tábua das lâminas prontas, uma janela sobre a
-			# porta para o calor sair e mais um quadro de ferramentas.
-			["blades_board_r", "x1", -8.9],
+			# A tábua das lâminas prontas, entre as ferramentas e a janela.
+			["blades_board_r", "left", -7.15],
+			# Paredes que não aparecem no jogo: uma janela sobre a porta para o calor
+			# sair e mais um quadro de ferramentas.
 			["window_r", "x1", -6.4],
 			["window_r", "y1", 232.8],
 			["shelf_molds_r", "y1", 237.6]
@@ -228,13 +229,13 @@ const HOUSES := {
 		"wall_decor": [
 			["flap_l", "left", -8.6],
 			["tack_l", "left", -6.8],
-			["kilim_r", "right", 279.1],
-			# Paredes da sala girada: o couro das rotas sobre as almofadas, a outra aba
-			# aberta e os cordões de amuletos junto da entrada.
-			["route_hide_r", "x1", -7.4],
+			["kilim_r", "right", 278.35],
+			# O couro das rotas e os cordões de amuletos, um de cada lado do kilim.
+			["route_hide_r", "right", 279.65],
+			["amulet_strings_l", "right", 277.05],
+			# Paredes que não aparecem no jogo: a outra aba aberta e mais um kilim.
 			["flap_l", "x1", -9.4],
-			["kilim_r", "y1", 280.9],
-			["amulet_strings_l", "y1", 276.8]
+			["kilim_r", "y1", 280.9]
 		],
 		"floor_marks": [
 			["sand", Vector2(278.0, -6.3), .8],
@@ -290,12 +291,12 @@ const HOUSES := {
 		"wall_decor": [
 			["seal_tags_l", "x0", -8.6],
 			["tack_l", "x0", -6.6],
+			["cloak_pegs_l", "x0", -5.2],
 			["manifest_board_r", "y0", 324.2],
 			["window_r", "y0", 326.1],
 			# Paredes da sala girada.
 			["window_l", "x1", -8.8],
 			["tally_r", "x1", -6.6],
-			["cloak_pegs_l", "y1", 321.2],
 			["window_r", "y1", 325.6]
 		],
 		"floor_marks": [
@@ -359,9 +360,10 @@ const HOUSES := {
 			# A pesagem do coração pintada sobre a mesa dos pesos.
 			["weighing_scene_r", "y0", 365.0],
 			["cubit_rods_r", "y0", 369.4],
-			# Paredes da sala girada: os rolos dos registros e as contas riscadas.
+			# Os rolos dos registros, entre a pesagem pintada e a estante.
+			["recipe_scrolls_l", "y0", 366.2],
+			# Paredes que não aparecem no jogo: as contas riscadas.
 			["window_l", "x1", -9.4],
-			["recipe_scrolls_l", "x1", -7.4],
 			["tally_r", "y1", 365.0],
 			["window_r", "y1", 369.3]
 		],
@@ -425,10 +427,11 @@ const HOUSES := {
 			["vestment_pegs_l", "x0", -6.3],
 			["djed_relief_r", "y0", 409.85],
 			["window_r", "y0", 413.6],
-			# Paredes da sala girada: o nicho de Nefertem e as ervas do incenso.
+			# As ervas do incenso, acima do incensário.
+			["herbs_l", "y0", 412.35],
+			# Paredes que não aparecem no jogo: o nicho de Nefertem.
 			["nefertem_r", "x1", -8.0],
 			["window_l", "x1", -6.4],
-			["herbs_l", "y1", 408.8],
 			["window_r", "y1", 413.4]
 		],
 		"floor_marks": [
@@ -487,10 +490,10 @@ const HOUSES := {
 			["window_l", "x0", -7.2],
 			["window_r", "y0", 454.35],
 			["salt_tools_r", "y0", 456.6],
+			["net_hooks_l", "x0", -5.7],
 			# Paredes da sala girada.
 			["tally_r", "x1", -8.6],
 			["window_l", "x1", -6.6],
-			["net_hooks_l", "y1", 453.0],
 			["window_r", "y1", 457.6]
 		],
 		"floor_marks": [
@@ -552,9 +555,10 @@ const HOUSES := {
 			["window_l", "x0", -6.8],
 			["ship_relief_r", "y0", 501.45],
 			["window_r", "y0", 503.1],
-			# Paredes da sala girada: as etiquetas da carga e as contas do cais.
+			# As etiquetas da carga, ao lado da janela.
+			["seal_tags_l", "x0", -5.5],
+			# Paredes que não aparecem no jogo: as contas do cais.
 			["window_l", "x1", -9.3],
-			["seal_tags_l", "x1", -7.3],
 			["tally_r", "y1", 497.0],
 			["window_r", "y1", 501.6]
 		],

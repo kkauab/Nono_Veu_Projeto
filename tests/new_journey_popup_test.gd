@@ -88,18 +88,15 @@ func _run() -> void:
 		for i in range(3): await process_frame
 		check(hud.overlay == "new_journey" and hud.has_node("NewJourneyPopup"), "New journey opens a compact popup over the title")
 		var popup: Control = hud.get_node("NewJourneyPopup")
-		var panel: PanelContainer = popup.find_child("PopupPanel",true,false)
-		var confirm := button(popup,"Confirmar")
-		var cancel := button(popup,"Cancelar")
-		check(confirm != null and cancel != null and popup.find_children("*","Button",true,false).size() == 2, "Popup exposes exactly Confirmar and Cancelar")
+		var panel: Control = popup.find_child("PopupPanel",true,false)
+		var confirm := button(popup,"Começar de novo")
+		var cancel := button(popup,"Voltar")
+		check(confirm != null and cancel != null and popup.find_children("*","Button",true,false).size() == 2, "The question exposes exactly Começar de novo and Voltar")
 		check(cancel.has_focus(), "Cancel receives initial keyboard focus")
-		check(panel.size.x <= hud.size.x*.65 and panel.size.y <= hud.size.y*.65 and hud.get_global_rect().encloses(panel.get_global_rect()), "Popup stays compact and centered inside the window")
+		check(panel.size.x <= hud.size.x*.65 and panel.size.y <= hud.size.y*.65 and hud.get_global_rect().encloses(panel.get_global_rect()), "The question stays compact and inside the window")
 		var warning: Label = popup.find_child("OverwriteWarning",true,false)
-		check(warning.text.contains("último save será sobrescrito") and panel.get_global_rect().encloses(warning.get_global_rect()), "Overwrite warning fits in the popup")
-		var locked := true
-		for choice in hud._buttons:
-			locked = locked and choice.focus_mode == Control.FOCUS_NONE and choice.mouse_filter == Control.MOUSE_FILTER_IGNORE
-		check(locked, "Background title buttons cannot receive focus or clicks")
+		check(warning.text.contains("jornada guardada no Santuário da Primeira Palavra será substituída") and panel.get_global_rect().encloses(warning.get_global_rect()), "Overwrite warning fits in the popup")
+		check(hud._buttons.is_empty() and button(hud,"Sair") == null, "The question takes the place of the title options")
 		await key(KEY_TAB)
 		check(confirm.has_focus(), "Tab moves from Cancel to Confirm")
 		await key(KEY_TAB)
@@ -107,19 +104,19 @@ func _run() -> void:
 		await key(KEY_LEFT)
 		check(confirm.has_focus(), "Arrow navigation stays between the two choices")
 		var before := demo.restarted
-		await click_at(hud._offset + Vector2(115,310)*hud._factor)
-		check(hud.overlay == "new_journey" and demo.restarted == before, "Clicking the dimmed title cannot activate the background New journey button")
+		await click_at(hud._offset + Vector2(700,310)*hud._factor)
+		check(hud.overlay == "new_journey" and demo.restarted == before, "Clicking the painting neither confirms nor cancels")
 		await key(KEY_ESCAPE)
 		check(hud.overlay == "intro" and not hud.has_node("NewJourneyPopup"), "Escape cancels and restores the title menu")
 		check(JSON.stringify(demo.store.data) == data_before and FileAccess.get_file_as_string(demo.store.path) == disk_before, "Opening and cancelling preserve session data and the saved bytes")
 		hud.show_overlay("new_journey")
 		for i in range(3): await process_frame
-		await click_at(button(hud,"Cancelar").get_global_rect().get_center())
+		await click_at(button(hud,"Voltar").get_global_rect().get_center())
 		check(hud.overlay == "intro" and demo.restarted == before, "Actual Cancel click never restarts or overwrites progress")
 	hud.show_overlay("new_journey")
 	for i in range(3): await process_frame
 	var before := demo.restarted
-	var confirm := button(hud,"Confirmar")
+	var confirm := button(hud,"Começar de novo")
 	confirm.pressed.emit()
 	confirm.pressed.emit()
 	check(demo.restarted == before+1, "Repeated confirmation in one frame invokes the restart callback only once")

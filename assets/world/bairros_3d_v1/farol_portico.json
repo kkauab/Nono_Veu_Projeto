@@ -1,0 +1,25 @@
+{
+  "name": "farol_portico",
+  "canvas": [
+    440,
+    360
+  ],
+  "pivot": [
+    220,
+    300
+  ],
+  "used": [
+    180,
+    195,
+    77,
+    110
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 110,
+  "metodo": "textura_v3"
+}

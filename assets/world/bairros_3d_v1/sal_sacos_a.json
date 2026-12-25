@@ -1,0 +1,25 @@
+{
+  "name": "sal_sacos_a",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    74,
+    125,
+    53,
+    38
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 38,
+  "metodo": "textura_v3"
+}

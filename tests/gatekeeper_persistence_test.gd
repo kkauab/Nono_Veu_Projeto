@@ -36,7 +36,7 @@ func _run() -> void:
 	game.player.position=boss.position+Vector2(90,0)
 	boss.begin_intro()
 	game.gatekeeper_encounter._process(.02)
-	check(paused and game.hud.get_node_or_null("NpcSpeechBubble")!=null,"Intro enters the existing conversation UI")
+	check(paused and game.hud.overlay=="cena" and is_instance_valid(game.gatekeeper_encounter._film),"Intro opens the shadow theatre")
 	game.hud.show_overlay("") # Escape/close follows the same release path.
 	game.gatekeeper_encounter._process(.02)
 	check(not paused and game.player.controls_enabled and boss.encounter_active,"Closing dialogue cannot leave controls or pause locked")

@@ -10,9 +10,7 @@ static func install() -> void:
 		"interact": [KEY_E], "skill_tree": [KEY_T], "world_map": [KEY_M],
 		"pause_game": [KEY_ESCAPE], "quest_journal": [KEY_N],
 		# Bálsamo comprado no Empório de Merit (Gustavo, 27/10/2026).
-		"use_item": [KEY_R],
-		# Girar a sala dentro das casas (Gustavo, 14/12/2026; house_view.gd).
-		"rotate_view_left": [KEY_Z], "rotate_view_right": [KEY_X]
+		"use_item": [KEY_R]
 	}
 	for action in bindings:
 		if not InputMap.has_action(action):

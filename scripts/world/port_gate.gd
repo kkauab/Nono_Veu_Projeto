@@ -1,7 +1,10 @@
 extends StaticBody2D
 class_name PortGate
 const Art = preload("res://scripts/world/port_art.gd")
+const Portoes3D = preload("res://scripts/world/portoes_3d.gd")
 
+## Chave em port_layout.gd GATES; escolhe a arte 3D (portoes_3d.gd). Vazio: desenho em código.
+var gate_id := ""
 var end_a := Vector2(-32, -16)
 var end_b := Vector2(32, 16)
 var opened := false
@@ -59,6 +62,8 @@ func draw_slice(slice: GateSlice, step: int) -> void:
 	var to := end_a.lerp(end_b, minf(bars, step + .5) / bars) - slice.position
 	# Stone piers and a bronze lattice share the materials of the nearby ruins.
 	slice.draw_line(from + Vector2(0, 2), to + Vector2(0, 2), Color(.015, .03, .035, .3), 6)
+	if Portoes3D.draw_slice(self, slice, step):
+		return
 	slice.draw_line(from, to, dark, 4)
 	if not opened:
 		if step > 0 and step < bars:

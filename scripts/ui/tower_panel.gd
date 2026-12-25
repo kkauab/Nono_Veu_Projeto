@@ -338,7 +338,7 @@ func _draw() -> void:
 	var bottom := FIRST_ROW + list.size() * row_step(list.size())
 	var text := notice if _notice_time > 0.0 else description()
 	var color := notice_color if _notice_time > 0.0 else Color(IVORY, .82)
-	_text(text, Vector2(TEXT_X, bottom + 26), 11, color, false, 330)
+	_text(text, Vector2(TEXT_X, bottom + 26), 14, color, false, 330)
 	_draw_balance(Vector2(TEXT_X, bottom + 74))
 	_draw_keys(Vector2(TEXT_X, 510))
 	draw_set_transform(Vector2.ZERO)
@@ -358,7 +358,7 @@ func _draw_title() -> void:
 	_text(title(), Vector2(TEXT_X, 64), 24, IVORY, true)
 	var subtitle: String = {"menu": "Memória ancorada · vida restaurada", "forja": "Temperar uma arma encontrada", "banho": "Dissolver as emanações aprendidas",
 		"inscricao": "Gravar um glifo numa arma encontrada"}.get(mode, "Glifo para " + Families.display_name(game.store.data, Tower.weapon(glyph_weapon)) if Tower.weapon(glyph_weapon) != null else "")
-	_text(subtitle, Vector2(TEXT_X, 122), 11, MUTED)
+	_text(subtitle, Vector2(TEXT_X, 122), 14, MUTED)
 
 func _draw_row(index: int, row: Array) -> void:
 	var rect := row_rect(index, rows().size())
@@ -393,8 +393,8 @@ func _draw_row(index: int, row: Array) -> void:
 	_text(str(row[1]), Vector2(TEXT_X, rect.position.y + 27), 20, color, true)
 	if str(row[2]) != "":
 		var detail := str(row[2])
-		var width: float = _tw(detail, 12)
-		_text(detail, Vector2(rect.end.x - 18 - width, rect.position.y + 25), 12, GOLD if enabled else WARN)
+		var width: float = _tw(detail, 14)
+		_text(detail, Vector2(rect.end.x - 18 - width, rect.position.y + 25), 14, GOLD if enabled else WARN)
 	_fade_line(Vector2(52, rect.end.y + 4), 300, GOLD, .45)
 
 func _draw_balance(at: Vector2) -> void:
@@ -403,18 +403,18 @@ func _draw_balance(at: Vector2) -> void:
 	var x := at.x
 	if icons.get("obolo") != null: _pixel(icons["obolo"], Vector2(x + 5, at.y - 4), 11)
 	var coins := "%d óbolos" % Economy.coins(data)
-	_text(coins, Vector2(x + 16, at.y), 11, IVORY)
-	x += 16 + _tw(coins, 11) + 28
+	_text(coins, Vector2(x + 16, at.y), 14, IVORY)
+	x += 16 + _tw(coins, 14) + 28
 	if icons.get("nous") != null: _pixel(icons["nous"], Vector2(x + 4, at.y - 4), 12)
-	_text("%d Nous" % int(data["fragments"]), Vector2(x + 16, at.y), 11, IVORY)
+	_text("%d Nous" % int(data["fragments"]), Vector2(x + 16, at.y), 14, IVORY)
 
 func _draw_keys(at: Vector2) -> void:
 	var x := at.x
 	for pair in [["[E]", "Escolher"], ["[Esc]", "Levantar" if mode == "menu" else "Voltar"], ["[W/S]", "Mover"]]:
-		_text(pair[0], Vector2(x, at.y), 11, GOLD)
-		x += _tw(pair[0], 11) + 6
-		_text(pair[1], Vector2(x, at.y), 11, IVORY)
-		x += _tw(pair[1], 11) + 22
+		_text(pair[0], Vector2(x, at.y), 14, GOLD)
+		x += _tw(pair[0], 14) + 6
+		_text(pair[1], Vector2(x, at.y), 14, IVORY)
+		x += _tw(pair[1], 14) + 22
 
 ## Filete de bronze que some para a direita.
 func _fade_line(from: Vector2, length: float, color: Color, strength: float) -> void:
@@ -424,24 +424,18 @@ func _fade_line(from: Vector2, length: float, color: Color, strength: float) -> 
 		draw_line(a, a + Vector2(length / steps, 0), Color(color, strength * (1.0 - float(index) / steps)), 1.0)
 
 # Nitidez (16/12/2026): texto e ícones em pixels da janela, como na tela da Árvore
-# (emanations_screen.gd): posição inteira, fonte em múltiplos de 16 px e sem sobreamostragem.
-const EmanationsScreen = preload("res://scripts/ui/emanations_screen.gd")
-var _crisp := {}
+# (emanations_screen.gd): posição inteira e sem sobreamostragem.
+const Typography = preload("res://scripts/ui/ui_typography.gd")
 
 func _font_for(serif: bool) -> Font:
-	var key := "title" if serif else "body"
-	if not _crisp.has(key): _crisp[key] = EmanationsScreen.crisp_font(hud.title_font if serif else hud.font)
-	return _crisp[key]
+	return Typography.crisp(serif)
 
 func _window_scale() -> float:
 	if not is_inside_tree(): return 1.0
 	return maxf(.01, get_viewport().get_final_transform().get_scale().x)
 
 func _text_px(point_size: int) -> int:
-	var scale: float = hud._factor * _window_scale()
-	# Janela menor que 1280 × 720: segue proporcional para caber.
-	if scale < 1.32: return maxi(1, roundi(point_size * scale))
-	return 16 * maxi(1, floori(point_size * scale / 16.0 + .4))
+	return maxi(1, roundi(point_size * hud._factor * _window_scale()))
 
 ## Largura em unidades do HUD (960 × 540), medida no tamanho real da janela.
 func _tw(text: String, point_size: int, serif := false) -> float:

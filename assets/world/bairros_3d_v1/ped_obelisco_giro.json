@@ -1,0 +1,39 @@
+{
+  "name": "ped_obelisco_giro",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    84,
+    111,
+    25,
+    51
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 51,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "mostrador": [
+      0.0,
+      -18.2
+    ],
+    "sinal": [
+      0.0,
+      -31.7
+    ],
+    "topo": [
+      0.0,
+      -48.3
+    ]
+  }
+}

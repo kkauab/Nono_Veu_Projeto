@@ -6,7 +6,7 @@ extends RefCounted
 ## em unidades (u, v) do mapa: u = tx - ty e v = (tx + ty) × SQ, com tx, ty em tiles de
 ## port_layout.gd. Aqui entram só as salas que Senu conhece, os caminhos, o laço vermelho na sala
 ## atual e os nomes. As linhas são tinta lisa na resolução da janela (com antialias); os símbolos
-## das salas são pixel art em escala inteira; o texto segue notebook_ink.gd (16 px).
+## das salas são pixel art em escala inteira; o texto segue notebook_ink.gd (Ink.SMALL).
 ##
 ## Uso: crie um, ajuste known, hinted, current, center, scale e size, e chame draw(canvas, ui_scale)
 ## no _draw de um Control que corta o conteúdo (clip_contents), depois de Ink.begin. Tudo em D.
@@ -305,7 +305,7 @@ func _labels(canvas: CanvasItem, ui_scale: float, d: Dictionary) -> void:
 				placed = true
 				if id == selected and id != current:
 					Ink.frame(canvas, box.grow_individual(5, 3, 5, 3), RED, HALO)
-					Ink.text(canvas, ui_scale, option, box.position, 16, Ink.SEAL, true)
+					Ink.text(canvas, ui_scale, option, box.position, Ink.SMALL, Ink.SEAL, true)
 				else:
 					_halo_text(canvas, ui_scale, option, box.position, RED if id == current else INK, id == current)
 				break
@@ -347,8 +347,8 @@ func _hits(box: Rect2, boxes: Array[Rect2]) -> bool:
 
 func _halo_text(canvas: CanvasItem, ui_scale: float, text: String, at: Vector2, color: Color, heavy := false) -> void:
 	for offset in [Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2), Vector2(2, 2), Vector2(-2, -2), Vector2(2, -2), Vector2(-2, 2)]:
-		Ink.text(canvas, ui_scale, text, at + offset, 16, HALO, heavy)
-	Ink.text(canvas, ui_scale, text, at, 16, color, heavy)
+		Ink.text(canvas, ui_scale, text, at + offset, Ink.SMALL, HALO, heavy)
+	Ink.text(canvas, ui_scale, text, at, Ink.SMALL, color, heavy)
 
 func _spaced_width(canvas: CanvasItem, ui_scale: float, text: String, spacing: float) -> float:
 	var w := 0.0

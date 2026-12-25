@@ -1,0 +1,31 @@
+{
+  "name": "mec_selo_aberto",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    75,
+    130,
+    43,
+    43
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 43,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "disco": [
+      0.0,
+      -2.8
+    ]
+  }
+}

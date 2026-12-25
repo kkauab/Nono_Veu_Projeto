@@ -8,6 +8,7 @@ extends RefCounted
 const Catalog = preload("res://scripts/world/port_life_catalog.gd")
 const Townsperson = preload("res://scripts/world/townsfolk.gd")
 const TradeShip = preload("res://scripts/world/trade_ship.gd")
+const CaisVivo = preload("res://scripts/world/cais_vivo.gd")
 const Economy = preload("res://scripts/economy/economy.gd")
 const Sfx = preload("res://scripts/audio/sfx.gd")
 ## Folga dos caminhos em volta do cenário: corpo de 5 px e mais um pouco.
@@ -46,8 +47,10 @@ static func build(game) -> void:
 		ship.dock_time = definition["dock"]
 		ship.away_time = definition["away"]
 		ship.phase = definition["phase"]
+		CaisVivo.prepara_navio(ship)
 		game.actors.add_child(ship)
 		ships[definition["id"]] = ship
+	var people := {}
 	for definition in Catalog.TOWNSFOLK:
 		var person := _person(definition, "townsfolk")
 		person.speed = definition["speed"]
@@ -65,11 +68,14 @@ static func build(game) -> void:
 			var from: Vector2 = person.stops[index - 1]["at"]
 			person.stops[index]["path"] = nav.route(from, person.stops[index]["at"])
 		game.actors.add_child(person)
+		people[definition["id"]] = person
+	CaisVivo.build(game, ships, people, nav)
 
 
 static func activate(game, item) -> bool:
 	if item.kind == "vendor":
 		return _buy(game, item)
+	CaisVivo.conversa(item)
 	if item.item_id == "mendigo_alaude":
 		return _talk_beggar(game, item)
 	var line: String = item.lines[item.talks % item.lines.size()] if not item.lines.is_empty() else "..."

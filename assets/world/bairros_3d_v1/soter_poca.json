@@ -1,0 +1,25 @@
+{
+  "name": "soter_poca",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    80,
+    142,
+    35,
+    19
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 19,
+  "metodo": "textura_v3"
+}

@@ -1,0 +1,35 @@
+{
+  "name": "portao_boss_entry_aberto",
+  "canvas": [
+    300,
+    224
+  ],
+  "pivot": [
+    150,
+    150
+  ],
+  "used": [
+    35,
+    32,
+    231,
+    176
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 176,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "pilar_a": [
+      101.9,
+      -50.9
+    ],
+    "pilar_b": [
+      -101.9,
+      50.9
+    ]
+  }
+}

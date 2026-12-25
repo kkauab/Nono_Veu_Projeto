@@ -1,0 +1,39 @@
+{
+  "name": "mec_comporta",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    108,
+    186,
+    36,
+    39
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 39,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "regua_base": [
+      -4.5,
+      -7.0
+    ],
+    "regua_topo": [
+      -4.5,
+      -19.3
+    ],
+    "roda": [
+      -2.2,
+      -31.5
+    ]
+  }
+}

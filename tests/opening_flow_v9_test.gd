@@ -1,5 +1,5 @@
 extends SceneTree
-const Opening = preload("res://scripts/ui/opening_cutscene.gd")
+const Opening = preload("res://scripts/ui/opening_shadow.gd")
 ## Exercise the real new-game button, continuous hold, session state and scene reload.
 var checks := 0
 var failures: Array[String] = []
@@ -56,9 +56,9 @@ func _run() -> void:
 	check(world._opening_player.resources_ready(), "The opening uses its own imported RPG atlas")
 	check(not world.player.controls_enabled and not world.world_container.visible, "Gameplay and its HUD are suspended during the film")
 	var initial_position: Vector2 = world.player.position
-	var initial_clock: float = world._opening_player.elapsed
+	var initial_clock: float = world._opening_player.prologue
 	await create_timer(.2).timeout
-	check(world._opening_player.elapsed > initial_clock and world.player.position == initial_position, "The film animates while the real player stays still")
+	check(world._opening_player.prologue > initial_clock and world.player.position == initial_position, "The film animates while the real player stays still")
 	world._opening_player.call("seek", Opening.DIALOGUE_CUES[0])
 	await process_frame
 	await process_frame
@@ -106,7 +106,7 @@ func _run() -> void:
 	# after the first journey has already recorded its completed opening.
 	world.hud.show_overlay("intro")
 	button("Nova jornada").pressed.emit()
-	if world.hud.overlay == "new_journey": button("Confirmar").pressed.emit()
+	if world.hud.overlay == "new_journey": button("Começar de novo").pressed.emit()
 	for frame in range(4): await process_frame
 	world = current_scene
 	check(world.opening_active and paused and not world.store.data["flags"]["opening_seen"], "Starting another new game always shows the opening again")

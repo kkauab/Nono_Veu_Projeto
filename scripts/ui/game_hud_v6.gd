@@ -6,7 +6,6 @@ const INK := Color("09181e")
 const GOLD := Color("cfac70")
 const IVORY := Color("f1e8d3")
 const MUTED := Color("a3b6ad")
-const TITLE_IMAGE := "res://assets/ui/port_title_v7.png"
 const PORTRAIT_IMAGE := "res://assets/ui/senu_portrait_v7.png"
 const PORTRAIT_IDLE_IMAGE := "res://assets/ui/senu_menu_idle_v8.png"
 const PortQuests = preload("res://scripts/world/port_quests.gd")
@@ -18,9 +17,15 @@ const SpeechBubble = preload("res://scripts/ui/npc_speech_bubble.gd")
 const BOOK_MODES := ["pause", "journal", "inventory", "map", "notes", "settings", "controls", "exit"]
 const FramePacing = preload("res://scripts/core/frame_pacing.gd")
 const TitleMenuButton = preload("res://scripts/ui/title_menu_button.gd")
+const TitleVeil = preload("res://scripts/ui/title_veil.gd")
+const LoadingVeil = preload("res://scripts/ui/loading_veil.gd")
+const VEIL_SOUND = preload("res://assets/audio/ui/titulo_abrir.wav")
+const Layout = preload("res://scripts/world/port_layout.gd")
 const ButtonFeedback = preload("res://scripts/ui/ui_button_feedback.gd")
 const NewJourneyPopup = preload("res://scripts/ui/new_journey_popup.gd")
 const MapNotice = preload("res://scripts/ui/map_notice.gd")
+const CornerNotice = preload("res://scripts/ui/corner_notice.gd")
+const InteractionPrompt = preload("res://scripts/ui/interaction_prompt.gd")
 var game: Node2D
 var overlay := ""
 var message := ""
@@ -38,10 +43,11 @@ var _last_size := Vector2.ZERO
 var _return_overlay := ""
 var _selection_title := "CONTINUAR"
 var _selection_description := "Retome a travessia entre as memórias do Porto."
-var _title_texture: Texture2D
 var _portrait_texture: Texture2D
 var _portrait_idle_texture: Texture2D
-var _title_backdrop: TextureRect
+## Pintura animada e letreiro da tela inicial (scripts/ui/title_veil.gd).
+var _title: TitleVeil
+var _after_veil := Callable()
 var _menu_clock := 0.0
 var _redraw_tick := 0.0
 var _weapon_icons: Dictionary = {}
@@ -66,6 +72,8 @@ var _book_return_to := ""
 var _limit_fps := false
 var _buttons: Array[Button] = []
 var _map_notice: Control
+var _corner_notice: Control
+var _interaction_prompt: Control
 var _selected_skill := "vontade"
 
 func _ready() -> void:
@@ -77,21 +85,22 @@ func _ready() -> void:
 	title_font = preload("res://scripts/ui/ui_typography.gd").title()
 	theme = preload("res://scripts/ui/ui_typography.gd").make_theme()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_title_backdrop = TextureRect.new()
-	_title_backdrop.name = "AnimatedPixelHarbor"
-	_title_backdrop.show_behind_parent = true
-	_title_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_title_backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_title_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_title_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	var sea_material := ShaderMaterial.new()
-	sea_material.shader = preload("res://assets/shaders/menu_title_v8.gdshader")
-	_title_backdrop.material = sea_material
-	add_child(_title_backdrop)
+	_title = TitleVeil.new()
+	_title.hide()
+	_title.opened.connect(_veil_opened)
+	add_child(_title)
 	# Aviso "Mapa atualizado" no canto direito (scripts/ui/map_notice.gd).
 	_map_notice = MapNotice.new()
 	add_child(_map_notice)
 	_map_notice.setup(self)
+	# Avisos de toast() no mesmo canto, sem caixa (scripts/ui/corner_notice.gd).
+	_corner_notice = CornerNotice.new()
+	add_child(_corner_notice)
+	_corner_notice.setup(self)
+	# Convite "E · Falar com…" ao lado do que está perto (scripts/ui/interaction_prompt.gd).
+	_interaction_prompt = InteractionPrompt.new()
+	add_child(_interaction_prompt)
+	_interaction_prompt.setup(self)
 	for category in WEAPON_ICONS:
 		var path: String = ICONS_V1 + WEAPON_ICONS[category][0] + ".png"
 		if not ResourceLoader.exists(path): path = WEAPON_ICONS[category][1]
@@ -108,18 +117,14 @@ func _process(delta: float) -> void:
 	_loot_time = maxf(0, _loot_time - delta)
 	if size != _last_size:
 		_geometry()
-		if overlay != "": _build_controls()
+		if overlay != "" and not _title.opening: _build_controls()
 	_next_asset_check -= delta
 	if _next_asset_check <= 0:
 		_next_asset_check = 2
-		if _title_texture == null and ResourceLoader.exists(TITLE_IMAGE):
-			_title_texture = load(TITLE_IMAGE) as Texture2D
 		if _portrait_texture == null and ResourceLoader.exists(PORTRAIT_IMAGE):
 			_portrait_texture = load(PORTRAIT_IMAGE) as Texture2D
 		if _portrait_idle_texture == null and ResourceLoader.exists(PORTRAIT_IDLE_IMAGE):
 			_portrait_idle_texture = load(PORTRAIT_IDLE_IMAGE) as Texture2D
-		_title_backdrop.texture = _title_texture
-	_title_backdrop.visible = overlay in ["intro","new_journey"] and _title_texture != null
 	_tick_hud(delta)
 	_redraw_tick += delta
 	if _redraw_tick >= 1.0 / 30.0:
@@ -131,9 +136,9 @@ func _geometry() -> void:
 	var viewport_size := size if size.x > 0 and size.y > 0 else get_viewport_rect().size
 	_factor = minf(viewport_size.x / UI_SIZE.x, viewport_size.y / UI_SIZE.y)
 	_offset = (viewport_size - UI_SIZE * _factor) * .5
-	if is_instance_valid(_title_backdrop):
-		_title_backdrop.position = _offset
-		_title_backdrop.size = UI_SIZE * _factor
+	if is_instance_valid(_title):
+		_title.position = _offset
+		_title.size = UI_SIZE * _factor
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.echo: return
@@ -156,6 +161,7 @@ func toast(text: String, color: Color = GOLD, duration: float = 3.8) -> void:
 	message = text
 	message_color = color
 	message_time = duration
+	if is_instance_valid(_corner_notice): _corner_notice.announce(text)
 	if overlay == "new_journey" and has_node("NewJourneyPopup"):
 		get_node("NewJourneyPopup").show_error(text)
 
@@ -191,6 +197,7 @@ func show_overlay(mode: String) -> void:
 		if not _page_turn.is_empty(): _page_turn["forward"] = _tab_order(mode) >= _tab_order(overlay)
 	overlay = mode
 	set_meta(ButtonFeedback.SCREEN_KEY, mode)
+	_title.follow(mode)
 	get_tree().paused = mode != ""
 	mouse_filter = Control.MOUSE_FILTER_STOP if mode != "" else Control.MOUSE_FILTER_IGNORE
 	_geometry()
@@ -219,7 +226,7 @@ func _back() -> void:
 func _build_controls() -> void:
 	_buttons.clear()
 	for child in get_children():
-		if child == _title_backdrop or child == _map_notice: continue
+		if child in [_title, _map_notice, _corner_notice, _interaction_prompt]: continue
 		remove_child(child)
 		child.queue_free()
 	if game == null: return
@@ -240,23 +247,14 @@ func _build_controls() -> void:
 		return
 	match overlay:
 		"intro", "new_journey":
-			_button("Nova jornada", Rect2(104, 294, 302, 44), func():
-				if game.store.loaded_existing or bool(game.store.data["flags"].get("opening_seen", false)): show_overlay("new_journey")
-				else: game.start_journey(), "diamond", "", true)
-			var resume := _button("Retomar jornada", Rect2(104, 347, 302, 42), game.start_journey, "diamond", "", true)
-			resume.disabled = not game.store.loaded_existing
-			_button("Configurações", Rect2(104, 399, 302, 42), func(): show_overlay("settings"), "diamond", "", true)
-			_button("Sair", Rect2(104, 451, 302, 42), game.save_and_quit, "diamond", "", true)
 			if overlay == "new_journey":
-				for button in _buttons:
-					button.focus_mode = Control.FOCUS_NONE
-					button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				var popup := NewJourneyPopup.new()
 				add_child(popup)
 				popup.confirmed.connect(game.begin_new_journey)
 				popup.cancelled.connect(func(): show_overlay("intro"))
-				popup.configure(_factor)
+				popup.configure(_factor, _offset, _anchored_place())
 				return
+			_title_options()
 		"tree":
 			var emanations := EmanationsScreen.new()
 			add_child(emanations)
@@ -322,6 +320,60 @@ func _build_controls() -> void:
 				_focus_button.call_deferred(button)
 				break
 
+## Sem jornada guardada não há o que retomar, e a opção nem aparece.
+func _title_options() -> void:
+	var top := 294.0
+	if game.store.loaded_existing:
+		var resume := _button("Retomar jornada", Rect2(66, top, 285, 57), func(): open_veil(game.start_journey), "", "", false)
+		(resume as TitleMenuButton).note = _anchored_place()
+		top += 60
+	for option: Array in [["Nova jornada", _ask_new_journey], ["Configurações", func(): show_overlay("settings")], ["Sair", game.save_and_quit]]:
+		_button(option[0], Rect2(66, top, 285, 38), option[1])
+		top += 41
+	# As setas dão a volta na lista.
+	_buttons[0].focus_neighbor_top = _buttons[0].get_path_to(_buttons[-1])
+	_buttons[-1].focus_neighbor_bottom = _buttons[-1].get_path_to(_buttons[0])
+
+func _ask_new_journey() -> void:
+	if game.store.loaded_existing or bool(game.store.data["flags"].get("opening_seen", false)): show_overlay("new_journey")
+	else: open_veil(game.start_journey, true)
+
+## Nome do lugar da torre em que a jornada foi guardada.
+func _anchored_place() -> String:
+	var marker: Variant = Layout.MARKERS.get({"hub": "hub_spawn"}.get(game.store.data["checkpoint"], game.store.data["checkpoint"]))
+	if not marker is Vector2: return ""
+	var id := Layout.room_at(Layout.iso(marker))
+	for room in Layout.ROOMS:
+		if room["id"] == id: return room["name"]
+	return ""
+
+## O pano da tela inicial se abre e só então `then` acontece. Qualquer tecla ou clique adianta.
+func open_veil(then: Callable, to_black := false) -> void:
+	if _title.opening: return
+	if not _title.visible or not LoadingVeil.wanted(get_tree()):
+		then.call()
+		return
+	_after_veil = then
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused != null: focused.release_focus()
+	for child in get_children():
+		if child is TitleMenuButton or child is NewJourneyPopup:
+			child.process_mode = Node.PROCESS_MODE_DISABLED
+			child.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).tween_property(child, "modulate:a", 0.0, TitleVeil.UI_FADE)
+	ButtonFeedback.play_sound(self, VEIL_SOUND, -6.0)
+	_title.open(to_black)
+
+func _veil_opened() -> void:
+	var then := _after_veil
+	_after_veil = Callable()
+	if then.is_valid(): then.call()
+
+func _input(event: InputEvent) -> void:
+	if not _title.opening: return
+	if (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton) and event.pressed and not event.is_echo():
+		_title.skip()
+	if not event is InputEventMouseMotion: get_viewport().set_input_as_handled()
+
 func _focus_button(button: Button) -> void:
 	if is_instance_valid(button) and button.is_inside_tree() and button.get_parent() == self:
 		if button is TitleMenuButton: button.focus_silently()
@@ -332,13 +384,15 @@ func _back_button() -> void:
 
 func _button(caption: String, rect: Rect2, callback: Callable, icon: String = "", description: String = "", centered: bool = false) -> Button:
 	var button: Button = TitleMenuButton.new() if overlay in ["intro","new_journey"] else Button.new()
-	if button is TitleMenuButton: button.ui_scale = _factor
+	if button is TitleMenuButton:
+		button.ui_scale = _factor
+		button.line = _buttons.size()
 	button.text = caption
 	button.position = _offset + rect.position * _factor
 	button.size = rect.size * _factor
 	button.alignment = HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
 	button.add_theme_font_override("font", title_font)
-	button.add_theme_font_size_override("font_size", maxi(9, roundi((20 if overlay in ["pause", "intro", "new_journey"] else 17) * _factor)))
+	button.add_theme_font_size_override("font_size", maxi(9, roundi((24 if overlay == "intro" else 20 if overlay == "pause" else 17) * _factor)))
 	button.add_theme_color_override("font_color", IVORY)
 	button.add_theme_color_override("font_disabled_color", Color("7b8985"))
 	button.add_theme_color_override("font_hover_color", Color("ffe6ac"))
@@ -462,9 +516,7 @@ func _sun(center: Vector2, radius: float, opacity: float = 1.0) -> void:
 func _draw() -> void:
 	if game == null or game.player == null or font == null: return
 	draw_set_transform(_offset, 0, Vector2.ONE * _factor)
-	if overlay in ["intro", "new_journey"]:
-		_draw_intro()
-		return
+	if overlay in ["intro", "new_journey"]: return   # title_veil.gd desenha a tela inteira
 	if overlay in BOOK_MODES or overlay == "chart": return
 	# Menu da torre: sem letreiro nem caixa da arma; o painel se desenha sozinho.
 	if overlay == "tower" or overlay == "tree": return
@@ -542,57 +594,36 @@ func _draw_gameplay() -> void:
 	if _weapon_time > 0 and overlay == "":
 		var fade := clampf(_weapon_time / .6, 0, 1)
 		var name_x := 128.0 if has_seal else 86.0
-		var weapon_name := Families.display_name(data, weapon)
-		_hud_shade(Rect2(name_x - 4, 486, font.get_string_size(weapon_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 8, 20))
-		_text(weapon_name, Vector2(name_x, 501), 14, Color(IVORY, fade), true)
-	if game.nearest != null and is_instance_valid(game.nearest) and not game.respawning and overlay == "": _draw_interaction()
+		_soft_text(Families.display_name(data, weapon), Vector2(name_x, 502), 34, Color(CornerNotice.LIGHT, fade))
 	if is_instance_valid(game.boss) and game.boss.health > 0 and overlay == "":
 		var active: Variant=game.boss.get("encounter_active")
 		if active==true or (active==null and hero.position.distance_to(game.boss.position)<240):
-			var boss_name:="O PORTEIRO SEM NOME"
-			var width:=font.get_string_size(boss_name,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
-			_text(boss_name,Vector2(480-width*.5,427),15,GOLD)
-			draw_rect(Rect2(239,435,482,11),Color("172124"))
-			draw_rect(Rect2(240,436,480,9),Color("45312a"))
-			var desperate: Variant=game.boss.get("phase")
-			draw_rect(Rect2(241,437,478*float(game.boss.health)/maxf(1,game.boss.max_health),7),Color("ba8764") if desperate!=2 else Color("af775d"))
-			draw_line(Vector2(240,435),Vector2(720,435),Color(GOLD,.55))
-	if message_time > 0 and overlay == "":
-		var toast_width := minf(690, font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 40)
-		var toast_rows := _wrapped_text(message, toast_width - 38, font, 16).split("\n").size()
-		var rect := Rect2(480 - toast_width / 2, 145, toast_width, 36 if toast_rows == 1 else 54)
-		_notice_panel(rect)
-		_text_block(message, rect.position + Vector2(19, 24), rect.size.x - 38, 16, 21, message_color)
+			_draw_boss_bar(float(game.boss.health) / maxf(1, game.boss.max_health), game.boss.get("phase") == 2)
 
-func _draw_interaction() -> void:
-	var screen_point: Vector2 = game.call("world_to_ui", game.nearest.global_position) if game.has_method("world_to_ui") else game.nearest.get_global_transform_with_canvas().origin
-	var point := (screen_point - _offset) / maxf(.01, _factor) + Vector2(24, -31)
-	var caption: String = game.nearest.label
-	var width := minf(330, font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 62)
-	var rows := _wrapped_text(caption, width - 58, font, 16).split("\n").size()
-	var height := 36.0 if rows == 1 else 57.0
-	point.x = clampf(point.x, 34, 926 - width)
-	point.y = clampf(point.y, 202, 411 - height)
-	_notice_panel(Rect2(point, Vector2(width, height)))
-	draw_line(point + Vector2(36, 5), point + Vector2(36, height - 5), GOLD.darkened(.35), 1)
-	_text("E", point + Vector2(13, 25), 19, IVORY)
-	_text_block(caption, point + Vector2(48, 24), width - 58, 16, 21, IVORY)
+## Nome do chefe e uma barra fina, sem caixa. Na segunda fase a barra fica cor de brasa.
+func _draw_boss_bar(health: float, desperate: bool) -> void:
+	_soft_text("O Porteiro Sem Nome", Vector2(480, 430), 40, CornerNotice.LIGHT, .5)
+	var track := Rect2(240, 440, 480, 6)
+	for ring in [4.0, 2.5, 1.0]: _pill(track.grow(ring), Color(CornerNotice.SHADE, .22))
+	_pill(track, Color(CornerNotice.SHADE, .8))
+	if health > 0: _pill(Rect2(track.position, Vector2(maxf(track.size.y, track.size.x * clampf(health, 0, 1)), track.size.y)), Color("d0603a") if desperate else CornerNotice.AMOUNT)
 
-func _draw_intro() -> void:
-	if _title_texture == null:
-		draw_rect(Rect2(Vector2.ZERO, UI_SIZE), INK)
-	elif not is_instance_valid(_title_backdrop):
-		_cover(_title_texture, Rect2(Vector2.ZERO, UI_SIZE))
-	for index in range(96):
-		var alpha := .94 * pow(1.0 - float(index) / 96.0, 1.6)
-		draw_rect(Rect2(index * 7, 0, 7, 540), Color(.018, .055, .068, alpha))
-	_frame(Rect2(12, 12, 936, 516), false)
-	_sun(Vector2(245, 162), 111, .16)
-	_text("O NONO", Vector2(87, 158), 60, IVORY, true)
-	_text("VÉU", Vector2(168, 219), 68, GOLD, true)
-	draw_line(Vector2(105, 241), Vector2(405, 241), GOLD.darkened(.15), 1)
-	_diamond(Vector2(255, 241), 5)
-	_text("A memória é a última margem.", Vector2(104, 270), 18, MUTED, true)
+func _pill(rect: Rect2, color: Color) -> void:
+	var shape := StyleBoxFlat.new()
+	shape.bg_color = color
+	shape.set_corner_radius_all(ceili(rect.size.y * .5))
+	draw_style_box(shape, rect)
+
+## Texto no estilo dos avisos do canto. `at` é a linha de base nas medidas do HUD (960 × 540);
+## `points` é o tamanho em 1080p; `align` 0 começa em `at` e .5 centraliza.
+func _soft_text(text: String, at: Vector2, points: float, color: Color, align := 0.0) -> void:
+	var to_window := get_viewport().get_final_transform() * get_global_transform_with_canvas()
+	var f := maxf(.01, .5 * _factor * to_window.get_scale().x)
+	var px := maxi(1, roundi(points * f))
+	var wide := CornerNotice.SANS_BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	draw_set_transform_matrix(to_window.affine_inverse())
+	CornerNotice.ink(self, CornerNotice.SANS_BOLD, (to_window * (_offset + at * _factor) - Vector2(wide * align, 0)).round(), text, px, Color(color, 1), color.a, f)
+	draw_set_transform(_offset, 0, Vector2.ONE * _factor)
 
 func _draw_modal() -> void:
 	draw_rect(Rect2(Vector2.ZERO, UI_SIZE), Color(.015, .03, .04, .77))
@@ -890,11 +921,6 @@ func _ribbon(rect: Rect2, color: Color) -> void:
 	var cut := minf(4, rect.size.x * .5)
 	draw_colored_polygon(PackedVector2Array([p + Vector2(cut, 0), Vector2(e.x - cut, p.y), Vector2(e.x, p.y + rect.size.y * .5), e - Vector2(cut, 0), Vector2(p.x + cut, e.y), Vector2(p.x, p.y + rect.size.y * .5)]), color)
 
-func _notice_panel(rect: Rect2) -> void:
-	draw_rect(rect, Color(INK, .92))
-	draw_rect(rect, Color(GOLD, .38), false, 1)
-	draw_line(rect.position + Vector2(1, 4), Vector2(rect.position.x + 1, rect.end.y - 4), GOLD, 1)
-
 
 # HUD hermético compacto (13/12/2026): só vida/nível e arma ficam fixos;
 # números, moedas, Nous, nome do lugar e nome da arma aparecem quando mudam.
@@ -1070,18 +1096,11 @@ func _mercury(center: Vector2, color: Color) -> void:
 ## Letreiro do lugar ao entrar: surge, fica e se apaga em 4 s.
 func _draw_area_banner() -> void:
 	var alpha := clampf((4.0 - _area_time) / .4, 0, 1) * clampf(_area_time / 1.0, 0, 1)
-	var width := title_font.get_string_size(_area_last, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-	var left := 480 - width * .5
-	var band := Rect2(left - 70, 58, width + 140, 36)
-	for ring in range(10):
-		var inset := Vector2(ring * 7.0, 0)
-		draw_rect(Rect2(band.position + inset, band.size - inset * 2), Color(INK, .06 * alpha))
-	_text(_area_last, Vector2(left + 1, 86), 26, Color(INK, .7 * alpha), true)
-	_text(_area_last, Vector2(left, 85), 26, Color(GOLD.lightened(.12), alpha), true)
+	_soft_text(_area_last, Vector2(480, 86), 54, Color(CornerNotice.LIGHT, alpha), .5)
+	# Um traço fino que se abre a partir do centro, no lugar da faixa escura.
+	var reach := 60.0 * smoothstep(0, .8, 4.0 - _area_time)
 	for side in [-1, 1]:
-		var edge := Vector2(480 + side * (width * .5 + 14), 76)
-		draw_line(edge, edge + Vector2(side * 34, 0), Color(GOLD, .7 * alpha), 1)
-		_diamond(edge + Vector2(side * 38, 0), 3, Color(GOLD, .9 * alpha))
+		draw_polygon(PackedVector2Array([Vector2(480, 97), Vector2(480 + side * reach, 98), Vector2(480, 99)]), PackedColorArray([Color(CornerNotice.AMOUNT, alpha), Color(CornerNotice.AMOUNT, 0), Color(CornerNotice.AMOUNT, alpha)]))
 
 func _draw_low_health(health: float) -> void:
 	# Faixas sobrepostas: mais densas na borda, somem em direção ao centro.

@@ -1,4 +1,5 @@
 extends RefCounted
+const Portoes3D = preload("res://scripts/world/portoes_3d.gd")
 ## Cosmetic, original pixel geometry around the existing gate and floor.
 ## No added collider or changed route: combat warnings retain the clear center.
 class Names extends Node2D:
@@ -23,6 +24,11 @@ class Monument extends Node2D:
 		if Engine.get_process_frames()%6==0:queue_redraw()
 	func _draw() -> void:
 		var a:=gate.end_a;var b:=gate.end_b
+		if Portoes3D.draw_guarita(self):
+			# Pedra, lintel, corrente e sino vêm da arte 3D; as chamas, animadas, ficam nos nichos (âncoras do .json).
+			for fire: Vector2 in Portoes3D.guarita_flames():
+				draw_line(fire,fire+Vector2(sin(clock*5+fire.x),-6-absf(sin(clock*7))*2),Color("e0b874"),2)
+			return
 		for foot: Vector2 in [a,b]:
 			draw_colored_polygon(PackedVector2Array([foot+Vector2(-8,0),foot+Vector2(1,5),foot+Vector2(10,0),foot+Vector2(1,-5)]),Color("343c39"))
 			draw_rect(Rect2(foot+Vector2(-7,-82),Vector2(14,82)),Color("43504b"))

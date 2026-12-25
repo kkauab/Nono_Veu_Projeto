@@ -1,0 +1,39 @@
+{
+  "name": "mec_altar_mare",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    108,
+    184,
+    36,
+    41
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 41,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "regua_base": [
+      -4.5,
+      -7.0
+    ],
+    "regua_topo": [
+      -4.5,
+      -19.3
+    ],
+    "oferenda": [
+      -0.2,
+      -32.0
+    ]
+  }
+}

@@ -2,8 +2,8 @@ extends Control
 ## Caderno de pausa v2 (16/12/2026): livro em pixel art (assets/ui/caderno_v2/livro_caderno.png),
 ## fitas de marcador à esquerda e páginas desenhadas no design de 1920 × 1080 (ver notebook_ink.gd).
 ## As páginas Senu, Ajustes/Controles e Sair são desenhadas aqui; Missões, Mapa e Inventário vêm dos
-## seus scripts. Texto em pixels da janela, PixelOperator só em 16/32/48/64 px
-## (escala de leitura em notebook_ink.gd: 16 no fólio, 32 no que se lê, 48 e 64 nos títulos).
+## seus scripts. Texto em pixels da janela, tamanhos em notebook_ink.gd
+## (20 no fólio, 32 no que se lê, 48 e 64 nos títulos).
 const INK := Color("30291e")
 const FADED := Color("766248")
 const GOLD := Color("b6975f")
@@ -347,7 +347,7 @@ func _draw_weapon(canvas: Control, data: Dictionary, hero: Node, drawn: Dictiona
 
 # ---------------------------------------------------------------- IX · Ajustes e controles
 
-const MOVEMENT := [[["W", "A", "S", "D"], "Andar"], [["Shift"], "Correr"], [["Espaço"], "Rolar / esquivar"], [["E"], "Interagir / recolher"], [["Z", "X"], "Girar a sala (casas)"], [["M", "N", "T"], "Mapa / missões / árvore"], [["Esc"], "Abrir / fechar o caderno"]]
+const MOVEMENT := [[["W", "A", "S", "D"], "Andar"], [["Shift"], "Correr"], [["Espaço"], "Rolar / esquivar"], [["E"], "Interagir / recolher"], [["M", "N", "T"], "Mapa / missões / árvore"], [["Esc"], "Abrir / fechar o caderno"]]
 const COMBAT := [[["J"], "Ataque leve"], [["F"], "Ataque forte"], [["K"], "Aparar"], [["Q"], "Poder da arma"], [["Tab"], "Trocar arma encontrada"], [["R"], "Usar bálsamo"], [["C"], "Selo de Mercúrio*"]]
 const TOGGLE_Y := [250.0, 352.0]
 const TOGGLE_H := 92.0
@@ -409,8 +409,8 @@ func _toggle(button_name: String, label: String, note: String, on: bool, y: floa
 	Ink.text(self, _ui_scale, label, rect.position + Vector2(62, 12), Ink.BODY)
 	Ink.text(self, _ui_scale, note, rect.position + Vector2(62, 50), Ink.BODY, Ink.NOTE)
 	var room := rect.size.x - 62 - 32 - Ink.width(self, _ui_scale, label, Ink.BODY)
-	var state := Ink.fitting(self, _ui_scale, [on_text if on else off_text, "sim" if on else "não"], room, Ink.BODY, true)
-	Ink.text(self, _ui_scale, state, Vector2(rect.end.x - 16 - Ink.width(self, _ui_scale, state, Ink.BODY, true), rect.position.y + 12), Ink.BODY, olive if on else Ink.NOTE, true)
+	var state := Ink.fitting(self, _ui_scale, [on_text if on else off_text, "sim" if on else "não"], room, Ink.BODY)
+	Ink.text(self, _ui_scale, state, Vector2(rect.end.x - 16 - Ink.width(self, _ui_scale, state, Ink.BODY), rect.position.y + 12), Ink.BODY, olive if on else Ink.NOTE)
 
 func _key_row(keys: Array, action: String, y: float, right: float) -> void:
 	var x := RIGHT_X

@@ -2,9 +2,12 @@ extends Node2D
 
 const Layout = preload("res://scripts/world/port_layout.gd")
 const Hud = preload("res://scripts/ui/game_hud_v6.gd")
+const LoadingVeil = preload("res://scripts/ui/loading_veil.gd")
 const Inputs = preload("res://scripts/core/input_bindings.gd")
 const Dressing = preload("res://scripts/world/port_dressing.gd")
-const Opening = preload("res://scripts/ui/opening_cutscene.gd")
+## Abertura em teatro de sombras. "-- --abertura-antiga" volta à anterior, com retratos.
+const Opening = preload("res://scripts/ui/opening_shadow.gd")
+const FormerOpening = preload("res://scripts/ui/opening_cutscene.gd")
 const LEVER_FLAGS := {"alavanca": "shortcut", "alavanca_aqueduct": "aqueduct", "alavanca_eco": "echo"}
 const Story = preload("res://scripts/world/port_story.gd")
 const Life = preload("res://scripts/world/port_life.gd")
@@ -14,6 +17,7 @@ const AnimalLife = preload("res://scripts/world/animal_life.gd")
 const Skills = preload("res://scripts/progression/skill_catalog.gd")
 const Quests = preload("res://scripts/world/port_quests.gd")
 const Ambient = preload("res://scripts/audio/ambient_audio.gd")
+const PlaceMusic = preload("res://scripts/audio/place_music.gd")
 const Gatekeeper=preload("res://scripts/actors/nameless_gatekeeper.gd")
 const GatekeeperEncounter=preload("res://scripts/world/gatekeeper_encounter.gd")
 var gatekeeper_encounter: Node
@@ -62,8 +66,10 @@ func _ready() -> void:
 	checkpoints = {"hub": Layout.MARKERS["hub_spawn"], "s1": Layout.MARKERS["s1"], "market_rest": Layout.MARKERS["market_rest"], "caravan_rest": Layout.MARKERS["caravan_rest"], "cistern_rest": Layout.MARKERS["cistern_rest"]}
 	get_tree().auto_accept_quit = false
 	_build_world_view()
+	LoadingVeil.step(.30)
 	layout = Layout.new()
 	world_stage.add_child(layout)
+	LoadingVeil.step(.38)
 	actors = Node2D.new()
 	actors.name = "DepthSortedWorld"
 	actors.y_sort_enabled = true
@@ -105,6 +111,7 @@ func _ready() -> void:
 		start_journey()
 	elif not qa_mode:
 		hud.show_overlay("intro")
+	LoadingVeil.finish()
 	for capture_mode in ["--capture", "--capture-menu", "--capture-tree", "--capture-arena", "--capture-cais", "--capture-market", "--capture-garden", "--capture-map", "--capture-daggers", "--capture-bells", "--capture-oracle", "--capture-cistern", "--capture-caravan", "--capture-echo"]:
 		if qa_mode and capture_mode in OS.get_cmdline_user_args():
 			hud.show_overlay("")
@@ -174,8 +181,10 @@ func world_to_ui(point: Vector2) -> Vector2:
 
 func _build_objects() -> void:
 	Dressing.populate(actors)
+	LoadingVeil.step(.66)
 	# Bairros 3D: Mercado e Fornos com as peças novas (só desenho; volta com --objetos-antigos).
 	Bairros3D.apply(actors)
+	LoadingVeil.step(.80)
 	for id in checkpoints:
 		_add_item(id, "shrine", Layout.MARKERS[id], "Meditar · salvar e renovar inimigos")
 	_add_item("inscricao", "inscription", Layout.MARKERS["inscricao"], "Ler a inscrição de Iri")
@@ -215,11 +224,14 @@ func _build_objects() -> void:
 	Isle.build(self)
 	# Fase 5: o Ren no fundo do Arquivo e a Galeria dos Nomes Apagados (módulo próprio).
 	NamesGallery.build(self)
+	LoadingVeil.step(.84)
 	Life.build(self)
+	LoadingVeil.step(.94)
 	BirdLife.build(self)
 	AnimalLife.build(self)
 	Sea.build(self)
 	Ambient.build(self)
+	PlaceMusic.build(self)
 	refresh_seals()
 
 func _make_gate(gate_id: String, flag: String) -> PortGate:
@@ -227,6 +239,7 @@ func _make_gate(gate_id: String, flag: String) -> PortGate:
 	var a := Layout.iso(definition["a"])
 	var b := Layout.iso(definition["b"])
 	var gate := PortGate.new()
+	gate.gate_id = gate_id
 	gate.position = (a + b) * .5
 	gate.end_a = a - gate.position
 	gate.end_b = b - gate.position
@@ -288,7 +301,7 @@ func _physics_process(_delta: float) -> void:
 		if room == "a02" and not store.data["flags"]["complete"]:
 			store.data["flags"]["complete"] = true
 			_save()
-			hud.show_dialog("O eco se abre", "O Porteiro caiu. Além deste limiar, as vozes das Catacumbas esperam por Senu.\n\nNesta demonstração, as Catacumbas ainda são uma área de teste. Ao norte, uma galeria estreita sobe na direção do santuário.")
+			if gatekeeper_encounter == null or not gatekeeper_encounter.open_threshold(): hud.show_dialog("O eco se abre", "O Porteiro caiu. Além deste limiar, as vozes das Catacumbas esperam por Senu.\n\nNesta demonstração, as Catacumbas ainda são uma área de teste. Ao norte, uma galeria estreita sobe na direção do santuário.")
 	nearest = null
 	var distance := 43.0
 	for item in get_tree().get_nodes_in_group("interactables"):
@@ -491,6 +504,9 @@ func refresh_seals() -> void:
 		elif object.kind == "boss_lock":
 			object.opened = seals_found() == 3 or store.data["flags"]["boss"]
 			object.label = "Porta das Três Lembranças · %d/3 selos" % seals_found()
+		elif object.kind == "gate":
+			object.opened = store.data["flags"]["boss"]
+			object.label = "Examinar o selo desfeito" if object.opened else "Examinar o selo das Catacumbas"
 		object.queue_redraw()
 
 func _award_seal(flag: String, title: String) -> bool:
@@ -657,6 +673,7 @@ func _on_enemy_defeated(id: String, is_boss: bool) -> void:
 		store.data["flags"]["boss"] = true
 		if gatekeeper_encounter!=null:gatekeeper_encounter.award_victory()
 		exit_gate.open()
+		refresh_seals()
 		hud.toast("PORTEIRO VENCIDO · O selo das Catacumbas se desfez.", Color("dfc38c"), 5)
 		# Fase 4: a sombra de Apep que o Porteiro guardava vira um glifo.
 		get_tree().create_timer(5.2).timeout.connect(func():
@@ -719,16 +736,17 @@ func start_journey() -> void:
 func _resume_journey(after_arrival := false) -> void:
 	hud.show_overlay("")
 	if after_arrival:
-		hud.toast("O caminho dos armazéns segue a leste, depois do mercado. [E] interagir · [Esc] ajuda", Color("d8c9a8"), 6)
+		hud.toast("O caminho dos armazéns segue a leste, depois do mercado · [E] interagir, [Esc] ajuda", Color("d8c9a8"), 6)
 		return
-	hud.toast("Senu desperta à margem da Inversão. [E] interagir · [Esc] ajuda", Color("d8c9a8"), 5)
+	hud.toast("Senu desperta à margem da Inversão · [E] interagir, [Esc] ajuda", Color("d8c9a8"), 5)
 
 func _play_opening() -> void:
 	if opening_active: return
 	# Rodar o jogo sem o editor depois de uma atualização deixa o cache de classes
 	# (.godot) velho, e a abertura pode não compilar: segue sem ela em vez de
 	# esconder o mundo e travar numa tela preta. JOGAR.cmd reimporta nesses casos.
-	var opening_script: Script = Opening
+	var former: bool = "--abertura-antiga" in OS.get_cmdline_user_args() or get_tree().has_meta("nono_abertura_antiga")
+	var opening_script: Script = FormerOpening if former else Opening
 	if not opening_script.can_instantiate():
 		push_error("A abertura não pôde ser carregada; reimporte o projeto (JOGAR.cmd faz isso).")
 		_resume_journey()
@@ -743,7 +761,7 @@ func _play_opening() -> void:
 	_opening_layer.name = "OpeningCinematic"
 	_opening_layer.layer = 80
 	add_child(_opening_layer)
-	_opening_player = Opening.new()
+	_opening_player = opening_script.new()
 	_opening_player.connect("finished", _opening_finished)
 	_opening_layer.add_child(_opening_player)
 	# The arrival is staged on the Cais dos Esquecidos itself; Senu is handed over there.
@@ -760,7 +778,10 @@ func _opening_finished() -> void:
 	world_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	world_container.show()
 	var follow := player.get_node_or_null("IsometricCamera") as Camera2D
-	if follow != null: follow.reset_smoothing()
+	if follow != null:
+		follow.reset_smoothing()
+		# Sem isto, o primeiro quadro do jogo ainda mostra o lugar onde a câmera estava antes.
+		follow.force_update_scroll()
 	player.controls_enabled = true
 	hud.show()
 	hud.set_process_unhandled_input(true)
@@ -774,11 +795,10 @@ func begin_new_journey() -> void:
 		return
 	get_tree().set_meta("nono_fresh_journey", true)
 	get_tree().set_meta("nono_autostart", true)
-	get_tree().paused = false
 	_restart_for_new_journey()
 
 func _restart_for_new_journey() -> void:
-	get_tree().reload_current_scene()
+	hud.open_veil(func(): LoadingVeil.rebuild(get_tree()))
 
 func quit_without_save() -> void:
 	# Leaving must not anchor discoveries, purchases, upgrades, or enemy cycles.
