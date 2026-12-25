@@ -347,7 +347,7 @@ func _draw_weapon(canvas: Control, data: Dictionary, hero: Node, drawn: Dictiona
 
 # ---------------------------------------------------------------- IX · Ajustes e controles
 
-const MOVEMENT := [[["W", "A", "S", "D"], "Andar"], [["Shift"], "Correr"], [["Espaço"], "Rolar / esquivar"], [["E"], "Interagir / recolher"], [["Z", "X"], "Girar a sala (casas)"], [["M", "N", "T"], "Mapa / missões / árvore"], [["Esc"], "Abrir / fechar o caderno"]]
+const MOVEMENT := [[["W", "A", "S", "D"], "Andar"], [["Shift"], "Correr"], [["Espaço"], "Rolar / esquivar"], [["E"], "Interagir / recolher"], [["M", "N", "T"], "Mapa / missões / árvore"], [["Esc"], "Abrir / fechar o caderno"]]
 const COMBAT := [[["J"], "Ataque leve"], [["F"], "Ataque forte"], [["K"], "Aparar"], [["Q"], "Poder da arma"], [["Tab"], "Trocar arma encontrada"], [["R"], "Usar bálsamo"], [["C"], "Selo de Mercúrio*"]]
 const TOGGLE_Y := [250.0, 352.0]
 const TOGGLE_H := 92.0
