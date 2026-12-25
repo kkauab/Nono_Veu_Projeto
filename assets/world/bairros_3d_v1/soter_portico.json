@@ -1,0 +1,25 @@
+{
+  "name": "soter_portico",
+  "canvas": [
+    440,
+    360
+  ],
+  "pivot": [
+    220,
+    300
+  ],
+  "used": [
+    187,
+    219,
+    59,
+    83
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 83,
+  "metodo": "textura_v3"
+}

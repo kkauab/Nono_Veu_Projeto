@@ -1,0 +1,31 @@
+{
+  "name": "ped_relicario_alcova_aberto",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    73,
+    131,
+    44,
+    39
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 39,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "fecho": [
+      3.2,
+      -6.6
+    ]
+  }
+}

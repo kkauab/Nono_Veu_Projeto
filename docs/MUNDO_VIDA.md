@@ -22,6 +22,7 @@ O GDD descreve o Porto dos Esquecidos como "ruas portuárias degradadas e cais t
 - **Navios sem corpo:** um corpo andando empurraria o barco de Sabu (combinado com a sessão do barco). O navio usa o shader de linha d'água do `sea.gd` (`Sea.seat_ship`), como os barcos ancorados.
 - **Direção da arte do navio:** a arte só tem a proa para longe da câmera (nordeste; espelhada, noroeste). O navio do Embarcadouro entra de proa entre os dois píeres, recua de ré até o mar aberto e sai para oeste. O do Cobre atraca de lado e segue em frente para oeste.
 - **Vagas:** os barcos parados de `(29, 38)` e do Cais do Cobre saíram; as vagas agora são dos navios mercantes.
+- **Cena do Cais do Cobre (24/12):** com Senu por perto (até 700 px), `cais_vivo.gd` põe gente no navio do Cobre: ele encosta devagar, lança as cordas e desce a prancha; dois marinheiros descem quatro fardos e sobem quatro caixas; os dois estivadores do Cobre trazem as caixas do armazém e levam os fardos; dois passageiros desembarcam e dois embarcam; a prancha sobe e ele parte. A escala dura de 75 a 100 s. Os estivadores são os moradores de sempre: a cena os conduz e os devolve à rotina quando Senu fala com eles, com luta a menos de 150 px, com `em_missao` (metadado no nó) ou com Senu a mais de 900 px. Chegando no meio, a cena se adianta até o relógio do navio. Ninguém aparece nem some dentro da tela. Nada vai para o save. Lugares apertados (prancha, cada lado das pilhas) têm reserva, um por vez. Voltar: `--sem-cais-vivo` ou `--objetos-antigos`. Teste: `tests/cais_vivo_test.gd`.
 
 ## Arte
 
@@ -43,6 +44,7 @@ O `--preview` grava `qa/townsfolk_v1_preview.png` em escala 3×.
 | `scripts/world/port_life.gd` | Monta tudo, calcula os caminhos e trata falar e comprar |
 | `scripts/world/townsfolk.gd` | O morador e o vendedor (subclasse de `PortInteractable`) |
 | `scripts/world/trade_ship.gd` | O navio mercante e o ciclo dele |
+| `scripts/world/cais_vivo.gd` | A cena do Cais do Cobre: embarque, desembarque e carga (arte em `assets/sprites/carga_v1/`) |
 | `tests/port_life_test.gd` | Teste |
 
 ## Para acrescentar

@@ -227,6 +227,7 @@ func _make_gate(gate_id: String, flag: String) -> PortGate:
 	var a := Layout.iso(definition["a"])
 	var b := Layout.iso(definition["b"])
 	var gate := PortGate.new()
+	gate.gate_id = gate_id
 	gate.position = (a + b) * .5
 	gate.end_a = a - gate.position
 	gate.end_b = b - gate.position

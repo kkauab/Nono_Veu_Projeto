@@ -1,0 +1,25 @@
+{
+  "name": "soter_muro",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    95,
+    162,
+    61,
+    63
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 63,
+  "metodo": "textura_v3"
+}

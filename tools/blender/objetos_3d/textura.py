@@ -162,7 +162,7 @@ def _axes(ctx, along, across):
 
 # ---------------------------------------------------------------- biblioteca
 
-def madeira(name, color, along="x", across="z", plank=0.17, length=1.4, gap=0.10, ground=True, grain=True, knots=False, bleach=False, below=None):
+def madeira(name, color, along="x", across="z", plank=0.17, length=1.4, gap=0.10, ground=True, grain=True, knots=False, bleach=False, below=None, streak=(0.67, 0.69)):
     """Tábuas separadas por fresta escura, tom variando de tábua para tábua, veio comprido e nós."""
     ctx, mat = _new(name)
     if ctx is None:
@@ -181,7 +181,7 @@ def madeira(name, color, along="x", across="z", plank=0.17, length=1.4, gap=0.10
     # Veio: ruído esticado ao longo da tábua, poucos traços escuros.
     grain_vec = _combine(nt, _math(nt, "MULTIPLY", u, 0.6), _math(nt, "MULTIPLY", v, 9.0))
     if grain:
-        streak = _step(nt, _noise(nt, grain_vec, 1.2, 1.0), 0.67, 0.69)
+        streak = _step(nt, _noise(nt, grain_vec, 1.2, 1.0), streak[0], streak[1])
         base = _mix(nt, base, _shade(color, 0.66), _math(nt, "MULTIPLY", streak, 0.85))
     # Nós: manchas pequenas e raras.
     if below is not None:

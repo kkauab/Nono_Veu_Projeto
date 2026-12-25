@@ -71,7 +71,7 @@ func _run() -> void:
 				continue
 			var inside := false
 			for room in Layout.ROOMS:
-				if room["id"] in ["market", "kilns", "garden", "bellcourt", "scriptorium", "archive", "oracle"] and Rect2(room["rect"]).grow(.6).has_point(tile): inside = true
+				if room["id"] in ["market", "kilns", "garden", "bellcourt", "scriptorium", "archive", "oracle", "salt_road", "p2", "caravan", "beacon", "a02", "buried", "pilgrim"] and Rect2(room["rect"]).grow(.6).has_point(tile): inside = true
 			check(inside, "peça nova só dentro do bairro: %s em %s" % [node.kind, tile])
 		check(fileiras.size() >= 55, "casas de fileira no jogo (%d)" % fileiras.size())
 		for a: Array in fileiras:

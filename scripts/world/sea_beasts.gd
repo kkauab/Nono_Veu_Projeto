@@ -13,6 +13,14 @@ const Layout = preload("res://scripts/world/port_layout.gd")
 const SeaArt = preload("res://scripts/world/sea_art.gd")
 const Sfx = preload("res://scripts/audio/sfx.gd")
 const SHEET := "sea_beasts_v1"
+## Arte 3D dos bichos (tools/blender/objetos_3d/crocodilos.py + crocodilos_folha.py); as escadas seguem na
+## sea_beasts_v1 (sea_ladders.gd). Liga com a chave Arte3D2D "objetos"; `-- --objetos-antigos` volta à de antes.
+const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
+const SHEET_3D := "sea_beasts_3d_v1"
+## Meio comprimento (px) da sombra sob a água e do rastro: a arte 3D é mais comprida (52/68 px contra 42/54).
+## Só desenho: alcance da mordida, colisão e raio de perigo não dependem disto.
+const BODY_LENGTH := {"croc": 22.0, "sobek": 28.0}
+const BODY_LENGTH_3D := {"croc": 26.0, "sobek": 34.0}
 ## Casas em tiles, em mar aberto: longe das bordas, dos píeres e das rotas do porto.
 ## O de Sobek fica entre o recife e o Íbis, onde o mar já é de ninguém.
 const HOMES := [
@@ -46,6 +54,7 @@ const TURN_RATE := 5.0
 
 
 static func build(game, safe_points: PackedVector2Array) -> void:
+	var sheet := art_sheet()
 	for definition in HOMES:
 		var beast := Beast.new()
 		beast.name = definition["id"]
@@ -54,9 +63,27 @@ static func build(game, safe_points: PackedVector2Array) -> void:
 		beast.game = game
 		beast.home = Layout.iso(definition["home"])
 		beast.safe_points = safe_points
+		beast.sheet = sheet
 		beast.position = beast.home
 		beast.add_to_group("sea_beasts")
 		game.actors.add_child(beast)
+
+
+## A folha dos bichos: a 3D, se a chave estiver ligada e o manifesto estiver inteiro (todas as poses nas 8
+## direções); senão, a de antes.
+static func art_sheet() -> String:
+	var manifest := "res://assets/world/%s_manifest.json" % SHEET_3D
+	if not Arte3D2D.on("objetos") or not ResourceLoader.exists("res://assets/world/%s.png" % SHEET_3D) or not FileAccess.file_exists(manifest):
+		return SHEET
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest))
+	if not parsed is Dictionary or not (parsed as Dictionary).has_all(["canvas", "columns", "pivot", "sprites"]) or not parsed["sprites"] is Dictionary:
+		return SHEET
+	for kind in STATS:
+		for pose in ["swim", "lurk", "bite"]:
+			for direction in 8:
+				if not (parsed["sprites"] as Dictionary).has("%s_%s_%d" % [kind, pose, direction]):
+					return SHEET
+	return SHEET_3D if SeaArt.has(SHEET_3D, "croc_swim_0") else SHEET
 
 
 ## Todos voltam para casa (Senu voltou ao santuário).
@@ -71,6 +98,7 @@ class Beast extends CharacterBody2D:
 	var game: Node
 	var home := Vector2.ZERO
 	var safe_points := PackedVector2Array()
+	var sheet := SHEET
 	var state := "lurk"
 	## Proa no plano do chão (0 aponta para a direita da tela), como sea_boat.gd.
 	var heading := 0.0
@@ -215,7 +243,7 @@ class Beast extends CharacterBody2D:
 	func _draw() -> void:
 		var moving := velocity.length() > 10.0
 		# Corpo escuro sob a água, ao longo da proa, e o rastro em V quando nada.
-		var length := 22.0 if kind == "croc" else 28.0
+		var length: float = (BODY_LENGTH_3D if sheet == SHEET_3D else BODY_LENGTH)[kind]
 		var outline := PackedVector2Array()
 		for step in range(16):
 			var angle := step * TAU / 16.0
@@ -241,7 +269,7 @@ class Beast extends CharacterBody2D:
 		else:
 			frame = int(_clock * (6.0 if pose() == "swim" else 2.0))
 		var bob := roundf(sin(_clock * 1.9 + position.x * .01) * .6)
-		if not SeaArt.draw_frame(self, SHEET, name, frame % maxi(1, SeaArt.frame_count(SHEET, name)), Vector2(0, bob)):
+		if not SeaArt.draw_frame(self, sheet, name, frame % maxi(1, SeaArt.frame_count(sheet, name)), Vector2(0, bob)):
 			draw_circle(Vector2.ZERO, 5.0, Color("5a623e"))
 		if state == "bite" and bite_time >= BITE_HIT and bite_time < BITE_HIT + .15:
 			# Água espirrando no estalo da mordida.

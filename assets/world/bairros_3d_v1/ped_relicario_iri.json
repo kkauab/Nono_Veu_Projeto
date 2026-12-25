@@ -1,0 +1,31 @@
+{
+  "name": "ped_relicario_iri",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    82,
+    141,
+    29,
+    27
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 27,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "tampa": [
+      0.0,
+      -11.8
+    ]
+  }
+}

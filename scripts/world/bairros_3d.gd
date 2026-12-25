@@ -72,6 +72,48 @@ const SWAPS := {
 	"oracle": {"kit_esfera@84.2;31.9": "obs_esfera_grande", "kit_esfera": "obs_esfera_b", "kit_estela": ["obs_estela", "obs_estela_b"],
 		"kit_mesa_escriba": ["obs_mesa", "obs_mesa_b"], "statue": "obs_babuino", "torch@77;28": "sinos_braseiro",
 		"torch": "sinos_braseiro_b"},
+	# Estrada das Cargas de Sal: o monte de sal com pá e cesto como marco, montes menores, caixas de sal, barris
+	# e a banca de toldo ocre; braseiros de bronze nas tochas.
+	"salt_road": {"kit_sal_monte@68.68;15.5": "sal_monte_marco", "kit_sal_monte": ["sal_monte_b", "sal_monte_c"],
+		"crate": ["sal_caixa", "geral_caixa_a", "geral_caixa_b"], "barrel": ["geral_barril_a", "geral_barril_b"],
+		"stall": "sal_banca", "torch": ["sinos_braseiro", "sinos_braseiro_b"],
+		# Acabamento r2 (23/12): sacos de sal claros, blocos de sal no lugar das pedras chatas, tendas e carroças.
+		"kit_sacos": ["sal_sacos_a", "sal_sacos_b"], "rubble": ["sal_blocos_a", "sal_blocos_b"],
+		"kit_tenda@58;19.56": "sal_tenda", "kit_tenda@60.62;22.7": "terra_tenda_a",
+		"kit_tenda@70.24;14.84": "terra_tenda_b", "kit_tenda": ["sal_tenda", "terra_tenda_a", "terra_tenda_b"], "kit_carroca": ["geral_carroca_a", "geral_carroca_b"]},
+	# Armazém das Vozes: o Empório de Merit em pedra de cais com as cornetas dos pregoeiros (porta e base iguais).
+	"p2": {"warehouse@30;-0.25": "vozes_armazem", "torch": "merc_tocha",
+		"crate": ["geral_caixa_a", "geral_caixa_b"], "barrel": ["geral_barril_a", "geral_barril_b"]},
+	# Portão das Caravanas: armazém da Tenda de Adiam (porta e base iguais às do Depósito do Mercado), bancas de
+	# tecido e especiaria, postes com lanterna; caixotes, tonéis, tendas e carroças vêm das peças gerais.
+	"caravan": {"warehouse@48;-2.75": "carav_armazem", "stall": ["carav_banca_tecidos", "carav_banca_especiarias"],
+		"torch": "carav_lanterna", "kit_poco": "carav_poco",
+		"kit_sacos": ["geral_fardos_a", "carav_selas", "geral_fardos_b", "geral_fardos_c"], "crate": ["geral_caixa_a", "geral_caixa_b"], "barrel": ["geral_barril_a", "geral_barril_b"]},
+	# Terraço do Farol Partido: braseiros de sinal nas tochas, blocos caídos da cornija, lenha e jarros de óleo,
+	# pórtico com o olho de Hórus no lugar do arco; o farol segue com o marco_farol (MARCOS).
+	"beacon": {"torch": "farol_braseiro", "rubble": ["farol_bloco", "farol_bloco_b"], "kit_lenha": "farol_lenha",
+		# Só dois abrigos de lenha; nos outros lugares, blocos da cornija, corda e jarros de óleo.
+		"kit_lenha@80.6;13.8": "farol_bloco", "kit_lenha@78.8;12.0": "geral_corda_a", "kit_lenha@74.2;11.6": "farol_jarros_oleo",
+		"kit_anforas": "farol_jarros_oleo", "arch": "farol_portico", "crate": ["geral_caixa_a", "geral_caixa_b"],
+		"barrel": ["geral_barril_a", "geral_barril_b"]},
+	# Limiar das Catacumbas: muros com nichos, lamparinas, pilares djed, Anúbis no lugar das estátuas.
+	"a02": {"kit_estela": ["cata_pilar_djed", "cata_coluna_quebrada", "cata_coluna_quebrada_b"], "wall": "cata_muro_nichos", "torch": "cata_lampada", "pillar": "cata_pilar_djed", "statue": "arq_anubis",
+		"rubble": ["arq_entulho", "arq_entulho_b"]},
+	# Santuário Soterrado da Maré: pórtico afundado, colunas tombadas com cracas, estátua enterrada até o peito,
+	# muros com a marca das marés e braseiros de bronze esverdeado.
+	"buried": {"arch": "soter_portico", "rubble": "soter_coluna", "statue": "soter_estatua", "wall": "soter_muro",
+		"torch": "soter_braseiro",
+		# As duas cabeças ficavam uma por cima da outra: a de trás vira a mão de pedra, na mesma duna e base (24/12).
+		"kit_cabeca_soterrada@-9.0;35.9": "soter_mao"},
+	# Escadaria dos Peregrinos: pórtico na boca norte (onde chegam os viajantes da estrada das caravanas; só os
+	# pés do arco têm base), estelas votivas, banca da aguadeira, esteiras de oração e braseiros.
+	"pilgrim": {"arch": "pere_portico", "statue": ["pere_estela", "pere_estela_b"], "stall": "pere_banca_agua",
+		"kit_tapete": "pere_esteiras", "torch": ["sinos_braseiro", "sinos_braseiro_b"],
+		# A pedra cinza chata perto do obelisco (e a outra do bairro): blocos de arenito quente deitados e partidos,
+		# com lascas em volta (24/12; o entulho cinza lia como cadeira).
+		"rubble": ["pere_entulho", "pere_entulho_b"],
+		# Os três altares de oferenda: o altar de pedra com vela e oferendas (o suporte _b fica para a Praça dos Sinos).
+		"kit_oferenda": "sinos_oferenda"},
 }
 ## Peças novas (nome, tile, sólida). O mastro fica sobre o muro, sem colisão (PORTO_NATURAL §8.1).
 const NOVAS := {
@@ -91,9 +133,28 @@ const NOVAS := {
 	"scriptorium": [["escr_esteira", Vector2(0.4, -13.4), false], ["escr_potes", Vector2(1.6, -12.4), false],
 		["escr_varal", Vector2(2.2, -17.8), false], ["escr_esteira_b", Vector2(12.2, -11.8), false],
 		["escr_potes", Vector2(13.2, -8.6), false]],
+	# Carga das Vozes (candidatas; conferir com bairro_mapa.gd -- --so=p2): estante de ânforas no muro leste,
+	# guindaste no canto nordeste (fora das ânforas e da faixa de rota), longe do carregador (36;5) e da porta de Merit.
+	"p2": [["vozes_estante_anforas", Vector2(38.6, 4.3), true], ["vozes_guindaste", Vector2(37.2, -0.4), true]],
+	# Pátio das caravanas (conferidas com bairro_mapa.gd -- --so=caravan, fora das faixas de rota): camelos e cocho
+	# no canto leste, longe do descanso (52;-1), cavalete de selas junto ao muro sul.
+	"caravan": [["terra_camelo_deitado_a", Vector2(55.0, 1.6), true], ["terra_camelo_pe_b", Vector2(54.0, 5.4), true],
+		["carav_bebedouro", Vector2(55.0, -0.3), true], ["carav_selas", Vector2(44.4, 8.4), true]],
+	# Espelho de sinal (conferido com bairro_mapa.gd -- --so=beacon), fora da faixa de rota e da pista dos vigias.
+	"beacon": [["farol_espelho", Vector2(82.6, 18.6), true]],
+	# Vasos canópicos (conferidos com bairro_mapa.gd -- --so=a02), longe da faixa de rota e da passagem para a arena.
+	"a02": [["cata_canopos", Vector2(-18.2, 22.2), true]],
+	# Conchas e poça da maré (rasas, conferidas com bairro_mapa.gd -- --so=buried, fora da faixa de rota), longe do altar da
+	# água (-6;38), da marca de Iri (-4;35,5) e do Nous (-10;42).
+	"buried": [["soter_conchas", Vector2(-10.4, 40.2), false], ["soter_poca", Vector2(-5.4, 40.4), false]],
+	# Cajados dos peregrinos (sem colisão; conferidos com bairro_mapa.gd -- --so=pilgrim, a 2 tiles da faixa), longe da rota
+	# dos viajantes (25;-19..-21) e da memória (30;-17).
+	"pilgrim": [["pere_cajados", Vector2(18.6, -8.4), false]]
 }
 ## Brasa no chão em frente às bocas (px a partir do pivô, raio) e fumaça nas chaminés (px a partir do pivô).
-const GLOW := {"forn_grande": [[Vector2(0, -3), 34.0]], "forn_menor": [[Vector2(0, -5), 26.0]], "forn_forja": [[Vector2(-29, -5), 34.0]],
+const GLOW := {"soter_braseiro": [[Vector2(0, -20), 14.0]],
+	"farol_braseiro": [[Vector2(0, -46), 22.0]],
+	"forn_grande": [[Vector2(0, -3), 34.0]], "forn_menor": [[Vector2(0, -5), 26.0]], "forn_forja": [[Vector2(-29, -5), 34.0]],
 	"forn_braseiro": [[Vector2(0, -10), 18.0]], "jard_lampiao": [[Vector2(0, -4), 14.0]],
 	"marco_farol": [[Vector2(0, -314), 62.0]], "sinos_braseiro": [[Vector2(0, -22), 16.0]], "sinos_braseiro_b": [[Vector2(0, -20), 16.0]]}
 const SMOKE := {"forn_grande": [Vector2(0, -127)], "forn_forja": [Vector2(2, -220)], "forn_menor_b": [Vector2(0, -85)],
@@ -121,7 +182,8 @@ const ZONE_THEME := {
 	"p1": "cais", "lower_dock": "cais", "copper_dock": "cais", "hub": "pedra", "p4": "cais", "b1": "cais",
 }
 ## Peças lisas da leva antiga trocadas em todo o mapa fora dos bairros prontos (os bairros têm as suas).
-const GLOBAL := {"kit_lenha": "jard_lenha", "kit_papiro_moita": ["jard_papiro_a", "jard_papiro_b", "jard_papiro_c"],
+const GLOBAL := {"kit_lenha": "jard_lenha", "crate": ["geral_caixa_a", "geral_caixa_b"],
+	"barrel": ["geral_barril_a", "geral_barril_b"], "kit_papiro_moita": ["jard_papiro_a", "jard_papiro_b", "jard_papiro_c"],
 	"kit_rede": ["geral_rede_a", "geral_rede_b"], "kit_sacos": ["geral_fardos_a", "geral_fardos_b", "geral_fardos_c"],
 	"kit_anforas": ["geral_jarros_a", "geral_jarros_b", "merc_jarros_chao"], "kit_corda": ["geral_corda_a", "geral_corda_b"],
 	"kit_carroca": ["geral_carroca_a", "geral_carroca_b"], "kit_tenda": ["geral_tenda_a", "geral_tenda_b"],
@@ -135,13 +197,18 @@ const GLOBAL := {"kit_lenha": "jard_lenha", "kit_papiro_moita": ["jard_papiro_a"
 	"statue": ["geral_obelisco_a", "geral_obelisco_c", "geral_obelisco_b"]}
 ## Peças gerais que entram também nos bairros prontos quando o bairro não tem versão própria delas
 ## (o obelisco pequeno era a peça que mais se repetia idêntica no mapa inteiro).
-const EM_TODA_PARTE := ["pillar", "statue", "kit_sarcofago", "kit_cabeca_soterrada"]
+## Peças cuja arte não traz sombra no chão: ficam com a base pintada antiga (world_prop.draw_ground).
+const SOMBRA_ANTIGA: Array[String] = []
+const EM_TODA_PARTE := ["pillar", "statue", "kit_sarcofago", "kit_cabeca_soterrada", "kit_tenda", "kit_sacos", "kit_carroca",
+	"kit_anforas", "kit_poco", "kit_lenha", "kit_armas", "kit_estela",
+	# Os altares de oferenda antigos (caixa bege e verde, tampo laranja) que sobravam na Escadaria (24/12).
+	"kit_oferenda"]
 ## Peças sem colisão que mudam de lugar (tipo@x;y → tile novo): a touceira que tapava os pilares da pérgula.
 ## Marcos grandes: a mesma forma, base, porta e colisão do monumento antigo, com a textura nova, em qualquer bairro.
 const MARCOS := {"grand_temple": "marco_templo", "lighthouse": "marco_farol", "grand_obelisk": "marco_obelisco", "grand_arch": "marco_arco"}
 const MOVES := {"kit_papiro_moita@12.6;26": Vector2(11.5, 26.7)}
 ## Tipos cuja base cresceu com a peça nova: a base nova entra junto da antiga.
-const GROWN := ["merc_deposito", "merc_pesagem", "merc_casa", "merc_casa_b", "forn_casa"]
+const GROWN := ["carav_armazem", "vozes_armazem", "merc_deposito", "merc_pesagem", "merc_casa", "merc_casa_b", "forn_casa"]
 
 static var _entries: Dictionary = {}
 static var applied: Array = []
@@ -191,7 +258,7 @@ static func entry(name: String) -> Dictionary:
 						feet.append(clipped)
 			result = {"name": name, "texture": texture, "image": image, "pivot": Vector2i(meta["pivot"][0], meta["pivot"][1]),
 				"canvas": Vector2i(meta["canvas"][0], meta["canvas"][1]), "height": float(meta.get("height_px", 64)),
-				"foundations": feet}
+				"foundations": feet, "ancoras": meta.get("ancoras", {})}
 	_entries[name] = result
 	return result
 
@@ -365,13 +432,17 @@ static func swap(prop: PortProp) -> void:
 	else:
 		name = _pick(room, prop.kind, tile)
 		if name == "" and prop.kind in EM_TODA_PARTE:
-			name = _row_house(GLOBAL[prop.kind], tile)
+			var value: Variant = GLOBAL[prop.kind]
+			name = _row_house(value, tile) if value is Array else str(value)
 	if name == "":
 		return
 	var art := entry(name)
 	if art.is_empty():
 		return
 	prop.set_meta("bairro3d", art)
+	# A arte nova traz a própria sombra: sai a base pintada antiga (a colisão e _foundations não mudam).
+	if name not in SOMBRA_ANTIGA:
+		prop._ground_shade.clear()
 	for key: String in MOVES:
 		var at := Vector2(float(key.get_slice("@", 1).get_slice(";", 0)), float(key.get_slice(";", 1)))
 		if key.get_slice("@", 0) == prop.kind and at.distance_to(tile) < .15 and not prop._blocks:

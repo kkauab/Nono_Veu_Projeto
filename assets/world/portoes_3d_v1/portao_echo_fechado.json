@@ -1,0 +1,35 @@
+{
+  "name": "portao_echo_fechado",
+  "canvas": [
+    300,
+    224
+  ],
+  "pivot": [
+    150,
+    150
+  ],
+  "used": [
+    83,
+    56,
+    135,
+    128
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 128,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "pilar_a": [
+      53.8,
+      -26.9
+    ],
+    "pilar_b": [
+      -53.8,
+      26.9
+    ]
+  }
+}

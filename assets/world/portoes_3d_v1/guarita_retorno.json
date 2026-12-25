@@ -1,0 +1,35 @@
+{
+  "name": "guarita_retorno",
+  "canvas": [
+    320,
+    288
+  ],
+  "pivot": [
+    160,
+    214
+  ],
+  "used": [
+    61,
+    71,
+    199,
+    194
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 194,
+  "metodo": "textura_v3",
+  "ancoras": {
+    "chama_a": [
+      86.9,
+      -71.0
+    ],
+    "chama_b": [
+      -74.0,
+      9.5
+    ]
+  }
+}

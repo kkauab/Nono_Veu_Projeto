@@ -1,0 +1,25 @@
+{
+  "name": "pere_estela",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    122,
+    182,
+    17,
+    36
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 36,
+  "metodo": "textura_v3"
+}

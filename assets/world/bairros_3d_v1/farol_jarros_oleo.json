@@ -1,0 +1,25 @@
+{
+  "name": "farol_jarros_oleo",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    111,
+    185,
+    55,
+    34
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 34,
+  "metodo": "textura_v3"
+}

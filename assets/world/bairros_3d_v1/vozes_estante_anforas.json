@@ -1,0 +1,25 @@
+{
+  "name": "vozes_estante_anforas",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    118,
+    165,
+    42,
+    56
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 56,
+  "metodo": "textura_v3"
+}

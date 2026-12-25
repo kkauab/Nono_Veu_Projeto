@@ -149,8 +149,25 @@ func _check_depth_and_pivot(life: AnimalLife) -> void:
 			_check(lowest == int(AnimalLife.PIVOT_OFFSET.y) and lowest_any <= int(AnimalLife.PIVOT_OFFSET.y) + 1, "Patas no pivô em todas as poses, sem flutuar (raça %d, pose %d: última linha %d/%d)" % [row, column, lowest, lowest_any])
 	for a in life.animals:
 		_check(not a.y_sort_enabled, "%s é ordenado como um nó só, pelos pés" % a.animal_id)
-		_check(not a.body_sprite.centered and a.body_sprite.offset == -AnimalLife.PIVOT_OFFSET and a.body_sprite.position == Vector2.ZERO, "%s desenha as patas na posição do nó" % a.animal_id)
+		# Com a arte 3D (animals_3d_v1), o pivô é o do manifesto dela; com -- --objetos-antigos, o de antes.
+		var pivot: Vector2 = Vector2(life._art_3d["pivot"][0], life._art_3d["pivot"][1]) if life._art_3d else AnimalLife.PIVOT_OFFSET
+		_check(not a.body_sprite.centered and a.body_sprite.offset == -pivot and a.body_sprite.position == Vector2.ZERO, "%s desenha as patas na posição do nó" % a.animal_id)
 		_check(absf(a.body_sprite.scale.x) == 1.0 and a.body_sprite.scale.y == 1.0, "%s em escala inteira (pixels nítidos)" % a.animal_id)
+	if life._art_3d:
+		# Folha 3D: o pivô é o centro do corpo no chão; as patas da frente, mais perto da câmera, descem até 6 px
+		# abaixo dele (perspectiva do losango), nunca acima (bicho flutuando) nem fora da célula.
+		var sheet: Image = (life._art_3d["texture"] as Texture2D).get_image()
+		var cell := Vector2i(life._art_3d["cell"][0], life._art_3d["cell"][1])
+		var py := int(life._art_3d["pivot"][1])
+		var bad := []
+		for row in int(sheet.get_height() / cell.y):
+			for col in int(sheet.get_width() / cell.x):
+				var lowest := -1
+				for y in cell.y:
+					for x in cell.x:
+						if sheet.get_pixel(col * cell.x + x, row * cell.y + y).a8 > 0: lowest = y
+				if lowest < py or lowest > py + 6: bad.append("%d,%d:%d" % [row, col, lowest])
+		_check(bad.is_empty(), "Arte 3D: patas no chão do pivô em todos os quadros %s" % str(bad))
 
 
 ## O raio de susto depende de como Senu se move; golpe longe não assusta ninguém.

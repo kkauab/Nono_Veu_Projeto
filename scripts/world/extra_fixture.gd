@@ -58,6 +58,8 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0, Vector2(1, .5))
 		draw_arc(Vector2.ZERO, 23, 0, TAU, 24, gold, 1)
 		draw_set_transform(Vector2.ZERO)
+	if _draw_isle_3d(gold, teal):
+		return
 	match piece:
 		"stele":
 			_stand("pillar", STAND_SCALE[piece])
@@ -114,6 +116,76 @@ func _draw() -> void:
 			if active:
 				var glint := Color(gold, .5 + .3 * sin(time * 3.0))
 				draw_rect(Rect2(Vector2(2, -5), Vector2(1, 1)), glint)
+
+
+## Peças 3D+2D (bairros.py: ped_estela_pista, ilha_*); os símbolos e estados seguem em código, nas âncoras.
+## Sem a arte (ou com --objetos-antigos), false: o desenho de antes. Base e colisão são as de footprint().
+const ISLE_3D := {"stele": "ped_estela_pista", "lesson": "ped_estela_pista", "sign": "ped_estela_pista",
+	"chest": "ilha_bau", "niche": "ilha_altar", "crate": "ilha_caixa", "log": "ilha_tora", "tablet": "ilha_tabuinha"}
+
+func _draw_isle_3d(gold: Color, teal: Color) -> bool:
+	if not Bairros3D.on() or not ISLE_3D.has(piece):
+		return false
+	var name: String = ISLE_3D[piece] + ("_aberto" if opened and piece in ["chest", "niche"] else "")
+	var art := Bairros3D.entry(name)
+	if art.is_empty():
+		return false
+	if piece == "tablet" and opened:
+		return true
+	draw_texture(art["texture"], -Vector2(art["pivot"]))
+	match piece:
+		"stele":
+			_glyph(_anchor(art, "placa", Vector2(0, -21)), teal if opened else gold)
+		"lesson":
+			var at := _anchor(art, "placa", Vector2(0, -17))
+			for row in range(3):
+				draw_line(at + Vector2(-3, -4 + row * 4), at + Vector2(3 - row, -4 + row * 4), teal if opened else gold, 1)
+		"sign":
+			# As mesmas três setas, deslocadas do painel antigo (centro em 0,-20) para o painel novo.
+			draw_set_transform(_anchor(art, "placa", Vector2(0, -20)) - Vector2(0, -20))
+			draw_line(Vector2(-3, -25), Vector2(3, -22), gold, 1)
+			draw_line(Vector2(3, -22), Vector2(1, -24), gold, 1)
+			draw_line(Vector2(-3, -17), Vector2(3, -20), gold, 1)
+			draw_line(Vector2(3, -20), Vector2(1, -20), gold, 1)
+			draw_line(Vector2(3, -15), Vector2(-3, -13), gold, 1)
+			draw_line(Vector2(-3, -13), Vector2(-1, -15), gold, 1)
+			draw_set_transform(Vector2.ZERO)
+		"chest":
+			if opened:
+				# O brilho do ouro dentro do baú aberto.
+				draw_circle(_anchor(art, "brilho", Vector2(-6, -17)), 5.0, Color(gold, .18 + .08 * sin(time * 2.0)))
+			elif active:
+				var latch := _anchor(art, "fecho", Vector2(-4, -12))
+				draw_line(latch + Vector2(0, -4), latch + Vector2(0, 4), gold, 1)
+		"niche":
+			if opened:
+				# O disco de ouro no vão do altar aberto, com o brilho de antes.
+				var glow := _anchor(art, "brilho", Vector2(0, -33))
+				draw_set_transform(Vector2.ZERO, 0, Vector2(1, .5))
+				draw_circle(Vector2(glow.x, glow.y * 2.0), 9.0, Color(gold, .16 + .08 * sin(time * 2.0)))
+				draw_set_transform(Vector2.ZERO)
+			else:
+				draw_set_transform(_anchor(art, "ibis", Vector2(1, -37)) - Vector2(1, -37))
+				draw_line(Vector2(-4, -36), Vector2(3, -39), gold, 1)
+				draw_line(Vector2(3, -39), Vector2(6, -35), gold, 1)
+				draw_set_transform(Vector2.ZERO)
+		"crate":
+			draw_rect(Rect2(_anchor(art, "lacre", Vector2(0, -10)) - Vector2(2, 2), Vector2(4, 4)), Color("8e3b2c") if not opened else Color("4a3a30"))
+		"log":
+			var bob := roundf(sin(time * 2.0))
+			draw_set_transform(_anchor(art, "papiro", Vector2(0, -17)) - Vector2(0, -17) + Vector2(0, bob))
+			draw_colored_polygon(PackedVector2Array([Vector2(-8, -17), Vector2(0, -21), Vector2(8, -17), Vector2(0, -13)]), Color("cbbd96"))
+			draw_line(Vector2(0, -21), Vector2(0, -13), Color("7d6a52"), 1)
+			draw_line(Vector2(-5, -17), Vector2(-2, -16), Color("5a4a38"), 1)
+			draw_line(Vector2(2, -18), Vector2(5, -17), Color("5a4a38"), 1)
+			draw_set_transform(Vector2.ZERO)
+		"tablet":
+			var at := _anchor(art, "brilho", Vector2(0, -2))
+			draw_line(at + Vector2(-5, 0), at + Vector2(1, -2), Color("5a4532"), 1)
+			draw_line(at + Vector2(-3, 2), at + Vector2(4, -1), Color("5a4532"), 1)
+			if active:
+				draw_rect(Rect2(at + Vector2(2, -3), Vector2(1, 1)), Color(gold, .5 + .3 * sin(time * 3.0)))
+	return true
 
 
 func _stand(art: String, scale: float) -> void:

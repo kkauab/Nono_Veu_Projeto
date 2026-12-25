@@ -1,0 +1,25 @@
+{
+  "name": "terra_camelo_pe_b",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    61,
+    90,
+    49,
+    61
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 61,
+  "metodo": "textura_v3"
+}
