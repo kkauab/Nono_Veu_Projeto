@@ -13,7 +13,7 @@ const ENTRIES := [
 		"text": [
 			"Sonhei com o homem de olhos de bronze. Ele me entregou este livro e disse: {“Não procures meu túmulo. Procura aquele que aprendeu a escrever no lugar dos deuses.”}",
 			"Acordei com o livro nas mãos. As páginas estavam em branco, mas a lombada já estava gasta, como se alguém o tivesse carregado por anos. Naquela mesma noite atacaram a ordem, e Iri desapareceu.",
-			"Iri dizia que um escriba não guarda o que vê: guarda o que entende. Então vou escrever aqui. Se eu ~esquecer~ me perder, estas linhas lembram por mim."]},
+			"Iri dizia que um escriba não guarda o que vê: guarda o que entende. Pelos meus cadernos antigos, entendi pouco. Vou escrever aqui assim mesmo. Se eu ~esquecer~ me perder, estas linhas lembram por mim."]},
 	{"id": "djedi", "numeral": "II", "title": "O nó de Djedi", "place": "Cais dos Esquecidos", "moment": "a chegada",
 		"unlock": {"flag": "opening_seen"},
 		"text": [
@@ -25,7 +25,7 @@ const ENTRIES := [
 	{"id": "cinzas", "numeral": "III", "title": "O que se vende nas Cinzas", "place": "Mercado das Cinzas", "moment": "primeiro dia",
 		"unlock": {"visited": "market"},
 		"text": [
-			"No Mercado das Cinzas as bancas estão cheias, mas ninguém lembra quem trouxe as cargas. Um mercador me vendeu um jarro e, logo depois, me perguntou se eu queria comprá-lo.",
+			"No Mercado das Cinzas as bancas estão cheias, mas ninguém lembra quem trouxe as cargas. Um mercador me vendeu um jarro e, logo depois, me perguntou se eu queria comprá-lo. Respondi que já tinha um igual. Ele elogiou meu gosto. Ri até a esquina. Depois ouvi ele perguntar a mesma coisa ao próximo, e parei de rir.",
 			"Iri chamava isso de Inversão: o mundo continua de pé, mas os nomes escorrem das coisas, e depois das pessoas.",
 			"Anoto aqui tudo o que compro. Neste lugar, não confio nem na minha memória."]},
 	{"id": "vozes", "numeral": "IV", "title": "Vozes nas caixas", "place": "Armazém das Vozes", "moment": "primeiro dia",
@@ -39,7 +39,7 @@ const ENTRIES := [
 		"text": [
 			"Iri deixou palavras gravadas no santuário: {“Se eu não voltar, procura a guarita. A passagem antiga leva de volta à Primeira Palavra.”}",
 			"Procurei. O portão da guarita cedeu, e o caminho de volta estava ali o tempo todo, como ele escreveu. Ele esteve aqui antes de mim.",
-			"Algo escreve por cima das memórias do cais. Iri sabia disso. Por que não me contou?"]},
+			"Algo escreve por cima das memórias do cais. Iri sabia disso. ~Deve~ ~ter~ ~tido~ ~um~ ~bom~ ~motivo.~ Ele corrigia até o espaço entre as minhas letras e esqueceu de me avisar disto?"]},
 	{"id": "lembrancas", "numeral": "VI", "title": "Três lembranças", "place": "Porta das Três Lembranças", "moment": "segundo dia",
 		"unlock": {"any": ["seal_bells", "seal_water", "seal_stars"]},
 		"text": [
@@ -49,15 +49,15 @@ const ENTRIES := [
 	{"id": "porteiro", "numeral": "VII", "title": "O Porteiro Sem Nome", "place": "Guarita do Retorno", "moment": "terceiro dia",
 		"unlock": {"flag": "boss"},
 		"text": [
-			"O guardião perguntou meu nome antes de atacar. Respondi. Ele repetiu a pergunta, como se a resposta escorresse dele.",
-			"Quando caiu, não deixou corpo nem nome. Só um silêncio pesado e o selo da porta desfeito.",
-			"Djedi tinha razão: há um guardião que pergunta o nome de todo mundo. Eu ainda lembro o meu. Escrevo para garantir: Senu, discípulo de Iri."]},
+			"O guardião perguntou meu nome antes de atacar. Respondi, e ele disse que eu não estava ali. Mandei procurar de novo, como se fosse um copista distraído. ~Não~ ~tive~ ~medo.~",
+			"Depois ele perguntou onde estava escrito o nome dele. Eu tinha uma resposta engraçada pronta. Não usei. Quando caiu, não deixou corpo nem nome. Só um silêncio pesado e o selo da porta desfeito.",
+			"Djedi tinha razão: há um guardião que pergunta o nome de todo mundo. Eu ainda lembro o meu. Escrevo para garantir: Senu."]},
 	{"id": "limiar", "numeral": "VIII", "title": "O limiar das Catacumbas", "place": "Catacumbas do Eco", "moment": "terceiro dia",
 		"unlock": {"flag": "complete"},
 		"text": [
 			"Desci até o limiar das Catacumbas. Lá embaixo, o eco devolve as palavras um pouco erradas, como um copista cansado.",
 			"Iri passou por aqui. Reconheço o jeito dele de alinhar os glifos nas paredes.",
-			"O livro que o homem de bronze me deu ainda tem muitas páginas em branco. Amanhã continuo."]},
+			"Comecei este caderno para achar Iri. Relendo, quase tudo aqui é sobre mim. ~Que~ ~falta~ ~de~ ~assunto.~ Amanhã continuo."]},
 ]
 
 static func unlocked(entry: Dictionary, data: Dictionary) -> bool:

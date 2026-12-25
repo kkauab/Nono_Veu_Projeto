@@ -134,7 +134,7 @@ static func _talk_to_fisher(game) -> bool:
 			_advance(game, "fisher_knot")
 			_say(game, "Hori", "PESCADOR — Encontrou o homem das cordas? É Sabu, meu irmão. Eu sou Hori.\n\nSENU — Ele lembra como trabalhar, mas não de quem o espera.\n\nHori entrega um cordão com um nó de três voltas.\n\nHORI — Foi ele que me ensinou. Leve este nó; as mãos lembram antes das palavras.", "Leve o nó de Hori a Sabu, no Embarcadouro Velho.", "npc_fisher")
 		else:
-			_say(game, "O pescador do cais", "PESCADOR — Você voltou. Achou seu mestre?\n\nSENU — Ainda não. Mas sigo o rastro dele.\n\nPESCADOR — Eu sou Hori. Meu irmão, Sabu, não voltou. Viram um homem enrolando cordas no Embarcadouro Velho, ao sul do Pátio das Memórias. Ele sempre descia até lá para consertar as redes.\n\nSENU — Vou procurá-lo.\n\nHORI — Se ele não souber quem é, volte até mim. Não o deixe sozinho com esse esquecimento.", "Procure Sabu no Embarcadouro Velho. [N] Missões", "npc_fisher")
+			_say(game, "O pescador do cais", "PESCADOR — Você é o rapaz que Djedi trouxe, o do nó. Achou seu mestre?\n\nSENU — Ainda não. Neste porto eu acho de tudo, menos ele.\n\nPESCADOR — Eu sou Hori. Meu irmão, Sabu, não voltou. Viram um homem enrolando cordas no Embarcadouro Velho, ao sul do Pátio das Memórias. Ele sempre descia até lá para consertar as redes.\n\nSENU — Vou procurá-lo.\n\nHORI — Se ele não souber quem é, volte até mim. Não o deixe sozinho com esse esquecimento.", "Procure Sabu no Embarcadouro Velho. [N] Missões", "npc_fisher")
 	elif not _has(game, "fisher_brother_found"):
 		game.hud.show_conversation("Hori", "HORI — O Embarcadouro Velho fica ao sul do Pátio das Memórias. Sabu sempre gostou daquele píer; dizia que lá a água era mais calma.", "npc_fisher")
 	elif not _has(game, "fisher_knot"):
