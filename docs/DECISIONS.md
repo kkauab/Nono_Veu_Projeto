@@ -126,7 +126,8 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 
 ## Avisos no canto, 25/12/2026 (Kauã: "Gostei desse estilo")
 - Todo aviso de `hud.toast()` aparece no canto inferior direito, só com ícone e texto, sem caixa, em Alegreya Sans suave (`scripts/ui/corner_notice.gd`). Numa frase com " · ", a primeira parte é o título e o resto vira a linha menor; "+N" no começo vai para depois do título. O ícone aparece só em ganhos.
-- Alegreya Sans vale nesses avisos e na abertura em sombras; o resto do jogo continua em PixelOperator até Kauã decidir.
+- O convite de interação (tecla E ao lado do objeto) segue o mesmo estilo desde 25/12: sem caixa, só a tecla com moldura (`scripts/ui/interaction_prompt.gd`).
+- Alegreya Sans vale nesses avisos, no convite e nas cenas em sombras; o resto do jogo continua em PixelOperator até Kauã decidir.
 
 ## Abertura em teatro de sombras, 25/12/2026 (Kauã: "Reimagine por inteiro, com o A")
 - Sombra é o que já passou ou é contado; a cor só chega quando Senu pisa no porto e o jogador assume. Não misturar retratos nem sprites coloridos dentro do teatro.

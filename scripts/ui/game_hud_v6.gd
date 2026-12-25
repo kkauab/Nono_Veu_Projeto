@@ -22,6 +22,7 @@ const ButtonFeedback = preload("res://scripts/ui/ui_button_feedback.gd")
 const NewJourneyPopup = preload("res://scripts/ui/new_journey_popup.gd")
 const MapNotice = preload("res://scripts/ui/map_notice.gd")
 const CornerNotice = preload("res://scripts/ui/corner_notice.gd")
+const InteractionPrompt = preload("res://scripts/ui/interaction_prompt.gd")
 var game: Node2D
 var overlay := ""
 var message := ""
@@ -68,6 +69,7 @@ var _limit_fps := false
 var _buttons: Array[Button] = []
 var _map_notice: Control
 var _corner_notice: Control
+var _interaction_prompt: Control
 var _selected_skill := "vontade"
 
 func _ready() -> void:
@@ -98,6 +100,10 @@ func _ready() -> void:
 	_corner_notice = CornerNotice.new()
 	add_child(_corner_notice)
 	_corner_notice.setup(self)
+	# Convite "E · Falar com…" ao lado do que está perto (scripts/ui/interaction_prompt.gd).
+	_interaction_prompt = InteractionPrompt.new()
+	add_child(_interaction_prompt)
+	_interaction_prompt.setup(self)
 	for category in WEAPON_ICONS:
 		var path: String = ICONS_V1 + WEAPON_ICONS[category][0] + ".png"
 		if not ResourceLoader.exists(path): path = WEAPON_ICONS[category][1]
@@ -226,7 +232,7 @@ func _back() -> void:
 func _build_controls() -> void:
 	_buttons.clear()
 	for child in get_children():
-		if child in [_title_backdrop, _map_notice, _corner_notice]: continue
+		if child in [_title_backdrop, _map_notice, _corner_notice, _interaction_prompt]: continue
 		remove_child(child)
 		child.queue_free()
 	if game == null: return
@@ -552,7 +558,6 @@ func _draw_gameplay() -> void:
 		var weapon_name := Families.display_name(data, weapon)
 		_hud_shade(Rect2(name_x - 4, 486, font.get_string_size(weapon_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 8, 20))
 		_text(weapon_name, Vector2(name_x, 501), 14, Color(IVORY, fade), true)
-	if game.nearest != null and is_instance_valid(game.nearest) and not game.respawning and overlay == "": _draw_interaction()
 	if is_instance_valid(game.boss) and game.boss.health > 0 and overlay == "":
 		var active: Variant=game.boss.get("encounter_active")
 		if active==true or (active==null and hero.position.distance_to(game.boss.position)<240):
@@ -564,20 +569,6 @@ func _draw_gameplay() -> void:
 			var desperate: Variant=game.boss.get("phase")
 			draw_rect(Rect2(241,437,478*float(game.boss.health)/maxf(1,game.boss.max_health),7),Color("ba8764") if desperate!=2 else Color("af775d"))
 			draw_line(Vector2(240,435),Vector2(720,435),Color(GOLD,.55))
-
-func _draw_interaction() -> void:
-	var screen_point: Vector2 = game.call("world_to_ui", game.nearest.global_position) if game.has_method("world_to_ui") else game.nearest.get_global_transform_with_canvas().origin
-	var point := (screen_point - _offset) / maxf(.01, _factor) + Vector2(24, -31)
-	var caption: String = game.nearest.label
-	var width := minf(330, font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 62)
-	var rows := _wrapped_text(caption, width - 58, font, 16).split("\n").size()
-	var height := 36.0 if rows == 1 else 57.0
-	point.x = clampf(point.x, 34, 926 - width)
-	point.y = clampf(point.y, 202, 411 - height)
-	_notice_panel(Rect2(point, Vector2(width, height)))
-	draw_line(point + Vector2(36, 5), point + Vector2(36, height - 5), GOLD.darkened(.35), 1)
-	_text("E", point + Vector2(13, 25), 19, IVORY)
-	_text_block(caption, point + Vector2(48, 24), width - 58, 16, 21, IVORY)
 
 func _draw_intro() -> void:
 	if _title_texture == null:
@@ -890,11 +881,6 @@ func _ribbon(rect: Rect2, color: Color) -> void:
 	var e := rect.end
 	var cut := minf(4, rect.size.x * .5)
 	draw_colored_polygon(PackedVector2Array([p + Vector2(cut, 0), Vector2(e.x - cut, p.y), Vector2(e.x, p.y + rect.size.y * .5), e - Vector2(cut, 0), Vector2(p.x + cut, e.y), Vector2(p.x, p.y + rect.size.y * .5)]), color)
-
-func _notice_panel(rect: Rect2) -> void:
-	draw_rect(rect, Color(INK, .92))
-	draw_rect(rect, Color(GOLD, .38), false, 1)
-	draw_line(rect.position + Vector2(1, 4), Vector2(rect.position.x + 1, rect.end.y - 4), GOLD, 1)
 
 
 # HUD hermético compacto (13/12/2026): só vida/nível e arma ficam fixos;
