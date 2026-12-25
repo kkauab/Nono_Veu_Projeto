@@ -1,5 +1,7 @@
 # Abertura de RPG — chegada ao Porto dos Esquecidos
 
+> Desde 25/12/2026 o jogo usa a abertura em teatro de sombras (`docs/ABERTURA_SOMBRAS.md`). A cena descrita aqui continua disponível com `-- --abertura-antiga`.
+
 A abertura atual é uma pequena cena de RPG encenada em tempo real. Senu chega de barca, desembarca, conversa com um pescador e segue uma pista sobre seu mestre. Não é uma sequência de ilustrações nem um vídeo. A direção anterior de três planos foi substituída a pedido do usuário.
 
 ## Contexto e diálogo

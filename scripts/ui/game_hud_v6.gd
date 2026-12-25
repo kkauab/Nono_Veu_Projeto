@@ -21,6 +21,7 @@ const TitleMenuButton = preload("res://scripts/ui/title_menu_button.gd")
 const ButtonFeedback = preload("res://scripts/ui/ui_button_feedback.gd")
 const NewJourneyPopup = preload("res://scripts/ui/new_journey_popup.gd")
 const MapNotice = preload("res://scripts/ui/map_notice.gd")
+const CornerNotice = preload("res://scripts/ui/corner_notice.gd")
 var game: Node2D
 var overlay := ""
 var message := ""
@@ -66,6 +67,7 @@ var _book_return_to := ""
 var _limit_fps := false
 var _buttons: Array[Button] = []
 var _map_notice: Control
+var _corner_notice: Control
 var _selected_skill := "vontade"
 
 func _ready() -> void:
@@ -92,6 +94,10 @@ func _ready() -> void:
 	_map_notice = MapNotice.new()
 	add_child(_map_notice)
 	_map_notice.setup(self)
+	# Avisos de toast() no mesmo canto, sem caixa (scripts/ui/corner_notice.gd).
+	_corner_notice = CornerNotice.new()
+	add_child(_corner_notice)
+	_corner_notice.setup(self)
 	for category in WEAPON_ICONS:
 		var path: String = ICONS_V1 + WEAPON_ICONS[category][0] + ".png"
 		if not ResourceLoader.exists(path): path = WEAPON_ICONS[category][1]
@@ -156,6 +162,7 @@ func toast(text: String, color: Color = GOLD, duration: float = 3.8) -> void:
 	message = text
 	message_color = color
 	message_time = duration
+	if is_instance_valid(_corner_notice): _corner_notice.announce(text)
 	if overlay == "new_journey" and has_node("NewJourneyPopup"):
 		get_node("NewJourneyPopup").show_error(text)
 
@@ -219,7 +226,7 @@ func _back() -> void:
 func _build_controls() -> void:
 	_buttons.clear()
 	for child in get_children():
-		if child == _title_backdrop or child == _map_notice: continue
+		if child in [_title_backdrop, _map_notice, _corner_notice]: continue
 		remove_child(child)
 		child.queue_free()
 	if game == null: return
@@ -557,12 +564,6 @@ func _draw_gameplay() -> void:
 			var desperate: Variant=game.boss.get("phase")
 			draw_rect(Rect2(241,437,478*float(game.boss.health)/maxf(1,game.boss.max_health),7),Color("ba8764") if desperate!=2 else Color("af775d"))
 			draw_line(Vector2(240,435),Vector2(720,435),Color(GOLD,.55))
-	if message_time > 0 and overlay == "":
-		var toast_width := minf(690, font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 40)
-		var toast_rows := _wrapped_text(message, toast_width - 38, font, 16).split("\n").size()
-		var rect := Rect2(480 - toast_width / 2, 145, toast_width, 36 if toast_rows == 1 else 54)
-		_notice_panel(rect)
-		_text_block(message, rect.position + Vector2(19, 24), rect.size.x - 38, 16, 21, message_color)
 
 func _draw_interaction() -> void:
 	var screen_point: Vector2 = game.call("world_to_ui", game.nearest.global_position) if game.has_method("world_to_ui") else game.nearest.get_global_transform_with_canvas().origin

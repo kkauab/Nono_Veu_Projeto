@@ -123,3 +123,12 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 - A câmera sobe até 120 px só perto das três saídas do norte; no resto do jogo ela continua a de sempre (escolha do Kauã, 22/12/2026).
 - Gente e camelos entram e saem pelas três estradas (pedido do Kauã, 23/12/2026), só visuais e poucos por vez. O muro se abre só no desenho; o Senu continua sem passar.
 - A terra nova fica em `layout.far_land`, separada de `layout.land`. Detalhes em `docs/CONTINENTE_NORTE.md`.
+
+## Avisos no canto, 25/12/2026 (Kauã: "Gostei desse estilo")
+- Todo aviso de `hud.toast()` aparece no canto inferior direito, só com ícone e texto, sem caixa, em Alegreya Sans suave (`scripts/ui/corner_notice.gd`). Numa frase com " · ", a primeira parte é o título e o resto vira a linha menor; "+N" no começo vai para depois do título. O ícone aparece só em ganhos.
+- Alegreya Sans vale nesses avisos e na abertura em sombras; o resto do jogo continua em PixelOperator até Kauã decidir.
+
+## Abertura em teatro de sombras, 25/12/2026 (Kauã: "Reimagine por inteiro, com o A")
+- Sombra é o que já passou ou é contado; a cor só chega quando Senu pisa no porto e o jogador assume. Não misturar retratos nem sprites coloridos dentro do teatro.
+- O texto das 31 falas continua o aprovado. A legenda usa Alegreya Sans; o pescador só aparece como "Djedi" depois de dizer o nome, e o perde na fala em que se esquece.
+- A abertura anterior, com retratos, fica guardada e volta com `--abertura-antiga`.
