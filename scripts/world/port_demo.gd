@@ -494,6 +494,9 @@ func refresh_seals() -> void:
 		elif object.kind == "boss_lock":
 			object.opened = seals_found() == 3 or store.data["flags"]["boss"]
 			object.label = "Porta das Três Lembranças · %d/3 selos" % seals_found()
+		elif object.kind == "gate":
+			object.opened = store.data["flags"]["boss"]
+			object.label = "Examinar o selo desfeito" if object.opened else "Examinar o selo das Catacumbas"
 		object.queue_redraw()
 
 func _award_seal(flag: String, title: String) -> bool:
@@ -660,6 +663,7 @@ func _on_enemy_defeated(id: String, is_boss: bool) -> void:
 		store.data["flags"]["boss"] = true
 		if gatekeeper_encounter!=null:gatekeeper_encounter.award_victory()
 		exit_gate.open()
+		refresh_seals()
 		hud.toast("PORTEIRO VENCIDO · O selo das Catacumbas se desfez.", Color("dfc38c"), 5)
 		# Fase 4: a sombra de Apep que o Porteiro guardava vira um glifo.
 		get_tree().create_timer(5.2).timeout.connect(func():
