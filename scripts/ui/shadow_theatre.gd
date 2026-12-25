@@ -17,6 +17,10 @@ const SOUNDS := {
 }
 const SILENT := -60.0
 
+## Outra peça troca o palco e os sons antes de o teatro entrar na árvore (shadow_scene.gd).
+var stage_script: Script = Stage
+var sounds := SOUNDS
+var wind := -24.0
 var leaving := 0.0
 var darkness := 0.0
 var _views: Array[SubViewport] = []
@@ -39,7 +43,7 @@ func _ready() -> void:
 		view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if index == 0 else SubViewport.UPDATE_DISABLED
 		add_child(view)
-		var stage := Stage.new()
+		var stage = stage_script.new()
 		view.add_child(stage)
 		_views.append(view)
 		_stages.append(stage)
@@ -87,8 +91,8 @@ func _apply() -> void:
 	_picture.visible = leaving < 1.0
 
 func _mix(delta: float) -> void:
-	var wanted: Array = SOUNDS.get(stage().scene, ["", SILENT])
-	var loudness := {wanted[0]: float(wanted[1]), "harbor_wind_loop": -24.0}
+	var wanted: Array = sounds.get(stage().scene, ["", SILENT])
+	var loudness := {wanted[0]: float(wanted[1]), "harbor_wind_loop": wind}
 	for id: String in loudness:
 		if id != "" and not _players.has(id): _players[id] = _loop(id)
 	for id: String in _players:

@@ -132,3 +132,8 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 - Sombra é o que já passou ou é contado; a cor só chega quando Senu pisa no porto e o jogador assume. Não misturar retratos nem sprites coloridos dentro do teatro.
 - O texto das 31 falas continua o aprovado. A legenda usa Alegreya Sans; o pescador só aparece como "Djedi" depois de dizer o nome, e o perde na fala em que se esquece.
 - A abertura anterior, com retratos, fica guardada e volta com `--abertura-antiga`.
+
+## Cenas do Porteiro e gancho das Catacumbas, 25/12/2026 (Kauã: "Gostei, pode implementar")
+- Chegada, derrota e limiar usam o teatro de sombras da abertura; a metade da luta fica no mapa, só sem cor, para não quebrar o ritmo.
+- As falas do Porteiro não mudaram. As do limiar são novas. A mão que escreve o nome de Senu fica sem dono: o jogo só levanta a suspeita sobre Iri.
+- Os balões antigos voltam com `--cenas-porteiro-antigas`. Detalhes em `docs/CENAS_PORTEIRO.md`.

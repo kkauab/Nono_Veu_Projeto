@@ -15,6 +15,8 @@ const ARMS := {
 	"soldado": [Vector2(6, -216), 48.0, 14.0, 11.0, 8.0],
 	"mulher": [Vector2(2, -200), 44.0, 11.0, 8.0, 6.0],
 	"homem": [Vector2(2, -204), 44.0, 13.0, 10.0, 7.0],
+	"porteiro": [Vector2(12, -214), 54.0, 15.0, 11.0, 7.0],
+	"porteiro_jovem": [Vector2(10, -214), 52.0, 15.0, 11.0, 7.0],
 }
 
 var kind := "senu"
@@ -31,7 +33,7 @@ var step := 0.0
 var mouth := 0.0
 var wind := 1.0
 var pointing := false
-## O que a mão da frente segura: "", "rede", "jarra", "lanca", "tocha", "bolsa", "papiro".
+## O que a mão da frente segura: "", "rede", "jarra", "lanca", "tocha", "bolsa", "papiro", "chave", "placa".
 var held := ""
 var burden := ""
 var pace := 5.0
@@ -40,6 +42,9 @@ var to_back := Vector2(-6, -118)
 var to_lean := 0.0
 var to_nod := 0.0
 var to_crouch := 0.0
+## Inclinação da chave-lança na mão do Porteiro.
+var tilt := 0.0
+var to_tilt := 0.0
 var clock := 0.0
 var _last_x := INF
 
@@ -56,6 +61,7 @@ func rest() -> void:
 	to_lean = 0.0
 	to_nod = 0.0
 	to_crouch = 0.0
+	to_tilt = 0.0
 	pointing = false
 
 func settle() -> void:
@@ -64,6 +70,7 @@ func settle() -> void:
 	lean = to_lean
 	nod = to_nod
 	crouch = to_crouch
+	tilt = to_tilt
 	_last_x = at.x
 
 func tick(delta: float) -> void:
@@ -74,6 +81,7 @@ func tick(delta: float) -> void:
 	lean = lerpf(lean, to_lean, ease_in)
 	nod = lerpf(nod, to_nod, ease_in)
 	crouch = lerpf(crouch, to_crouch, ease_in)
+	tilt = lerpf(tilt, to_tilt, ease_in)
 	if _last_x == INF: _last_x = at.x
 	var moved := absf(at.x - _last_x) / maxf(.05, size)
 	_last_x = at.x
@@ -129,6 +137,23 @@ func draw(canvas: CanvasItem, view: Transform2D, tone: Color) -> void:
 			_part(canvas, head, "soldier_crest", tone)
 			if burden == "escudo": _disc(canvas, upper, Vector2(30, -158), 46.0, tone)
 			_arm(canvas, upper, hand, tone, held)
+		"porteiro", "porteiro_jovem":
+			var old := kind == "porteiro"
+			_arm(canvas, upper, back_hand, tone, "")
+			if crouch > .7: _part(canvas, place, "porteiro_joelhos", tone)
+			else:
+				_leg(canvas, place, "senu_leg_back", -1.0, tone)
+				_leg(canvas, place, "senu_leg_front", 1.0, tone)
+			_cloth(canvas, upper, "porteiro_manto" if old else "jovem_manto", -210.0, 7.0 + walking * 8.0, tone)
+			_cloth(canvas, upper, "porteiro_tunica" if old else "jovem_tunica", -110.0, 3.0 + walking * 4.0, tone)
+			_part(canvas, upper, "porteiro_gola", tone)
+			_belt(canvas, upper, tone)
+			_part(canvas, head, "porteiro_cabeca", tone)
+			_part(canvas, head * _turn(Vector2(2, -262), mouth * .22), "porteiro_barba" if old else "senu_jaw", tone)
+			if old: _cloth(canvas, head, "porteiro_cabelo", -290.0, 4.0, tone)
+			else: _part(canvas, head, "jovem_cabelo", tone)
+			_arm(canvas, upper, hand, tone, held)
+		"irma": _cloth(canvas, upper * _turn(Vector2(0, -236), nod), "irma", -210.0, 5.0, tone)
 		"guarda":
 			for id in ["guarda_corpo", "guarda_saia"]: _part(canvas, upper, id, tone)
 			_part(canvas, upper * _turn(Vector2(0, -258), nod), "guarda_cabeca", tone)
@@ -208,6 +233,10 @@ func _held(canvas: CanvasItem, where: Transform2D, wrist: Vector2, thing: String
 			_limb(canvas, where, wrist + Vector2(8, 118), wrist + Vector2(8, -190), 3.4, 3.4, tone)
 			canvas.draw_colored_polygon(where * PackedVector2Array([wrist + Vector2(8, -246), wrist + Vector2(20, -204), wrist + Vector2(8, -186), wrist + Vector2(-4, -204)]), tone)
 		"tocha": _limb(canvas, where, wrist + Vector2(0, 26), wrist + Vector2(14, -52), 4.5, 8, tone)
+		"placa":
+			_limb(canvas, where, wrist + Vector2(12, 2), wrist + Vector2(12, 14), 1.5, 1.5, tone)
+			_part(canvas, where * Transform2D(0, wrist + Vector2(12, 12)), "placa", tone)
+		"chave": _key_spear(canvas, where * Transform2D(tilt, wrist), tone)
 		"rede": _net(canvas, where, wrist, tone)
 
 ## Rede pendurada na mão até o chão, como na cena que Kauã escolheu.
@@ -226,3 +255,25 @@ func _net(canvas: CanvasItem, where: Transform2D, wrist: Vector2, tone: Color) -
 		var sag := Vector2(0, 7)
 		canvas.draw_polyline(where * PackedVector2Array([strands[0][row], (strands[0][row] + strands[1][row]) * .5 + sag, strands[1][row],
 			(strands[1][row] + strands[2][row]) * .5 + sag, strands[2][row]]), tone, 1.0)
+
+## Sinos e placas de nomes no cinto. Balançam com o passo e com a respiração.
+func _belt(canvas: CanvasItem, where: Transform2D, tone: Color) -> void:
+	for index in range(4):
+		var swing := sin(clock * 2.1 + index * 1.4) * (.07 + .25 * walking) - lean
+		var place := where * Transform2D(swing, Vector2(-24 + index * 17, -114))
+		_limb(canvas, place, Vector2.ZERO, Vector2(0, 14 + index % 2 * 8), 1.4, 1.4, tone)
+		_part(canvas, place * Transform2D(0, Vector2(.62, .62), 0, Vector2(0, 13 + index % 2 * 8)), "sino" if index % 2 == 0 else "placa", tone)
+
+## Haste, aro aberto com três dentes de chave e os sinos que pendem dele.
+func _key_spear(canvas: CanvasItem, place: Transform2D, tone: Color) -> void:
+	var thick := absf(place.get_scale().y)
+	_limb(canvas, place, Vector2(0, 170), Vector2(0, -170), 4.5, 4.5, tone)
+	var ring := PackedVector2Array()
+	for index in range(23): ring.append(place * (Vector2(16, -206) + Vector2.from_angle(lerpf(2.2, 2.2 + TAU * .86, index / 22.0)) * 34.0))
+	canvas.draw_polyline(ring, tone, maxf(1.5, 9.0 * thick))
+	for tooth in range(3): canvas.draw_colored_polygon(place * PackedVector2Array([Vector2(-42, -238 + tooth * 17), Vector2(2, -238 + tooth * 17), Vector2(2, -229 + tooth * 17), Vector2(-42, -229 + tooth * 17)]), tone)
+	_limb(canvas, place, Vector2(0, -168), Vector2(-4, -240), 5, 5, tone)
+	for index in range(2):
+		var hung := place * Transform2D(-tilt + sin(clock * 2.6 + index * 2.0) * .16, Vector2(20 + index * 24, -176 - index * 10))
+		_limb(canvas, hung, Vector2.ZERO, Vector2(0, 16 + index * 10), 1.4, 1.4, tone)
+		_part(canvas, hung * Transform2D(0, Vector2(.8, .8), 0, Vector2(0, 15 + index * 10)), "sino", tone)

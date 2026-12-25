@@ -58,7 +58,7 @@ func _run() -> void:
 	hero.position=origin+Vector2(80,10)
 	boss.begin_intro()
 	game.gatekeeper_encounter._process(.016)
-	check(paused and game.hud.overlay=="dialog" and not hero.controls_enabled,"Introduction uses the existing paused dialogue and locks controls")
+	check(paused and game.hud.overlay=="cena" and not hero.controls_enabled,"Introduction pauses in the shadow theatre and locks controls")
 	game.gatekeeper_encounter.finish_sequence()
 	check(not paused and hero.controls_enabled and boss.encounter_active,"Finishing/skipping introduction releases controls and begins the actual fight")
 	check(not game.boss_entry_gate.opened,"Encounter temporarily closes the entrance")

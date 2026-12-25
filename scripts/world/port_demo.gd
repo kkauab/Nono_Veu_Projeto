@@ -291,7 +291,7 @@ func _physics_process(_delta: float) -> void:
 		if room == "a02" and not store.data["flags"]["complete"]:
 			store.data["flags"]["complete"] = true
 			_save()
-			hud.show_dialog("O eco se abre", "O Porteiro caiu. Além deste limiar, as vozes das Catacumbas esperam por Senu.\n\nNesta demonstração, as Catacumbas ainda são uma área de teste. Ao norte, uma galeria estreita sobe na direção do santuário.")
+			if gatekeeper_encounter == null or not gatekeeper_encounter.open_threshold(): hud.show_dialog("O eco se abre", "O Porteiro caiu. Além deste limiar, as vozes das Catacumbas esperam por Senu.\n\nNesta demonstração, as Catacumbas ainda são uma área de teste. Ao norte, uma galeria estreita sobe na direção do santuário.")
 	nearest = null
 	var distance := 43.0
 	for item in get_tree().get_nodes_in_group("interactables"):
