@@ -9,10 +9,10 @@
     160
   ],
   "used": [
-    90,
-    148,
-    13,
-    17
+    75,
+    130,
+    43,
+    35
   ],
   "base_m": [
     0.0,
@@ -20,12 +20,12 @@
   ],
   "foundations": [],
   "pixels_per_meter_vertical": 24.61,
-  "height_px": 17,
+  "height_px": 35,
   "metodo": "textura_v3",
   "ancoras": {
     "disco": [
       0.0,
-      -13.5
+      -13.0
     ]
   }
 }

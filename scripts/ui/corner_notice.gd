@@ -155,14 +155,14 @@ func _draw() -> void:
 	for row in plan["rows"]:
 		var face: Font = row["face"]
 		var at := (origin + Vector2(RIGHT * f - row["w"], y + (row["h"] - face.get_height(row["px"])) * .5 + face.get_ascent(row["px"]))).round()
-		_ink(face, at, row["text"], row["px"], tint if face == SANS_BOLD else SOFT, alpha, f)
+		ink(self, face, at, row["text"], row["px"], tint if face == SANS_BOLD else SOFT, alpha, f)
 		if row["tail"] != "":
-			_ink(face, at + Vector2(roundf(row["w"] - row["tail_w"] + 14 * f), 0), row["tail"], row["px"], AMOUNT, alpha, f)
+			ink(self, face, at + Vector2(roundf(row["w"] - row["tail_w"] + 14 * f), 0), row["tail"], row["px"], AMOUNT, alpha, f)
 		y += row["h"]
 	draw_set_transform(Vector2.ZERO)
 
 ## Contorno escuro e macio em vez de caixa: lê sobre chão claro ou escuro.
-func _ink(face: Font, at: Vector2, text: String, px: int, color: Color, alpha: float, f: float) -> void:
+static func ink(canvas: CanvasItem, face: Font, at: Vector2, text: String, px: int, color: Color, alpha: float, f: float) -> void:
 	for ring in [[14, .16], [9, .28], [5, .6]]:
-		draw_string_outline(face, at + Vector2(0, f), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(1, roundi(ring[0] * f)), Color(SHADE, ring[1] * alpha))
-	draw_string(face, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(color, alpha))
+		canvas.draw_string_outline(face, at + Vector2(0, f), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(1, roundi(ring[0] * f)), Color(SHADE, ring[1] * alpha))
+	canvas.draw_string(face, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(color, alpha))

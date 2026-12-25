@@ -1,12 +1,17 @@
 extends Control
 ## Exploration conversations: one speaker and at most four text lines per turn.
+## Desde 25/12/2026 usa o estilo dos avisos do canto: fundo escuro, marfim e Alegreya Sans.
 ## Cutscenes and written inscriptions keep their own presentation.
 
 signal finished
 
-const PAPER := Color("f0e1bd")
-const INK := Color("30291e")
-const GOLD := Color("9d7944")
+const SANS = preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
+const SANS_BOLD = preload("res://assets/fonts/AlegreyaSans-Bold.ttf")
+const BACK := Color(.02, .051, .063, .9)
+const EDGE := Color(.91, .788, .549, .38)
+const TEXT := Color("f2e9d3")
+const SOFT := Color("b9b4a0")
+const GOLD := Color("e8c98c")
 const MAX_LINES := 4
 const NPC_IDS := {"HORI": "npc_fisher", "PESCADOR": "npc_fisher", "SABU": "npc_brother", "HOMEM": "npc_brother", "MERIT": "loja_merit", "NAKHT": "loja_nakht", "ADIAM": "loja_adiam", "TAREK": "missao_tarek", "ANKHET": "isle_ankhet", "MULHER": "isle_ankhet"}
 
@@ -23,7 +28,7 @@ var portrait_rect: TextureRect
 var _factor := 1.0
 var _tail := PackedVector2Array()
 var _body_width := 320.0
-var _font_size := 17
+var _font_size := 20
 
 func configure(owner_hud: Control, title: String, body: String, actor_id: String = "") -> void:
 	hud = owner_hud
@@ -33,10 +38,10 @@ func configure(owner_hud: Control, title: String, body: String, actor_id: String
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_factor = maxf(.5, float(hud.get("_factor")))
-	_body_width = minf(340.0 * _factor, hud.size.x - 72.0 * _factor)
-	_font_size = roundi(17 * _factor)
+	_body_width = minf(350.0 * _factor, hud.size.x - 72.0 * _factor)
+	_font_size = roundi(20 * _factor)
 	var default_speaker := title if not npc_id.is_empty() and npc_id not in NPC_IDS.values() else ""
-	pages = paginate(body, hud.font, _font_size, _body_width, default_speaker)
+	pages = paginate(body, SANS, _font_size, _body_width, default_speaker)
 	if pages.is_empty():
 		finished.emit()
 		return
@@ -75,10 +80,10 @@ func _build() -> void:
 	panel.name = "SpeechPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var style := StyleBoxFlat.new()
-	style.bg_color = PAPER
-	style.border_color = GOLD
+	style.bg_color = BACK
+	style.border_color = EDGE
 	style.set_border_width_all(maxi(1, roundi(_factor)))
-	style.set_corner_radius_all(roundi(9 * _factor))
+	style.set_corner_radius_all(roundi(10 * _factor))
 	style.content_margin_left = 18 * _factor
 	style.content_margin_right = 18 * _factor
 	style.content_margin_top = 12 * _factor
@@ -103,24 +108,25 @@ func _build() -> void:
 	header.add_child(portrait_rect)
 	speaker_label = Label.new()
 	speaker_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	speaker_label.add_theme_font_override("font", hud.title_font)
-	speaker_label.add_theme_font_size_override("font_size", roundi(14 * _factor))
-	speaker_label.add_theme_color_override("font_color", GOLD.darkened(.25))
+	speaker_label.add_theme_font_override("font", SANS_BOLD)
+	speaker_label.add_theme_font_size_override("font_size", roundi(18 * _factor))
+	speaker_label.add_theme_color_override("font_color", GOLD)
 	header.add_child(speaker_label)
 	body_label = Label.new()
 	body_label.name = "SpeechText"
 	body_label.custom_minimum_size.x = _body_width
-	body_label.add_theme_font_override("font", hud.font)
+	body_label.add_theme_font_override("font", SANS)
 	body_label.add_theme_font_size_override("font_size", _font_size)
-	body_label.add_theme_color_override("font_color", INK)
-	body_label.add_theme_constant_override("line_spacing", roundi(3 * _factor))
+	body_label.add_theme_color_override("font_color", TEXT)
+	body_label.add_theme_constant_override("line_spacing", 0)
 	column.add_child(body_label)
 	next_button = Button.new()
 	next_button.name = "SpeechNext"
 	next_button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	next_button.add_theme_font_override("font", hud.font)
-	next_button.add_theme_font_size_override("font_size", roundi(11 * _factor))
-	next_button.add_theme_color_override("font_color", GOLD.darkened(.25))
+	next_button.add_theme_font_override("font", SANS)
+	next_button.add_theme_font_size_override("font_size", roundi(15 * _factor))
+	next_button.add_theme_color_override("font_color", SOFT)
+	for state in ["font_hover_color", "font_pressed_color", "font_focus_color"]: next_button.add_theme_color_override(state, GOLD)
 	for state in ["normal", "hover", "pressed", "focus"]:
 		next_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	next_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -145,7 +151,11 @@ func _show_page() -> void:
 		else:
 			portrait_rect.visible = false
 	body_label.text = page["text"]
-	next_button.text = ("Concluir" if page_index == pages.size() - 1 else "Continuar") + "  ·  E / Espaço   %d/%d" % [page_index + 1, pages.size()]
+	# Fala curta, balão curto.
+	var widest := 0.0
+	for line in str(page["text"]).split("\n"): widest = maxf(widest, SANS.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x)
+	body_label.custom_minimum_size.x = clampf(ceilf(widest), minf(170 * _factor, _body_width), _body_width)
+	next_button.text = "E  ·  " + ("Concluir" if page_index == pages.size() - 1 else "Continuar") + ("     %d/%d" % [page_index + 1, pages.size()] if pages.size() > 1 else "")
 	hud.set_meta("speech_page", page_index)
 	panel.reset_size()
 	_position_bubble.call_deferred()
@@ -214,5 +224,5 @@ func _position_bubble() -> void:
 
 func _draw() -> void:
 	if _tail.size() == 3:
-		draw_colored_polygon(_tail, PAPER)
-		draw_polyline(_tail, GOLD, maxf(1, _factor), true)
+		draw_colored_polygon(_tail, BACK)
+		draw_polyline(_tail, EDGE, maxf(1, _factor), true)

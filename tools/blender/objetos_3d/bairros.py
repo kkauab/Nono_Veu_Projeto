@@ -3443,6 +3443,7 @@ def mec_mats():
         "arenito": T.liso("arenito_obel_v3", (0.36, 0.25, 0.14), 0.85),
         "arenito_claro": T.blocos("arenito_marco_v1", (0.48, 0.35, 0.19), block=(0.9, 0.45), mortar=0.03, joint=0.2),
         "turquesa": T.liso("faixa_turquesa_mec_v1", (0.07, 0.33, 0.33), 0.7, 2.0),
+        "pano_creme_selo": T.liso("corda_selo_v1", (0.52, 0.38, 0.20), 0.85, 8.0),
         "ceu": T.liso("ceu_estrelas_v1", (0.04, 0.08, 0.2), 0.6, 2.0),
     })
     return m
@@ -3594,16 +3595,74 @@ def mec_altar_mare():
     return (0.0, 0.0)
 
 
+def _selo_postes(m):
+    """Base do selo das Catacumbas: soco escuro com dois postes baixos de granito, capitel de bronze e faixa turquesa.
+    `lado(t, d)` dá o ponto a `t` m para a direita da tela e `d` m à frente da câmera."""
+    s2 = math.sqrt(0.5)
+    lado = lambda t, d=0.0: (t * s2 + FRENTE[0] * d, -t * s2 + FRENTE[1] * d)
+    for t in (-0.47, 0.47):
+        x, y = lado(t)
+        box((0.34, 0.34, 0.08), (x, y, 0.04), m["arenito_claro"], "plinto")
+        box((0.26, 0.26, 0.05), (x, y, 0.105), m["turquesa"], "faixa")
+        prisma([(x - 0.1, y - 0.1), (x + 0.1, y - 0.1), (x + 0.1, y + 0.1), (x - 0.1, y + 0.1)], 0.13, 1.02,
+               m["granito_mec"], "poste", topo=0.82, centro=(x, y))
+        box((0.2, 0.2, 0.05), (x, y, 1.045), m["bronze_v"], "capitel")
+        M.frustum(0.13, 0.0, 0.13, 1.07, m["bronze_v"], 4, "ponta", at=(x, y))
+    return lado
+
+
+def _disco_selo(m, x, y, z, raio=0.27, giro=0.0, deitado=False, fatia=None):
+    """Disco do selo: aro de bronze e pedra violeta. Em pé, de frente para a câmera, ou deitado no soco."""
+    for r, esp, mat, nome in ((raio, 0.07, "bronze_v", "aro"), (raio * 0.76, 0.1, "violeta", "pedra_violeta")):
+        pts = 22
+        ini, fim = fatia or (0.0, math.tau)
+        bm = bmesh.new()
+        ang = [ini + (fim - ini) * k / pts for k in range(pts + (1 if fatia else 0))]
+        faces = [[bm.verts.new((s * esp / 2, r * math.cos(a), r * math.sin(a))) for a in ang] for s in (-1, 1)]
+        n = len(ang)
+        bm.faces.new(faces[0][::-1])
+        bm.faces.new(faces[1])
+        for k in range(n):
+            bm.faces.new([faces[0][k], faces[0][(k + 1) % n], faces[1][(k + 1) % n], faces[1][k]])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        o = P.obj_from_bm(bm, nome, m[mat])
+        o.rotation_euler = (0, math.pi / 2 - 0.25, giro) if deitado else (giro, 0, F45)
+        o.location = (x, y, z)
+
+
 def mec_selo():
-    """Selo das Catacumbas (sem pegada): suporte baixo de pedra escura com garras de bronze segurando o disco;
-    o disco violeta e a barra dourada continuam em código na âncora "disco"."""
+    """Selo das Catacumbas, fechado (25/12/2026; sem pegada): corda enrolada entre dois postes, como nas portas
+    das tumbas, presa pelo disco violeta com aro de bronze. O olho fechado é desenhado em código na âncora "disco"."""
     m = mec_mats()
-    c = 0.0
-    M.cylinder(0.2, 0.12, 0.0, m["pedra_arquivo"], 14, at=(c, c), name="pe_selo")
-    box((0.1, 0.1, 0.32), (c, c, 0.28), m["pedra_arquivo"], "haste", (0, 0, F45))
+    lado = _selo_postes(m)
+    for z, fim in ((0.84, 0.72), (0.5, 0.6)):
+        for t in (-1, 1):
+            tube("corda", [(*lado(t * 0.4, 0.1), z), (*lado(t * 0.2, 0.14), fim)], 0.03, m["pano_creme_selo"], 6)
+            x, y = lado(t * 0.47)
+            box((0.2, 0.2, 0.07), (x, y, z), m["pano_creme_selo"], "volta")
+    x, y = lado(0, 0.17)
+    _disco_selo(m, x, y, 0.66, 0.25)
+    for t in (-0.05, 0.06):
+        tube("ponta_corda", [(*lado(t, 0.16), 0.44), (*lado(t * 1.8, 0.18), 0.22 - t)], 0.026, m["pano_creme_selo"], 5)
+    ANCORAS["mec_selo"] = {"disco": (*lado(0, 0.23), 0.66)}
+    return (0.0, 0.0)
+
+
+def mec_selo_aberto():
+    """O mesmo selo desfeito: a corda partida pende dos postes e o disco está em duas metades no soco."""
+    m = mec_mats()
+    lado = _selo_postes(m)
     for s in (-1, 1):
-        tube("garra", [(c, c, 0.42), (c + s * 0.09, c - s * 0.09, 0.4)], 0.015, m["bronze_v"], 4)
-    ANCORAS["mec_selo"] = {"disco": (c, c, 0.55)}
+        x, y = lado(s * 0.47)
+        for z in (0.84, 0.5):
+            box((0.2, 0.2, 0.07), (x, y, z), m["pano_creme_selo"], "volta")
+        tube("corda", [(*lado(s * 0.4, 0.1), 0.84), (*lado(s * 0.31, 0.13), 0.66), (*lado(s * 0.29, 0.14), 0.36 + 0.08 * s)],
+             0.03, m["pano_creme_selo"], 6)
+        tube("corda_chao", [(*lado(s * 0.4, 0.1), 0.5), (*lado(s * 0.3, 0.2), 0.1), (*lado(s * 0.2, 0.32), 0.03)], 0.028, m["pano_creme_selo"], 5)
+    # As metades, caídas uma para cada lado, com a quebra virada para o meio.
+    _disco_selo(m, *lado(-0.08, 0.1), 0.13, 0.25, 0.0, False, (math.pi * 0.08, math.pi * 1.08))
+    _disco_selo(m, *lado(0.1, 0.52), 0.05, 0.25, F45 + 0.6, True, (math.pi * 0.5, math.pi * 1.5))
+    ANCORAS["mec_selo_aberto"] = {"disco": (*lado(0, 0.15), 0.2)}
     return (0.0, 0.0)
 
 
@@ -3625,7 +3684,7 @@ def mec_porta_lembrancas():
 
 
 for _name, _fn, _cv in (("mec_alavanca", mec_alavanca, SMALL), ("mec_alavanca_represa", mec_alavanca_represa, SMALL),
-        ("mec_comporta", mec_comporta, MID), ("mec_altar_mare", mec_altar_mare, MID), ("mec_selo", mec_selo, SMALL),
+        ("mec_comporta", mec_comporta, MID), ("mec_altar_mare", mec_altar_mare, MID), ("mec_selo", mec_selo, SMALL), ("mec_selo_aberto", mec_selo_aberto, SMALL),
         ("mec_porta_lembrancas", mec_porta_lembrancas, SMALL)):
     BUILDERS[_name] = (_fn, _cv)
 

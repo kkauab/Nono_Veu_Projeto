@@ -22,6 +22,7 @@ const ButtonFeedback = preload("res://scripts/ui/ui_button_feedback.gd")
 const NewJourneyPopup = preload("res://scripts/ui/new_journey_popup.gd")
 const MapNotice = preload("res://scripts/ui/map_notice.gd")
 const CornerNotice = preload("res://scripts/ui/corner_notice.gd")
+const InteractionPrompt = preload("res://scripts/ui/interaction_prompt.gd")
 var game: Node2D
 var overlay := ""
 var message := ""
@@ -68,6 +69,7 @@ var _limit_fps := false
 var _buttons: Array[Button] = []
 var _map_notice: Control
 var _corner_notice: Control
+var _interaction_prompt: Control
 var _selected_skill := "vontade"
 
 func _ready() -> void:
@@ -98,6 +100,10 @@ func _ready() -> void:
 	_corner_notice = CornerNotice.new()
 	add_child(_corner_notice)
 	_corner_notice.setup(self)
+	# Convite "E · Falar com…" ao lado do que está perto (scripts/ui/interaction_prompt.gd).
+	_interaction_prompt = InteractionPrompt.new()
+	add_child(_interaction_prompt)
+	_interaction_prompt.setup(self)
 	for category in WEAPON_ICONS:
 		var path: String = ICONS_V1 + WEAPON_ICONS[category][0] + ".png"
 		if not ResourceLoader.exists(path): path = WEAPON_ICONS[category][1]
@@ -226,7 +232,7 @@ func _back() -> void:
 func _build_controls() -> void:
 	_buttons.clear()
 	for child in get_children():
-		if child in [_title_backdrop, _map_notice, _corner_notice]: continue
+		if child in [_title_backdrop, _map_notice, _corner_notice, _interaction_prompt]: continue
 		remove_child(child)
 		child.queue_free()
 	if game == null: return
@@ -549,35 +555,36 @@ func _draw_gameplay() -> void:
 	if _weapon_time > 0 and overlay == "":
 		var fade := clampf(_weapon_time / .6, 0, 1)
 		var name_x := 128.0 if has_seal else 86.0
-		var weapon_name := Families.display_name(data, weapon)
-		_hud_shade(Rect2(name_x - 4, 486, font.get_string_size(weapon_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 8, 20))
-		_text(weapon_name, Vector2(name_x, 501), 14, Color(IVORY, fade), true)
-	if game.nearest != null and is_instance_valid(game.nearest) and not game.respawning and overlay == "": _draw_interaction()
+		_soft_text(Families.display_name(data, weapon), Vector2(name_x, 502), 34, Color(CornerNotice.LIGHT, fade))
 	if is_instance_valid(game.boss) and game.boss.health > 0 and overlay == "":
 		var active: Variant=game.boss.get("encounter_active")
 		if active==true or (active==null and hero.position.distance_to(game.boss.position)<240):
-			var boss_name:="O PORTEIRO SEM NOME"
-			var width:=font.get_string_size(boss_name,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
-			_text(boss_name,Vector2(480-width*.5,427),15,GOLD)
-			draw_rect(Rect2(239,435,482,11),Color("172124"))
-			draw_rect(Rect2(240,436,480,9),Color("45312a"))
-			var desperate: Variant=game.boss.get("phase")
-			draw_rect(Rect2(241,437,478*float(game.boss.health)/maxf(1,game.boss.max_health),7),Color("ba8764") if desperate!=2 else Color("af775d"))
-			draw_line(Vector2(240,435),Vector2(720,435),Color(GOLD,.55))
+			_draw_boss_bar(float(game.boss.health) / maxf(1, game.boss.max_health), game.boss.get("phase") == 2)
 
-func _draw_interaction() -> void:
-	var screen_point: Vector2 = game.call("world_to_ui", game.nearest.global_position) if game.has_method("world_to_ui") else game.nearest.get_global_transform_with_canvas().origin
-	var point := (screen_point - _offset) / maxf(.01, _factor) + Vector2(24, -31)
-	var caption: String = game.nearest.label
-	var width := minf(330, font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 62)
-	var rows := _wrapped_text(caption, width - 58, font, 16).split("\n").size()
-	var height := 36.0 if rows == 1 else 57.0
-	point.x = clampf(point.x, 34, 926 - width)
-	point.y = clampf(point.y, 202, 411 - height)
-	_notice_panel(Rect2(point, Vector2(width, height)))
-	draw_line(point + Vector2(36, 5), point + Vector2(36, height - 5), GOLD.darkened(.35), 1)
-	_text("E", point + Vector2(13, 25), 19, IVORY)
-	_text_block(caption, point + Vector2(48, 24), width - 58, 16, 21, IVORY)
+## Nome do chefe e uma barra fina, sem caixa. Na segunda fase a barra fica cor de brasa.
+func _draw_boss_bar(health: float, desperate: bool) -> void:
+	_soft_text("O Porteiro Sem Nome", Vector2(480, 430), 40, CornerNotice.LIGHT, .5)
+	var track := Rect2(240, 440, 480, 6)
+	for ring in [4.0, 2.5, 1.0]: _pill(track.grow(ring), Color(CornerNotice.SHADE, .22))
+	_pill(track, Color(CornerNotice.SHADE, .8))
+	if health > 0: _pill(Rect2(track.position, Vector2(maxf(track.size.y, track.size.x * clampf(health, 0, 1)), track.size.y)), Color("d0603a") if desperate else CornerNotice.AMOUNT)
+
+func _pill(rect: Rect2, color: Color) -> void:
+	var shape := StyleBoxFlat.new()
+	shape.bg_color = color
+	shape.set_corner_radius_all(ceili(rect.size.y * .5))
+	draw_style_box(shape, rect)
+
+## Texto no estilo dos avisos do canto. `at` é a linha de base nas medidas do HUD (960 × 540);
+## `points` é o tamanho em 1080p; `align` 0 começa em `at` e .5 centraliza.
+func _soft_text(text: String, at: Vector2, points: float, color: Color, align := 0.0) -> void:
+	var to_window := get_viewport().get_final_transform() * get_global_transform_with_canvas()
+	var f := maxf(.01, .5 * _factor * to_window.get_scale().x)
+	var px := maxi(1, roundi(points * f))
+	var wide := CornerNotice.SANS_BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	draw_set_transform_matrix(to_window.affine_inverse())
+	CornerNotice.ink(self, CornerNotice.SANS_BOLD, (to_window * (_offset + at * _factor) - Vector2(wide * align, 0)).round(), text, px, Color(color, 1), color.a, f)
+	draw_set_transform(_offset, 0, Vector2.ONE * _factor)
 
 func _draw_intro() -> void:
 	if _title_texture == null:
@@ -891,11 +898,6 @@ func _ribbon(rect: Rect2, color: Color) -> void:
 	var cut := minf(4, rect.size.x * .5)
 	draw_colored_polygon(PackedVector2Array([p + Vector2(cut, 0), Vector2(e.x - cut, p.y), Vector2(e.x, p.y + rect.size.y * .5), e - Vector2(cut, 0), Vector2(p.x + cut, e.y), Vector2(p.x, p.y + rect.size.y * .5)]), color)
 
-func _notice_panel(rect: Rect2) -> void:
-	draw_rect(rect, Color(INK, .92))
-	draw_rect(rect, Color(GOLD, .38), false, 1)
-	draw_line(rect.position + Vector2(1, 4), Vector2(rect.position.x + 1, rect.end.y - 4), GOLD, 1)
-
 
 # HUD hermético compacto (13/12/2026): só vida/nível e arma ficam fixos;
 # números, moedas, Nous, nome do lugar e nome da arma aparecem quando mudam.
@@ -1071,18 +1073,11 @@ func _mercury(center: Vector2, color: Color) -> void:
 ## Letreiro do lugar ao entrar: surge, fica e se apaga em 4 s.
 func _draw_area_banner() -> void:
 	var alpha := clampf((4.0 - _area_time) / .4, 0, 1) * clampf(_area_time / 1.0, 0, 1)
-	var width := title_font.get_string_size(_area_last, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-	var left := 480 - width * .5
-	var band := Rect2(left - 70, 58, width + 140, 36)
-	for ring in range(10):
-		var inset := Vector2(ring * 7.0, 0)
-		draw_rect(Rect2(band.position + inset, band.size - inset * 2), Color(INK, .06 * alpha))
-	_text(_area_last, Vector2(left + 1, 86), 26, Color(INK, .7 * alpha), true)
-	_text(_area_last, Vector2(left, 85), 26, Color(GOLD.lightened(.12), alpha), true)
+	_soft_text(_area_last, Vector2(480, 86), 54, Color(CornerNotice.LIGHT, alpha), .5)
+	# Um traço fino que se abre a partir do centro, no lugar da faixa escura.
+	var reach := 60.0 * smoothstep(0, .8, 4.0 - _area_time)
 	for side in [-1, 1]:
-		var edge := Vector2(480 + side * (width * .5 + 14), 76)
-		draw_line(edge, edge + Vector2(side * 34, 0), Color(GOLD, .7 * alpha), 1)
-		_diamond(edge + Vector2(side * 38, 0), 3, Color(GOLD, .9 * alpha))
+		draw_polygon(PackedVector2Array([Vector2(480, 97), Vector2(480 + side * reach, 98), Vector2(480, 99)]), PackedColorArray([Color(CornerNotice.AMOUNT, alpha), Color(CornerNotice.AMOUNT, 0), Color(CornerNotice.AMOUNT, alpha)]))
 
 func _draw_low_health(health: float) -> void:
 	# Faixas sobrepostas: mais densas na borda, somem em direção ao centro.

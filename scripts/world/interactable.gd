@@ -115,7 +115,13 @@ func _draw() -> void:
 	if opened and kind in ["bell", "valve", "water_altar", "dial", "stars_altar", "boss_lock", "iri_mark"]:
 		gold = teal
 	var bob := roundf(sin(time * 2.4) * 2.0)
-	if _ground_shade.is_empty():
+	if kind == "gate" and Bairros3D.on():
+		# O selo toca o chão só nos dois postes.
+		for side in [-13, 13]:
+			draw_set_transform(Vector2(side, 0))
+			_contact_shadow(8)
+		draw_set_transform(Vector2.ZERO)
+	elif _ground_shade.is_empty():
 		_contact_shadow({"nous": 5, "npc": 8}.get(kind, 12))
 	for polygon in _ground_shade:
 		draw_colored_polygon(polygon, Color(.01, .025, .03, .24))
@@ -363,9 +369,13 @@ const MECH_ART := {"lever": "mec_alavanca", "valve": "mec_comporta", "water_alta
 ## A alavanca da represa (aqueduto) tem peça própria.
 const MECH_BY_ID := {"alavanca_aqueduct": "mec_alavanca_represa"}
 
+## Pálpebra e cílios do selo das Catacumbas, em pixels a partir do centro do disco.
+const CLOSED_EYE: Array[Vector2] = [Vector2(-4, -2), Vector2(-3, -1), Vector2(-2, 0), Vector2(-1, 0), Vector2(0, 0), Vector2(1, 0), Vector2(2, -1), Vector2(3, -2),
+	Vector2(-3, 1), Vector2(-1, 2), Vector2(0, 2), Vector2(2, 1)]
+
 func _mech_piece() -> String:
 	var piece: String = MECH_BY_ID.get(item_id, MECH_ART.get(kind, ""))
-	if opened and kind in ["iri_relic", "cache"]:
+	if opened and kind in ["iri_relic", "cache", "gate"]:
 		piece += "_aberto"
 	return piece
 
@@ -408,9 +418,13 @@ func _draw_mech_3d(gold: Color, teal: Color, bob: float) -> bool:
 			else:
 				draw_arc(_anchor(art, "oferenda", Vector2(0, -26)), 12, PI, TAU, 20, gold, 2)
 		"gate":
-			var disc := _anchor(art, "disco", Vector2(0, -17))
-			draw_circle(disc, 7, Color("a494bb"))
-			draw_line(disc + Vector2(-4, 0), disc + Vector2(4, 0), Color("e3c68b"), 2)
+			# O olho fechado do véu, gravado no disco, com um brilho lento enquanto o selo está inteiro.
+			if not opened:
+				var disc := _anchor(art, "disco", Vector2(0, -17))
+				var pulse := .5 + .5 * sin(time * 1.6)
+				draw_circle(disc, 11, Color(.70, .58, .95, .05 + .07 * pulse))
+				var ink := Color("f3dc9c").lerp(Color("fff6d8"), pulse * .6)
+				for pixel in CLOSED_EYE: draw_rect(Rect2(disc + pixel, Vector2.ONE), ink)
 		"dial":
 			var dial := _anchor(art, "mostrador", Vector2(0, -23))
 			var direction := Vector2.UP.rotated(float(puzzle_value) * PI / 2)

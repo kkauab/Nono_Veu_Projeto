@@ -4,6 +4,7 @@ extends Control
 ## sala visitada pela primeira vez, passagem escondida, atalho aberto ou lugares ouvidos com o
 ## mapa de rotas. O estado ao abrir a jornada não gera aviso. Só aparece no jogo, fora do caderno.
 
+const CornerNotice = preload("res://scripts/ui/corner_notice.gd")
 const Ink = preload("res://scripts/ui/notebook_ink.gd")
 const Layout = preload("res://scripts/world/port_layout.gd")
 const Shop = preload("res://scripts/economy/shop_catalog.gd")
@@ -13,7 +14,6 @@ const ROUTES := {"shortcut": "Atalho da Guarita ao santuário", "aqueduct": "O a
 ## desdobra em três folhas, uma rota se desenha a tinta e termina num X, e a frase aparece letra a
 ## letra. Um aviso por vez; os outros esperam na fila.
 const SHADE := Color("09181e")
-const LIGHT := Color("eadfc4")
 const PAPER := Color("e4d4ae")
 const LINE := Color("30291e")
 const ROUTE := Color("9a3a26")
@@ -119,7 +119,11 @@ func _draw() -> void:
 	var appear := _ease(t / .25)
 	var alpha := appear * clampf((LIFE - t) / FADE, 0, 1)
 	var title := str(notice["title"])
-	var text_w := Ink.width(self, ui, title, Ink.BODY, true)
+	# Mesma letra e mesma sombra macia dos avisos do canto (corner_notice.gd).
+	var to_window := Ink._to_window(self)
+	var f := maxf(.01, .5 * ui * to_window.get_scale().x)
+	var px := maxi(1, roundi(CornerNotice.TITLE * f))
+	var text_w := CornerNotice.SANS_BOLD.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x / f
 	var lift := (1.0 - appear) * 16.0
 	var text_at := Vector2(RIGHT - text_w, BOTTOM - Ink.BODY + lift)
 	var icon_at := Vector2(text_at.x - 22 - PANEL * 3, BOTTOM - Ink.BODY * .5 - ICON_H * .5 + lift)
@@ -128,10 +132,10 @@ func _draw() -> void:
 	var shown := ceili(title.length() * clampf((t - TYPE_START) / TYPE, 0, 1))
 	if shown > 0:
 		var part := title.substr(0, shown)
-		# Contorno escuro suave para ler sobre chão claro ou escuro, sem caixa atrás.
-		for offset in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2), Vector2(2, 2)]:
-			Ink.text(self, ui, part, text_at + offset, Ink.BODY, Color(SHADE, .55 * alpha), true)
-		Ink.text(self, ui, part, text_at, Ink.BODY, Color(LIGHT, alpha), true)
+		var base := to_window * (Vector2(text_at.x, BOTTOM - Ink.BODY * .5 + CornerNotice.TITLE * .34 + lift) * .5 * ui)
+		draw_set_transform_matrix(to_window.affine_inverse())
+		CornerNotice.ink(self, CornerNotice.SANS_BOLD, base.round(), part, px, CornerNotice.LIGHT, alpha, f)
+		draw_set_transform(Vector2.ZERO)
 
 ## Mapa de três folhas em zigue-zague: começa dobrado (uma folha) e se abre; depois a rota.
 func _map_icon(at: Vector2, t: float, alpha: float) -> void:
