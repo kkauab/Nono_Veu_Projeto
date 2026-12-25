@@ -1,6 +1,7 @@
 extends SceneTree
 
-# Giro da câmera nas casas (Z / X; room_view.gd, house_view.gd). Primeiro a conta
+# Vista das casas (room_view.gd, house_view.gd). O giro saiu do jogo em 24/12/2026:
+# nenhuma tecla gira a sala, mas a conta das quatro vistas continua valendo. Primeiro a conta
 # pura da vista; depois, no mundo real (-- --qa), cada casa girada nos quatro lados:
 # móveis dentro do piso, colisão igual à base desenhada, Senu no mesmo lugar da
 # sala, câmera no centro, paredes segurando Senu, giro animado travando os
@@ -40,14 +41,12 @@ func _run() -> void:
 	var session_dir := "user://qa/room_view_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(session_dir))
 	world.store.path = session_dir + "/world.json"
-	if capture:
-		world.set_meta("house_turn_hint", true)
-	# As ações entram no InputMap quando o mundo carrega (input_bindings.gd).
-	_check(InputMap.has_action("rotate_view_left") and InputMap.has_action("rotate_view_right"), "Z / X actions exist")
+	_check(not InputMap.has_action("rotate_view_left") and not InputMap.has_action("rotate_view_right"), "no key turns the room")
 	var turner: Node = world.get_node("HouseView")
 	_check(not turner.turn_now(1), "the room does not turn outside a house")
 	for id in Catalog.HOUSES:
 		await _test_house(id)
+	await _test_keys_do_nothing("forja_nakht")
 	await _test_animated_turn("forja_nakht")
 	print("ROOM VIEW RESULT checks=%d failures=%d" % [checks, failures.size()])
 	quit(0 if failures.is_empty() else 1)
@@ -243,6 +242,30 @@ func _test_see_through(id: String, view: RoomView, furniture: Array) -> void:
 	for frame in range(30):
 		await process_frame
 	_check(shelf.modulate.a > .95, "%s side 2: the shelf turns solid again when Senu leaves" % id)
+
+
+## Z e X, as teclas do giro antigo, não mexem mais na sala.
+func _test_keys_do_nothing(id: String) -> void:
+	var player: SenuPlayer = world.player
+	var turner: Node = world.get_node("HouseView")
+	player.position = Layout.iso(Catalog.HOUSES[id]["outside"])
+	await physics_frame
+	world.activate(_fixture("porta_" + id))
+	await create_timer(.7).timeout
+	await physics_frame
+	for keycode in [KEY_Z, KEY_X]:
+		for pressed in [true, false]:
+			var event := InputEventKey.new()
+			event.physical_keycode = keycode
+			event.keycode = keycode
+			event.pressed = pressed
+			Input.parse_input_event(event)
+			await process_frame
+			await process_frame
+		_check(turner.side() == 0 and not turner.turning() and player.controls_enabled, "%s: %s leaves the room still" % [id, OS.get_keycode_string(keycode)])
+	player.position = Layout.iso(Catalog.HOUSES[id]["exit"])
+	world.activate(_fixture("saida_" + id))
+	await create_timer(.7).timeout
 
 
 func _test_animated_turn(id: String) -> void:

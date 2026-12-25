@@ -195,9 +195,6 @@ static func _arrive(game, id: String, entering: bool) -> void:
 		# A sala cabe inteira na tela; a câmera fica parada no centro dela.
 		camera.top_level = true
 		camera.global_position = Interior.camera_point(house)
-		if not game.has_meta("house_turn_hint"):
-			game.set_meta("house_turn_hint", true)
-			game.hud.toast("Z / X · girar a sala", Color("e2c693"), 4)
 	else:
 		game.inside_house = ""
 		game.current_room = Layout.room_at(player.position)

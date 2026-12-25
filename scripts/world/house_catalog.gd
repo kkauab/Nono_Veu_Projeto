@@ -49,7 +49,7 @@ const HOUSES := {
 			["patrol_map_r", "right", 155.05],
 			# O bilhete do baú fica pregado na parede (antes era desenhado pelo objeto).
 			["note", "y0", 151.4],
-			# Paredes que só aparecem com a sala girada (Z / X; room_view.gd): x1, à
+			# Paredes que só apareciam com a sala girada (o giro saiu em 24/12/2026; room_view.gd): x1, à
 			# direita do fundo, e y1, a da porta.
 			["window_l", "x1", -9.5],
 			["khopesh_pair_r", "x1", -7.3],

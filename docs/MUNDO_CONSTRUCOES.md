@@ -64,7 +64,9 @@ Piloto na Forja de Nakht, aprovado pelo Gustavo; depois o mesmo sistema nas outr
 - Móveis longos novos (lanças, esteiras, cestos, almofadas, fardos) entram em `BOXES` e são desenhados em fatias de profundidade.
 - Antes e depois: `qa/construcoes/forja_antes_depois.png` e `qa/construcoes/interiores_antes_depois.png`.
 
-### Giro da câmera nas salas (14/12/2026)
+### Giro da câmera nas salas (14/12/2026, fora do jogo desde 24/12/2026)
+
+**Kauã tirou o giro do jogador em 24/12/2026:** Z e X não fazem mais nada, o aviso da entrada e a linha dos controles saíram, e a sala fica sempre no lado 0. A conta das vistas e `turn()` ficaram no código, usadas pelos testes e pelas capturas. As peças das paredes `x1` e `y1` não aparecem mais no jogo. O texto abaixo é o registro de como o giro funcionava.
 
 Pedido do Gustavo: girar a câmera 360° dentro dos cômodos. Escolha dele: **giro animado que para nos quatro lados isométricos**.
 
