@@ -49,6 +49,9 @@ var zoom := 1.0
 var cam_to := MIDDLE
 var zoom_to := 1.0
 var cast := {}
+## Quem, no elenco, mexe a boca quando cada nome fala, e em que cenas as mãos acompanham.
+var voices := {"senu": "SENU", "djedi": "PESCADOR"}
+var lively := ["cais", "copo", "irmao"]
 var _tones: Array[Color] = []
 var _radius := 380.0
 var _light: ColorRect
@@ -333,11 +336,11 @@ func tick(delta: float) -> void:
 func _act(delta: float) -> void:
 	for id: String in cast:
 		var puppet = cast[id]
-		var voice := (id == "senu" and speaker == "SENU") or (id == "djedi" and speaker == "PESCADOR")
+		var voice: bool = speaker != "" and voices.get(id, "") == speaker
 		puppet.mouth = lerpf(puppet.mouth, mouth if voice else 0.0, 1.0 - exp(-delta * 22.0))
 		var kept_hand: Vector2 = puppet.to_hand
 		var kept_nod: float = puppet.to_nod
-		if voice and talking > 0 and scene in ["cais", "copo", "irmao"]:
+		if voice and talking > 0 and scene in lively:
 			puppet.to_hand += Vector2(sin(clock * 2.1) * 8, sin(clock * 3.4) * 7)
 			puppet.to_nod += sin(clock * 2.7) * .05
 		puppet.tick(delta)

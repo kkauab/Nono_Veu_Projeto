@@ -6,6 +6,8 @@ extends Node
 signal syllable_played(speaker: String, expression: String, category: String, stream: AudioStream)
 
 const Banks = preload("res://scripts/audio/dialogue_babble_banks.gd")
+## Quem não tem sílabas próprias empresta as de outro, num tom diferente: banco e altura.
+const BORROWED := {"PORTEIRO": ["PESCADOR", .74], "ECO": ["SENU", .8]}
 const VOICES := 3
 const PITCH_SPREAD := .05
 const EMPHASIS_CHANCE := .3
@@ -63,7 +65,7 @@ func listen() -> void:
 	_last_mouth = mouth
 
 func _speak(speaker: String, expression: String, mouth: int) -> void:
-	var bank: Dictionary = (Banks.BANKS.get(speaker,{}) as Dictionary).get(expression,{})
+	var bank: Dictionary = (Banks.BANKS.get(BORROWED.get(speaker,[speaker])[0],{}) as Dictionary).get(expression,{})
 	if bank.is_empty(): return
 	var category := "passage"
 	if dialogue.delivery_remaining <= ENDING_WINDOW:
@@ -78,7 +80,7 @@ func _speak(speaker: String, expression: String, mouth: int) -> void:
 	var player := _players[_next_player]
 	_next_player = (_next_player+1)%_players.size()
 	player.stream = stream
-	player.pitch_scale = 1.0+_rng.randf_range(-PITCH_SPREAD,PITCH_SPREAD)
+	player.pitch_scale = float(BORROWED.get(speaker,["",1.0])[1])+_rng.randf_range(-PITCH_SPREAD,PITCH_SPREAD)
 	player.volume_db = volume_db
 	player.play()
 	syllable_played.emit(speaker,expression,category,stream)
