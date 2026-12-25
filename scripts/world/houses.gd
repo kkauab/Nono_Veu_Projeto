@@ -10,6 +10,7 @@ const Layout = preload("res://scripts/world/port_layout.gd")
 const Economy = preload("res://scripts/economy/economy.gd")
 const Sfx = preload("res://scripts/audio/sfx.gd")
 const InteriorArt = preload("res://scripts/world/interior_art.gd")
+const Moveis3D = preload("res://scripts/world/moveis_3d.gd")
 const Quests = preload("res://scripts/world/port_quests.gd")
 const HouseView = preload("res://scripts/world/house_view.gd")
 const FADE := .22
@@ -55,6 +56,8 @@ class HouseFixture extends PortInteractable:
 					draw_set_transform(Vector2.ZERO, 0, Vector2(-1, 1))
 				for polygon in Geometry2D.offset_polygon(InteriorArt.footprint("chest_closed"), 2.0):
 					draw_colored_polygon(polygon, Color(.01, .025, .03, .24))
+				if Moveis3D.draw(self, "chest_open" if opened else "chest_closed", 0.0, 1 if mirrored else 0):
+					return
 				if InteriorArt.draw(self, "chest_open" if opened else "chest_closed"):
 					draw_set_transform(Vector2.ZERO)
 					return

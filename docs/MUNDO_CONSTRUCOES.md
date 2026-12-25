@@ -64,6 +64,15 @@ Piloto na Forja de Nakht, aprovado pelo Gustavo; depois o mesmo sistema nas outr
 - Móveis longos novos (lanças, esteiras, cestos, almofadas, fardos) entram em `BOXES` e são desenhados em fatias de profundidade.
 - Antes e depois: `qa/construcoes/forja_antes_depois.png` e `qa/construcoes/interiores_antes_depois.png`.
 
+### Móveis e enfeites em 3D+2D (24/12/2026)
+
+Pedido do Kauã: refazer os objetos de dentro das casas. A `interiors_decor_v1` do Gustavo fica intacta e volta com `-- --objetos-antigos`.
+
+- **Modelos:** `tools/blender/objetos_3d/moveis_decor.py` (36 peças de chão, a caixa e o barril, nas 4 vistas) e `moveis_parede.py` (peças de parede, nos dois lados em que a parede aparece, sem espelhar). `moveis_folha.py` junta tudo em `assets/world/moveis_3d_v1.png`, trocando só as peças pedidas.
+- **No jogo:** `scripts/world/moveis_3d.gd`; os móveis entram por `house_interior.gd`, as paredes por `interior_decor.gd` e os baús por `houses.gd`. Bases, colisões, profundidade e IDs são os mesmos. `tally_r` (riscos na parede) continua com o desenho antigo.
+- **Enfeites que só se viam girando a sala** foram para as paredes do fundo: khopesh e arco (Guarda), nicho dos perfumes (Merit), tábua das lâminas (Forja), couro das rotas e amuletos (Adiam), mantos (Depósito), rolos (Pesagem), ervas (Sacristia), rede (Salgadeira) e etiquetas (Armazém do Cobre).
+- **Teste:** `tests/moveis_casas_test.gd` confere a arte de cada peça e se alguma cobre outra na parede.
+
 ### Giro da câmera nas salas (14/12/2026, fora do jogo desde 24/12/2026)
 
 **Kauã tirou o giro do jogador em 24/12/2026:** Z e X não fazem mais nada, o aviso da entrada e a linha dos controles saíram, e a sala fica sempre no lado 0. A conta das vistas e `turn()` ficaram no código, usadas pelos testes e pelas capturas. As peças das paredes `x1` e `y1` não aparecem mais no jogo. O texto abaixo é o registro de como o giro funcionava.

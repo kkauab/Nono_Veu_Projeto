@@ -1,6 +1,7 @@
 extends RefCounted
-## Móveis 3D+2D dos interiores (tools/blender/objetos_3d/moveis.py): os 16 da interiors_v4, cada um nas 4 vistas
-## da sala girada, numa folha própria (assets/world/moveis_3d_v1.png). A interiors_v4 e a interiors_decor_v1 ficam
+## Móveis 3D+2D dos interiores (tools/blender/objetos_3d/moveis.py, moveis_decor.py e moveis_parede.py): os 16 da
+## interiors_v4 e os 36 de chão da interiors_decor_v1, cada um nas 4 vistas da sala girada, mais as peças de parede
+## nos dois lados em que a parede aparece, numa folha própria (assets/world/moveis_3d_v1.png). A interiors_v4 e a interiors_decor_v1 ficam
 ## intactas: sem a folha, ou com -- --objetos-antigos, tudo volta ao desenho de hoje.
 ## As vistas giram a peça de verdade, então nada é espelhado; base, colisão e fatias de profundidade continuam as
 ## de house_interior.gd. Nas vistas de costas do balcão, das estantes, do forno, do armeiro e do cavalete vale a
@@ -39,7 +40,26 @@ static func has(name: String) -> bool:
 	if not Arte3D2D.on("objetos"):
 		return false
 	_ensure()
-	return _texture != null and _sprites.has(name)
+	return _texture != null and _sprites.has(name) and _sprites[name].has("views")
+
+
+## Peça de parede com arte 3D+2D nos dois lados ("left" e "right").
+static func has_wall(name: String) -> bool:
+	if not Arte3D2D.on("objetos"):
+		return false
+	_ensure()
+	return _texture != null and _sprites.has(name) and _sprites[name].has("sides")
+
+
+## A peça de parede no pé da parede, no lado `side` ("left" ou "right") em que ela aparece, sem espelhar. O
+## transform fica por conta de quem chama (room_view.gd, wall_transform).
+static func draw_wall(canvas: CanvasItem, name: String, side: String) -> bool:
+	if not has_wall(name):
+		return false
+	var index := int(_sprites[name]["sides"][side])
+	var cell := Vector2(index % _columns, index / _columns) * _cell
+	canvas.draw_texture_rect_region(_texture, Rect2(-_pivot, _cell), Rect2(cell, _cell))
+	return true
 
 
 ## Colunas pintadas [esquerda, direita), contadas do pivô, da vista `view` (0..3). A vista já vem girada: quem
