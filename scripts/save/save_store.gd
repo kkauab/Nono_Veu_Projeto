@@ -3,7 +3,8 @@ class_name DemoSaveStore
 
 const VERSION := 1
 ## "isle_rest" é a estela da Ilha do Bennu (scripts/world/isle.gd).
-const CHECKPOINTS := ["hub", "s1", "market_rest", "caravan_rest", "cistern_rest", "isle_rest"]
+## "well_rest" e "lament_rest" ficam nas Catacumbas do Eco (scripts/world/catacombs.gd).
+const CHECKPOINTS := ["hub", "s1", "market_rest", "caravan_rest", "cistern_rest", "isle_rest", "well_rest", "lament_rest"]
 ## "sea_route": a rota de barco até a ilha já aparece no mapa.
 const OPTIONAL_FLAGS := ["aqueduct", "memory_market", "memory_dock", "seal_bells", "seal_water", "seal_stars", "bells_clue", "water_clue", "stars_clue", "memory_pilgrim", "memory_copper", "opening_seen", "echo", "sea_route", "glyph_thoth"]
 const WeaponCatalog=preload("res://scripts/data/weapon_catalog.gd")

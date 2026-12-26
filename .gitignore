@@ -1,6 +1,6 @@
 .godot/
 build/
-qa/
+/qa/
 *.blend1
 *.blend2
 *.tmp

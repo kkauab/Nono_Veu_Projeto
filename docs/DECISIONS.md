@@ -100,8 +100,19 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 - Cinco folhas de Apep ficam veladas (`soul: "ren"`) até a habilidade de alma Ren, lida do campo opcional `souls` do save.
 - Efeitos: bônus somam, escalas novas multiplicam, o resto substitui na ordem (Convergência ainda troca a recarga do Selo); redução de dano limitada a 40%. Chaves novas nascem neutras.
 - Os efeitos de combate e de glifo da árvore ficam em `scripts/progression/tree_combat.gd` (16/12), com ganchos curtos em `player.gd` (`tree` = efeitos somados). O Selo ganha cargas que voltam uma a uma; o último fôlego volta a cada cura de torre; Visão do véu conta vitórias da sessão; o Jarro a mais só soma a quem já comprou um jarro.
-- Habilidades de alma ficam em `scripts/progression/soul_abilities.gd`; o save guarda as recuperadas no campo opcional `souls` (VERSION 1). A primeira é o Ren (tecla G, registrada pelo próprio módulo, fora da tela de controles por enquanto).
+- Habilidades de alma ficam em `scripts/progression/soul_abilities.gd`; o save guarda as recuperadas no campo opcional `souls` (VERSION 1). A primeira é o Ren (tecla G, registrada pelo próprio módulo; aparece na tela de controles só depois de recuperada).
 - A Galeria dos Nomes Apagados é uma sala montada como os interiores (house_interior.gd), fora da grade do Porto e fora do catálogo das casas; liga-se ao Arquivo por uma parede velada. O mapa e o Arquivo do Gustavo não mudam: só peças novas do módulo `names_gallery.gd`. Os Apagados perseguem em linha reta (a sala não está na navegação dos tiles) e, vencidos, não voltam ao meditar.
+
+## Catacumbas do Eco — fase 6, desenho de 25/12/2026 (Gustavo)
+- Segundo mapa, sob o véu de Mercúrio, em quatro entregas: mapa sem chefe (aplicada), Sheut e enigmas, as Irmãs do Eco, arte própria e página do mapa. Desenho completo em [CATACUMBAS.md](CATACUMBAS.md).
+- A ideia do lugar: aqui o eco vem **antes**. A mecânica do Sheut é a promessa da sombra (a sombra faz, o corpo cumpre depois); se não ficar boa na mão, vira a sombra que repete, sobre a mesma gravação.
+- Chefe: as duas Irmãs juntas, com uma só barra de vida; uma é eco e trocam de papel na metade. Nada ali confirma a culpa de Iri.
+- O mapa é um módulo à parte, fora de `PortLayout.ROOMS` e da navegação do Porto; dentro dele `current_room` continua `a02`. Atalho e laje velada são IDs em `collected`; o save segue na versão 1, com os checkpoints `well_rest` e `lament_rest`.
+- Só o segredo do mapa depende do Ren, que é opcional. O Sheut virá no caminho principal.
+- Parede do fundo nunca cobre chão pisável: desce em degraus onde cobriria. Inimigo da cripta só acorda se enxergar Senu; água funda e poço barram o passo, não o olhar.
+- A morte vai ao disco na hora; laje aberta e chefe vencido, só numa torre. Por isso, ao carregar, a sombra que ficou atrás de uma passagem que voltou a fechar espera do lado de fora (`SHADE_WAITS`). Mapa novo com porta própria segue a mesma regra.
+- No caderno, cada mapa tem a sua missão principal; a do Porto não recebe objetivo de outro mapa.
+- Nada flutua: a sola dos inimigos sobe 2 px do pivô em todo o jogo (`SOLE_LIFT`, 26/12/2026), a peça das Catacumbas desce até encostar na própria sombra, e quem está em água rasa fica com a base dentro dela.
 
 ## Objetos 3D com textura — lote 1, barcos, ligado em 22/12/2026 (Kauã)
 - Objetos 2D antigos viram arte 3D com textura (Blender `tools/blender/objetos_3d/`, instalada em `assets/world/objetos_3d_v1/`), ligada por `scripts/world/objetos_3d.gd` com ganchos curtos; a arte antiga fica e volta com `--objetos-antigos` (`nono_veu/arte_3d2d/objetos=false`).

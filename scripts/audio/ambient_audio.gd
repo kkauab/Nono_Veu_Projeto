@@ -14,6 +14,7 @@ extends Node
 const Sfx = preload("res://scripts/audio/sfx.gd")
 const Layout = preload("res://scripts/world/port_layout.gd")
 const Profiles = preload("res://scripts/audio/ambient_profiles.gd")
+const CatacombsPlan = preload("res://scripts/world/catacombs_layout.gd")
 
 const WIND_STREAM: AudioStream = preload("res://assets/audio/ambient/harbor_wind_loop.wav")
 const SANCTUARY_STREAM: AudioStream = preload("res://assets/audio/ambient/sanctuary_drone_loop.wav")
@@ -141,6 +142,12 @@ func location() -> String:
 		return "house"
 	if game != null and (game.get("at_sea") == true or game.get("sea_busy") == true):
 		return "open_sea" if _open_sea else "sea"
+	# As salas das Catacumbas não estão em Layout.ROOMS: cada uma diz o seu perfil.
+	if is_instance_valid(_hero):
+		var tile := Layout.unproject(_hero.global_position)
+		if CatacombsPlan.has_point(tile):
+			var vault := CatacombsPlan.room_at(tile)
+			return CatacombsPlan.sound(vault) if vault != "" else (current_profile if current_profile != "" else "vault")
 	var room: Variant = game.get("current_room") if game != null else null
 	if room == null and is_instance_valid(_hero):
 		room = sector_at(_hero.global_position)

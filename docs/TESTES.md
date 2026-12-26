@@ -1,5 +1,15 @@
 # Verificações do protótipo
 
+## Tempo acelerado (`--time-scale 4`)
+
+Serve para ganhar tempo, mas **repita em tempo normal toda suíte que falhar antes de chamar a falha de defeito**. O jogo usa relógio real em alguns pontos (`Time.get_ticks_msec()`, como a espera de 350 ms para reabrir a torre em `port_demo.gd`), e ele não acelera junto com os timers do teste. O `progression_test` falha em 2 verificações em 4× e passa inteiro em tempo normal, no mesmo commit (conferido em 25/12/2026).
+
+## Catacumbas do Eco, entrega 1 — 25/12/2026
+
+`tests/catacombs_test.gd -- --qa`: escada do limiar nos dois sentidos, nove salas, caminho a pé da chegada até cada ponto (com o corpo de Senu e a grade fechada), nenhuma parede alta sobre chão, base de cada peça inteira no piso e encostada na sombra, atalho, Nous, duas torres, visão e perseguição dos inimigos, renovação, morte e sombra (inclusive a que ficou atrás de uma passagem que voltou a fechar), laje do Ren, save gravado e reaberto, save antigo.
+
+As suítes que contam inimigos do mapa (`world_v6`, `enemy_respawn`, `house_interior`) descontam o grupo `crypt_enemies`, como já faziam com os Apagados.
+
 ## Porteiro Sem Nome integrado — 30/10/2026
 
 Encontro normal com nove golpes/duas fases, usando o HUD, combate, inventário e salvamento em torres existentes. Comandos pertinentes, sempre com progresso separado:

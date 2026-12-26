@@ -20,6 +20,7 @@ const Ink = preload("res://scripts/ui/notebook_ink.gd")
 const PaperScroll = preload("res://scripts/ui/notebook_scroll.gd")
 const Sheet = preload("res://scripts/progression/senu_sheet.gd")
 const Families = preload("res://scripts/progression/weapon_families.gd")
+const Souls = preload("res://scripts/progression/soul_abilities.gd")
 const TAB_ICONS := {"pause": "senu", "journal": "missoes", "map": "mapa", "notes": "anotacoes", "inventory": "inventario", "settings": "configuracoes", "exit": "sair"}
 const TAB_ICON_PATH := "res://assets/ui/icones_v1/caderno/aba_%s.png"
 const TABS := [["pause", "Senu", "diamond"], ["journal", "Missões", "journal"], ["map", "Mapa", "map"], ["notes", "Anotações", "notes"], ["inventory", "Inventário", "inventory"], ["settings", "Ajustes", "settings"], ["exit", "Sair", "exit"]]
@@ -388,11 +389,18 @@ func _draw_settings() -> void:
 	y += 6.0
 	Ink.heading(self, _ui_scale, "Combate", Vector2(RIGHT_X, y), r_right, Ink.INK)
 	y += 42.0
-	for entry in COMBAT:
+	for entry in COMBAT + _soul_keys():
 		_key_row(entry[0], entry[1], y, r_right)
 		y += KEY_ROW
 	y += 4.0 + Ink.paragraph(self, _ui_scale, "Setas também andam. Mouse: esquerdo ataca, direito apara. * Aprenda essa Emanação antes.", Vector2(RIGHT_X, y + 4), COLUMN, Ink.BODY, Ink.NOTE, 36)
 	set_meta("controls_bottom", y)
+
+## Teclas das almas já recuperadas (o Ren). Antes disso a linha não aparece, para não entregar o segredo.
+func _soul_keys() -> Array:
+	var rows: Array = []
+	for id in Souls.SOULS:
+		if Souls.has(game.store.data, id): rows.append([[Souls.SOULS[id]["key"]], Souls.title(id)])
+	return rows
 
 func _toggle(button_name: String, label: String, note: String, on: bool, y: float, on_text: String, off_text: String) -> void:
 	var rect := Rect2(LEFT_X, y, COLUMN, TOGGLE_H)

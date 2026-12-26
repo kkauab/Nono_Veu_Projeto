@@ -217,6 +217,8 @@ func _build_objects() -> void:
 	Isle.build(self)
 	# Fase 5: o Ren no fundo do Arquivo e a Galeria dos Nomes Apagados (módulo próprio).
 	NamesGallery.build(self)
+	# Fase 6: Catacumbas do Eco, abaixo do limiar (módulo próprio; docs/CATACUMBAS.md).
+	Catacombs.build(self)
 	Life.build(self)
 	BirdLife.build(self)
 	AnimalLife.build(self)
@@ -281,7 +283,8 @@ func _physics_process(_delta: float) -> void:
 		return
 	# Dentro de uma casa, Layout.room_at responderia "p1" para qualquer tile; o setor
 	# continua sendo o distrito da porta, já visitado.
-	var room := current_room if Houses.inside(self) or NamesGallery.inside(self) else Layout.room_at(player.position)
+	# Nas Catacumbas também: o distrito delas é o limiar (a02).
+	var room := "a02" if Catacombs.inside(self) else (current_room if Houses.inside(self) or NamesGallery.inside(self) else Layout.room_at(player.position))
 	if room != current_room or room not in store.data["visited"]:
 		current_room = room
 		if room not in store.data["visited"]:
@@ -291,7 +294,7 @@ func _physics_process(_delta: float) -> void:
 		if room == "a02" and not store.data["flags"]["complete"]:
 			store.data["flags"]["complete"] = true
 			_save()
-			if gatekeeper_encounter == null or not gatekeeper_encounter.open_threshold(): hud.show_dialog("O eco se abre", "O Porteiro caiu. Além deste limiar, as vozes das Catacumbas esperam por Senu.\n\nNesta demonstração, as Catacumbas ainda são uma área de teste. Ao norte, uma galeria estreita sobe na direção do santuário.")
+			if gatekeeper_encounter == null or not gatekeeper_encounter.open_threshold(): hud.show_dialog("O eco se abre", "O Porteiro caiu. Além deste limiar, as vozes das Catacumbas esperam por Senu.\n\nUma escada se abre no chão do limiar. Ao norte, uma galeria estreita sobe na direção do santuário.")
 	nearest = null
 	var distance := 43.0
 	for item in get_tree().get_nodes_in_group("interactables"):
@@ -432,6 +435,8 @@ func _save_enemy_cycle() -> bool:
 	for spawn in Layout.ENEMY_SPAWNS:
 		if not spawn.get("boss", false):
 			ordinary_ids[spawn["id"]] = true
+	for id in Catacombs.Plan.enemy_ids():
+		ordinary_ids[id] = true
 	store.data["defeated"] = previous.filter(func(id): return not ordinary_ids.has(id))
 	if _persist_progress():
 		return true
@@ -453,6 +458,7 @@ func _renew_enemies() -> void:
 	for spawn in Layout.ENEMY_SPAWNS:
 		if not present.has(spawn["id"]):
 			_spawn_enemy(spawn["id"], spawn["tile"], spawn.get("boss", false), spawn.get("archetype", "guard"))
+	Catacombs.renew(self, present)
 	_enemy_renewal_pending = false
 
 func seals_found() -> int:
@@ -702,9 +708,13 @@ func _persist_progress() -> bool:
 	return success
 
 func objective() -> String:
+	return Catacombs.objective(self) if Catacombs.inside(self) else port_objective()
+
+## O da travessia do Porto, esteja Senu onde estiver.
+func port_objective() -> String:
 	if store.data["flags"]["complete"]:
 		if store.data["flags"].get("echo", false):
-			return "Grade do Eco aberta · explore o porto ou volte às Catacumbas."
+			return "Grade do Eco aberta · desça às Catacumbas pela escada do limiar."
 		return "Suba pela Galeria do Eco e erga a grade do santuário."
 	if store.data["flags"]["boss"]:
 		return "Atravesse o limiar das Catacumbas."
@@ -875,7 +885,7 @@ var house_busy := false
 
 ## Posição de Senu no mapa do HUD: dentro de uma casa, a porta de fora.
 func map_position() -> Vector2:
-	return Houses.map_position(self)
+	return Catacombs.map_position() if Catacombs.inside(self) else Houses.map_position(self)
 
 # Lojas e bálsamo (Gustavo, 27/10/2026): regras em scripts/economy/shop_catalog.gd.
 const Shop = preload("res://scripts/economy/shop_catalog.gd")
@@ -949,6 +959,7 @@ var tower_item: PortInteractable = null
 var tower_anchored_this_session := false
 const TreeCombat = preload("res://scripts/progression/tree_combat.gd")
 const NamesGallery = preload("res://scripts/world/names_gallery.gd")
+const Catacombs = preload("res://scripts/world/catacombs.gd")
 var _tree_kills := 0
 var _tower_closed_until := 0
 var _tower_modes: Array = []

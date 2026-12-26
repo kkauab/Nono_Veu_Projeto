@@ -79,6 +79,7 @@ func _run() -> void:
 			else:
 				_check_text(book, str(dimensions.x) + " " + page)
 				await _check_ink(book, str(dimensions.x) + " " + page)
+				if page == "controls": await _check_soul_key(world, book, str(dimensions.x))
 				if page == "pause":
 					await _check_character_flow(book, str(dimensions.x))
 					# A ficha mais cheia que o jogo permite: estágio II e III, glifo, árvore e o Ren.
@@ -155,6 +156,26 @@ func _check_ink(book: Control, caption: String) -> void:
 		seen.append([str(item["text"]), rect])
 	Ink.trace = null
 	_check(seen.size() > 0, caption + ": a página desenhou texto")
+
+## A tecla do Ren (25/12/2026) entra nos controles só depois de recuperado, e a página ainda cabe.
+func _check_soul_key(world: Node, book: Control, caption: String) -> void:
+	var data: Dictionary = world.store.data
+	var kept: Variant = data.get("souls")
+	var drawn := func() -> bool:
+		Ink.trace = []
+		book.queue_redraw()
+		await process_frame
+		await process_frame
+		var found: bool = Ink.trace.any(func(item: Dictionary) -> bool: return str(item["text"]) == "Ren · o Nome")
+		Ink.trace = null
+		return found
+	data.erase("souls")
+	_check(not await drawn.call(), caption + ": sem o Ren, os controles não entregam o segredo")
+	data["souls"] = ["ren"]
+	_check(await drawn.call(), caption + ": com o Ren, os controles mostram a tecla dele")
+	await _check_ink(book, caption + " controles com o Ren")
+	if kept == null: data.erase("souls")
+	else: data["souls"] = kept
 
 func _check(value: bool, caption: String) -> void:
 	checks += 1

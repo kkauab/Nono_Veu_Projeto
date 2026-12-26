@@ -23,6 +23,8 @@ const NewJourneyPopup = preload("res://scripts/ui/new_journey_popup.gd")
 const MapNotice = preload("res://scripts/ui/map_notice.gd")
 const CornerNotice = preload("res://scripts/ui/corner_notice.gd")
 const InteractionPrompt = preload("res://scripts/ui/interaction_prompt.gd")
+const SeaNames = preload("res://scripts/world/sea_names.gd")
+const CatacombsPlan = preload("res://scripts/world/catacombs_layout.gd")
 var game: Node2D
 var overlay := ""
 var message := ""
@@ -954,7 +956,8 @@ func _area_name() -> String:
 		if room["id"] == game.current_room: area = room["name"]
 	var house_id := str(game.get("inside_house"))
 	if HouseCatalog.HOUSES.has(house_id): area = HouseCatalog.HOUSES[house_id]["name"]
-	if game.get("at_sea") == true or bool(game.get_meta("swimming", false)): area = "Baía das Garças"
+	area = CatacombsPlan.area_name(PortLayout.unproject(game.player.global_position), area, _area_last) if is_instance_valid(game.get("player")) else area
+	if game.get("at_sea") == true or bool(game.get_meta("swimming", false)): area = SeaNames.at(game.player.global_position, _area_last)
 	return area
 
 ## Sol hermético: o número do nível no centro e o anel de XP que se fecha.

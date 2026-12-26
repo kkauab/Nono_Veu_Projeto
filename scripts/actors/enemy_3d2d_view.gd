@@ -8,8 +8,10 @@ const Sheet := preload("res://scripts/art/personagens_3d2d/manifest_sheet.gd")
 const DIR := "res://assets/sprites/porto_3d2d_v1/"
 const KINDS := ["guard", "runner", "lancer", "keeper"]
 const WALK_STRIDE := 40.0   ## px de chão por ciclo do clipe walk (1,0 s)
+## Quanto o desenho sobe do pivô, que o render põe no centro dos pés. Subir pela perna mais aberta
+## do repouso (6 a 8 px, como antes) deixava parado de frente e correndo de lado acima da sombra.
+const SOLE_LIFT := 2.0
 static var _sheets: Dictionary = {}
-static var _lift: Dictionary = {}
 
 
 static func sheet(kind: String):
@@ -18,21 +20,8 @@ static func sheet(kind: String):
 		if not ResourceLoader.exists(path + ".png") or not FileAccess.file_exists(path + ".json"):
 			_sheets[kind] = null
 		else:
-			var s = Sheet.new(path + ".png", path + ".json")
-			_sheets[kind] = s
-			_lift[kind] = sole_lift(s)
+			_sheets[kind] = Sheet.new(path + ".png", path + ".json")
 	return _sheets[kind]
-
-
-## O pivô do render fica no centro dos pés; os sprites antigos apoiam a sola no pivô.
-## Sobe o desenho pela mediana da sola no repouso para os pés caírem na mesma linha da sombra.
-static func sole_lift(s) -> float:
-	var soles: Array = []
-	for d in 8:
-		var row: Array = s.clips["idle"]["direcoes"][str(d)][0]
-		soles.append(float(row[5]) + float(row[3]))
-	soles.sort()
-	return maxf(0.0, soles[4] - 1.0)
 
 
 static func direction_of(facing: Vector2) -> int:
@@ -84,7 +73,7 @@ static func draw_actor(canvas: CanvasItem, kind: String, state: int, distance_wa
 	var pick := clip_for(s, state, distance_walked, moving, progress, hurt_amount, time, variant)
 	var cel: Array = s.cel(pick[0], direction_of(facing), s.frame_index(pick[0], pick[1]))
 	var region: Rect2 = cel[0]
-	var offset: Vector2 = cel[1] - Vector2(0, _lift[kind])
+	var offset: Vector2 = cel[1] - Vector2(0, SOLE_LIFT)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * size)
 	canvas.draw_texture_rect_region(s.atlas, Rect2(offset, region.size), region, tint)
 	canvas.draw_set_transform(Vector2.ZERO)

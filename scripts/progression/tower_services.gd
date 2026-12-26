@@ -25,6 +25,7 @@ const MAX_RESPECS := 9999
 const TOWER_NAMES := {
 	"hub": "Torre da Primeira Palavra", "s1": "Torre do Cais", "market_rest": "Torre do Mercado",
 	"caravan_rest": "Torre das Caravanas", "cistern_rest": "Torre da Cisterna", "isle_rest": "Torre do Bennu",
+	"well_rest": "Torre do Poço", "lament_rest": "Torre do Lamento",
 }
 
 static func tower_name(id: String) -> String:

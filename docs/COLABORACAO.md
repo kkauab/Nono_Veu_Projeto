@@ -124,9 +124,9 @@ Estes arquivos são usados por todas as zonas. Regra: **um por vez**. Avise no c
 
 ## Ajustes pendentes no repositório
 
-Encontrados na análise de 27/10/2026. Combinar antes de aplicar, pois mexem em arquivos compartilhados.
+Encontrados na análise de 27/10/2026. Os três primeiros foram resolvidos em 25/12/2026; falta o Kauã enviar os arquivos do item 1 e decidir o item 4.
 
-1. `.gitignore` tem `qa/`, que também ignora `tools/qa/`. Por isso `tools/qa/capture_enemy_motion_v12.gd`, citado em `docs/INIMIGOS_MOVIMENTO_V12.md`, não foi para o GitHub. Trocar por `/qa/` e o Kauã enviar o arquivo.
-2. `tools/pixelorama/__pycache__/*.pyc` está versionado. Rodar qualquer script Python gera diferença binária. Acrescentar `__pycache__/` ao `.gitignore` e executar `git rm -r --cached tools/pixelorama/__pycache__`.
-3. `.gitattributes`: acrescentar `*.pxo binary` para deixar explícito.
+1. `.gitignore` tem `qa/`, que também ignora `tools/qa/`. Por isso `tools/qa/capture_enemy_motion_v12.gd`, citado em `docs/INIMIGOS_MOVIMENTO_V12.md`, não foi para o GitHub. **Feito em 25/12/2026:** agora é `/qa/`. Falta o Kauã enviar `tools/qa/`, que só existe no computador dele.
+2. `tools/pixelorama/__pycache__/*.pyc` está versionado. Rodar qualquer script Python gera diferença binária. **Feito:** `__pycache__/` está no `.gitignore` e nenhum `.pyc` segue versionado.
+3. `.gitattributes`: acrescentar `*.pxo binary` para deixar explícito. **Feito em 25/12/2026.**
 4. No GitHub, o dono do repositório (Kauã) pode proteger `main` e `develop` em *Settings → Branches*, exigindo PR para entrar.

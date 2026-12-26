@@ -106,6 +106,10 @@ func _run() -> void:
 	data["flags"]["seal_bells"] = true
 	main = _entry(Book.entries_for(data), "main_port")
 	_check(main["steps"][0][1] and not main["steps"][1][1], "Main checklist reads the actual individual seal flags")
+	_check(_entry(Book.entries_for(data), "main_catacombs").is_empty(), "The catacombs quest stays hidden until the threshold")
+	var after := data.duplicate(true)
+	after["flags"]["complete"] = true
+	_check(_entry(Book.entries_for(after), "main_catacombs").get("category", "") == "main", "Past the threshold, the catacombs are a main quest of their own")
 	book.free()
 	book = Book.new()
 	book.embedded = true

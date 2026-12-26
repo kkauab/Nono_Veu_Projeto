@@ -63,7 +63,7 @@ O barco tem 6 quadros por direção: parado, pegada (com respingo), puxada (pá 
 Ganchos nos arquivos compartilhados, todos por acréscimo:
 - `port_demo.gd`: `Isle.build` e `Sea.build`, `Sea.update` no laço, os kinds novos em `activate`, `Sea.respawn` ao reaparecer e as variáveis no fim do arquivo.
 - `port_layout.gd`: a sala `isle`, o chão vindo da máscara, a rota `sea_route` e os 3 inimigos.
-- `game_hud_v6.gd`: o nome "Baía das Garças" no mar e o contorno próprio da ilha no mapa.
+- `game_hud_v6.gd`: o nome do trecho do mar (`scripts/world/sea_names.gd`) e o contorno próprio da ilha no mapa.
 - `save_store.gd`: o checkpoint `isle_rest` e a flag `sea_route`.
 - `shop_catalog.gd`: a `pena_bennu`, que não se vende, e `grant`.
 - `port_story.gd`: Hori recebe a rede, e Sabu comenta o barco.
