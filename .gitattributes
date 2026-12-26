@@ -6,3 +6,5 @@
 *.cmd text eol=crlf
 *.png binary
 *.blend binary
+*.pxo binary
+*.import text eol=lf
