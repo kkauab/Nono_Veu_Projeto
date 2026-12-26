@@ -15,7 +15,7 @@ Etapa 2 (13/12/2026): **Senu** e **Porteiro Sem Nome** também (seções no fim)
 - Estados de `enemy.gd`: espera/perseguição → idle/walk (passo pela distância andada, 40 px por ciclo); preparação → `attack` até o evento `contato`; golpe → `contato`..`recuperacao`; recuperação → resto do clipe; atordoamento → `stagger`; morte → `death` (com o mesmo esmaecer de 0,45 s); dano → `hurt`.
 - Direção: `_visual_facing` (espaço métrico) em 8 direções. O chefe que usava o sprite do guardião segue usando o guardião, na escala 1,35. O tom por tipo continuava só no corpo de reserva; o clarão de dano segue igual.
 - `enemy.gd` ganhou progresso para atordoamento/morte e, com a chave ligada, redesenha o repouso parado só quando o quadro muda (~5 vezes/s), mantendo a economia de CPU das sentinelas.
-- O pivô do render fica no centro dos pés; o desenho sobe pela mediana da sola no repouso para os pés caírem na linha da sombra, como na arte antiga.
+- O pivô do render fica no centro dos pés; o desenho sobe 2 px (`SOLE_LIFT`) para a sola cair na sombra. Até 26/12/2026 subia pela mediana da sola no repouso (6 a 8 px) e os inimigos pareciam flutuar parados de frente e correndo de lado.
 
 ## Moradores (`scripts/world/townsfolk_3d2d_art.gd`)
 - `townsfolk.gd`: os 16 `look` do `port_life_catalog.LOOKS` usam `assets/sprites/moradores_3d2d_v1/<nome>`: repouso (respirar/piscar), passo (8 direções pelo último deslocamento; 34 px por ciclo) e conversa (pose 5: falar, comprar, vendedor gesticulando).
