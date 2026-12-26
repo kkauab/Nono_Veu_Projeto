@@ -142,9 +142,10 @@ func _new_world() -> Node:
 	world.hud.show_overlay("")
 	return world
 
+## Um inimigo comum do Porto. Os Apagados da Galeria têm corpo de guardião, mas são imunes até ouvirem o Ren.
 func _enemy(archetype: String) -> Node2D:
 	for candidate in get_nodes_in_group("enemies"):
-		if candidate is Node2D and str(candidate.get("archetype")) == archetype and not bool(candidate.get("is_boss")) and not bool(candidate.get("dead")):
+		if candidate is Node2D and str(candidate.get("archetype")) == archetype and not bool(candidate.get("is_boss")) and not bool(candidate.get("dead")) and not candidate.is_in_group("erased_enemies"):
 			return candidate
 	return null
 

@@ -47,7 +47,6 @@ const AMPHORAE := [Vector2(31, 47), Vector2(51, 51), Vector2(60, 62), Vector2(31
 ## Rochedos para contornar no caminho.
 ## Os quatro últimos são o recife em volta do navio e as pedras da costa do Íbis.
 const SEA_ROCKS := [Vector2(33, 50), Vector2(48, 55.5), Vector2(38.5, 58.5), Vector2(71, 59.5), Vector2(91.5, 62.5), Vector2(4, 66), Vector2(22.5, 81)]
-const SEA_NAME := "Baía das Garças"
 
 
 ## Poste de amarração na ponta de um píer: embarcar em terra, atracar do barco.

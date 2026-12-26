@@ -5,6 +5,7 @@ const Quests = preload("res://scripts/world/port_quests.gd")
 const Ink = preload("res://scripts/ui/notebook_ink.gd")
 const PaperScroll = preload("res://scripts/ui/notebook_scroll.gd")
 const Inventory = preload("res://scripts/ui/inventory_book_page.gd")
+const CatacombsPlan = preload("res://scripts/world/catacombs_layout.gd")
 const PAPER := Color("d9c6a0")
 const INK := Color("30291e")
 const FADED := Color("77664a")
@@ -47,7 +48,9 @@ func configure(owner_hud: Control) -> void:
 	_plain = hud.font
 	if ResourceLoader.exists(BOOK_IMAGE): _background = load(BOOK_IMAGE) as Texture2D
 	entries = entries_for(hud.game.store.data)
-	if hud.game.has_method("objective"):
+	if hud.game.has_method("port_objective"):
+		entries[0]["objective"] = hud.game.port_objective()
+	elif hud.game.has_method("objective"):
 		entries[0]["objective"] = hud.game.objective()
 	selected_id = str(hud.get("_selected_quest"))
 	if not entries.any(func(entry): return entry["id"] == selected_id):
@@ -77,6 +80,8 @@ static func entries_for(data: Dictionary) -> Array[Dictionary]:
 		"flavor": "Em busca de Iri, Senu segue os vestígios que o Porto ainda conserva.",
 		"steps": main_steps, "reward": "Passagem às Catacumbas"
 	}]
+	# Fase 6: a descida é outra missão (docs/CATACUMBAS.md).
+	if finished: result.append(CatacombsPlan.quest(data.get("collected", [])))
 	for raw in Quests.entries(data):
 		var entry: Dictionary = raw.duplicate(true)
 		entry["id"] = "fisher"
@@ -599,7 +604,7 @@ func _paint_details(page: Control) -> float:
 	var progress := _progress(entry)
 	# As três lembranças da travessia principal ficam na ponta do cabeçalho; os nomes, nos passos.
 	var heading_right := COLUMN
-	if main and hud != null and hud.game != null:
+	if entry["id"] == "main_port" and hud != null and hud.game != null:
 		var flags: Dictionary = hud.game.store.data.get("flags", {})
 		var seals := [["selo_voz", "seal_bells"], ["selo_mare", "seal_water"], ["selo_ceu", "seal_stars"]]
 		heading_right -= 3 * 40.0 + 8.0

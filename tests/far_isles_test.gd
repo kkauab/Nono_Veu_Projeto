@@ -18,6 +18,7 @@ const Sea = preload("res://scripts/world/sea.gd")
 const Boat = preload("res://scripts/world/sea_boat.gd")
 const Economy = preload("res://scripts/economy/economy.gd")
 const SaveStore = preload("res://scripts/save/save_store.gd")
+const SeaNames = preload("res://scripts/world/sea_names.gd")
 
 var checks := 0
 var failures: Array[String] = []
@@ -44,6 +45,7 @@ func _run() -> void:
 	world.store.path = session_dir + "/world.json"
 	catalog = Layout.tile_catalog()
 	_test_ground()
+	_test_sea_names()
 	_test_pieces()
 	for enemy in get_nodes_in_group("enemies"):
 		enemy.queue_free()
@@ -113,6 +115,19 @@ func _test_ground() -> void:
 	_check(foes == 4, "two foes on each far isle (%d)" % foes)
 
 
+## Nome de cada trecho da água (sea_names.gd) e a folga que impede o letreiro de piscar na divisa.
+func _test_sea_names() -> void:
+	for place in [[Vector2(12, 8), SeaNames.HARBOR], [Vector2(48, 25), SeaNames.HARBOR], [Vector2(40, 52), SeaNames.BAY],
+			[Sea.DOCKS["sabu"]["water"], SeaNames.BAY], [Sea.DOCKS["bennu"]["water"], SeaNames.BAY],
+			[Sea.DOCKS["ibis"]["water"], SeaNames.OPEN_SEA], [Sea.DOCKS["wreck"]["water"], SeaNames.OPEN_SEA], [Vector2(60, 76), SeaNames.OPEN_SEA]]:
+		_check(SeaNames.at(Layout.iso(place[0])) == place[1], "%s is %s (got %s)" % [place[0], place[1], SeaNames.at(Layout.iso(place[0]))])
+	var edge := Vector2(20, 47)
+	while SeaNames.at_tile(edge) == SeaNames.BAY: edge.y += .1
+	_check(SeaNames.at(Layout.iso(edge + Vector2(0, .3)), SeaNames.BAY) == SeaNames.BAY, "just past the line the bay keeps its name")
+	_check(SeaNames.at(Layout.iso(edge + Vector2(0, .3)), "Cais dos Esquecidos") == SeaNames.OPEN_SEA, "coming from land the sign shows the real stretch")
+	_check(SeaNames.at(Layout.iso(edge + Vector2(-3, 3)), SeaNames.BAY) == SeaNames.OPEN_SEA, "farther out the name changes")
+
+
 func _test_pieces() -> void:
 	var props := []
 	var herons := []
@@ -177,6 +192,7 @@ func _test_voyage() -> void:
 	await create_timer(1.0).timeout
 	_check(world.at_sea, "Senu rows away from the port")
 	_check(await _row([Vector2(27, 48), Vector2(18, 58), Sea.DOCKS["ibis"]["water"]]), "rowing from Sabu's pier reaches the Íbis pier")
+	_check(_signs == [SeaNames.BAY, SeaNames.OPEN_SEA], "the sign goes from the bay to the open sea, once (%s)" % [_signs])
 	if "--capture-far" in OS.get_cmdline_user_args():
 		await _capture("ilha_ibis_chegada")
 	await _land("ibis")
@@ -232,6 +248,7 @@ func _test_wreck() -> void:
 	_check(Sea.board(world), "Senu boards again at the Íbis pier")
 	await create_timer(1.0).timeout
 	_check(await _row([Vector2(18, 58), Vector2(30, 54), Vector2(58, 54), Vector2(62, 63), Sea.DOCKS["wreck"]["water"]]), "rowing from the Íbis reaches the reef pier, around the Bennu island")
+	_check(_signs == [SeaNames.OPEN_SEA, SeaNames.BAY, SeaNames.OPEN_SEA], "crossing the bay names each stretch once (%s)" % [_signs])
 	await _land("wreck")
 	_check(FarLayout.isle_at(Layout.unproject(player.global_position)) == "wreck" and FarLayout.is_land(Layout.unproject(player.global_position)), "Senu lands on the reef")
 	_check("wreck_landed" in world.store.data["collected"] and world.hud.dialog_body.contains("navio"), "the reef introduces itself")
@@ -291,7 +308,11 @@ func _test_anchor_and_respawn() -> void:
 	_check(not world.player.dead and world.boat_dock == "sabu" and Layout.room_at(world.player.position) == "hub", "dying on the reef brings Senu and the boat back to the port")
 
 
+## Letreiros do HUD durante a última remada, sem repetir o que já estava na tela.
+var _signs: Array = []
+
 func _row(path: Array) -> bool:
+	_signs = []
 	# Um piloto aponta o barco para cada ponto; a física decide se há caminho.
 	var boat: Node2D = world.boat
 	boat.set_physics_process(false)
@@ -304,6 +325,8 @@ func _row(path: Array) -> bool:
 			elapsed += step
 			var aim: Vector2 = boat.global_position.direction_to(target)
 			boat.drive(Vector2(aim.x, aim.y / Boat.ISO_Y).normalized(), true, step)
+			var sign_text: String = world.hud._area_name()
+			if _signs.is_empty() or _signs[-1] != sign_text: _signs.append(sign_text)
 	boat.set_physics_process(true)
 	boat.velocity = Vector2.ZERO
 	print("ROW %.1f s of rowing, ends at %s" % [elapsed, Layout.unproject(boat.global_position).snapped(Vector2(.1, .1))])

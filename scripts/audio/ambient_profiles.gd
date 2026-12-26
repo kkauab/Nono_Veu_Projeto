@@ -27,6 +27,10 @@ const PROFILES := {
 	"garden": {"bed": "night", "bed_db": -20.0, "wind_db": -22.0, "sacred": false, "light": Color(.95, 1.0, .93)},
 	"water": {"bed": "water", "bed_db": -21.0, "wind_db": -21.0, "sacred": false, "light": Color(.91, .98, 1.0)},
 	"crypt": {"bed": "crypt", "bed_db": -18.0, "wind_db": -30.0, "sacred": true, "light": Color(.8, .84, .95)},
+	# Catacumbas do Eco (catacombs_layout.gd "sound"): sem vento, mais escuras que o limiar.
+	"vault": {"bed": "crypt", "bed_db": -16.0, "wind_db": -42.0, "sacred": false, "light": Color(.70, .73, .88)},
+	"flooded": {"bed": "water", "bed_db": -17.0, "wind_db": -42.0, "sacred": false, "light": Color(.62, .75, .84)},
+	"tomb": {"bed": "crypt", "bed_db": -21.0, "wind_db": -46.0, "sacred": false, "light": Color(.63, .62, .82)},
 	"forge": {"bed": "forge", "bed_db": -19.0, "wind_db": -23.0, "sacred": false, "light": Color(1.0, .89, .78)},
 	"bells": {"bed": "chimes", "bed_db": -21.0, "wind_db": -19.0, "sacred": true, "light": Color(1.0, .98, .92)},
 	"observatory": {"bed": "chimes", "bed_db": -30.0, "wind_db": -17.0, "sacred": true, "light": Color(.86, .88, 1.0)},

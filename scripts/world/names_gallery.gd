@@ -404,6 +404,10 @@ static func speak(game) -> bool:
 	for enemy in game.get_tree().get_nodes_in_group("erased_enemies"):
 		if is_instance_valid(enemy) and player.position.distance_to(enemy.position) <= VOICE_ENEMY_REACH and enemy.hear_name():
 			heard += 1
+	# Lajes veladas de outros mapas (catacombs.gd) ouvem o mesmo nome.
+	for slab in game.get_tree().get_nodes_in_group("veiled_walls"):
+		if player.position.distance_to(slab.position) <= VOICE_REACH and slab.hear_name(game):
+			heard += 1
 	if heard > 0:
 		game.call("_save")
 		refresh(game)

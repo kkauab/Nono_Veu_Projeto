@@ -88,7 +88,7 @@ Feitas nesta entrega:
    - **Recife do Navio Esquecido** (`wreck`, x 65..91, y 59..74, leste). Um navio mercante encalhado, com a vela içada e a carga na areia. Coleta: quatro caixas lacradas (15 óbolos cada) e três ânforas no mar. O diário de bordo revela a arca do capitão junto à palmeira torta (60 óbolos e 40 de XP).
 
 Pendentes:
-5. **Nome do mar no HUD** por região ("Mar Aberto" fora da baía): `game_hud_v6.gd` fixa "Baía das Garças" (zona Interface).
+5. **Nome do mar no HUD** por região ("Mar Aberto" fora da baía): **feito em 25/12/2026** em `scripts/world/sea_names.gd`; dentro da costa o letreiro diz "Porto dos Esquecidos".
 6. **Bug 4:** o corredor do atalho é contado como "Santuário" no HUD e no som. Pede uma sala própria para o corredor, o que mexe em `visited`.
 7. **Arte própria para a identidade:** fornalha, carroça, monte de sal, estante e casco partido. Hoje são composições de peças existentes; um conjunto v8 no Pixelorama daria mais leitura.
 8. **Arquivo, Praça dos Sinos e Observatório** ainda seguem o molde comum.
