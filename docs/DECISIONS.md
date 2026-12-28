@@ -138,8 +138,8 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 ## Avisos no canto, 25/12/2026 (Kauã: "Gostei desse estilo")
 - Todo aviso de `hud.toast()` aparece no canto inferior direito, só com ícone e texto, sem caixa, em Alegreya Sans suave (`scripts/ui/corner_notice.gd`). Numa frase com " · ", a primeira parte é o título e o resto vira a linha menor; "+N" no começo vai para depois do título. O ícone aparece só em ganhos.
 - O convite de interação (tecla E ao lado do objeto) segue o mesmo estilo desde 25/12: sem caixa, só a tecla com moldura (`scripts/ui/interaction_prompt.gd`).
-- No mesmo dia o resto do HUD de exploração seguiu (Kauã: "Top!!"): balão de conversa em fundo escuro, nome do lugar, nome e barra do chefe, nome da arma e "Mapa atualizado". Números da vida, teclas dos ícones, caderno, loja e torre continuam em PixelOperator.
-- Alegreya Sans vale nesses avisos, no convite e nas cenas em sombras; o resto do jogo continua em PixelOperator até Kauã decidir.
+- No mesmo dia o resto do HUD de exploração seguiu (Kauã: "Top!!"): balão de conversa em fundo escuro, nome do lugar, nome e barra do chefe, nome da arma e "Mapa atualizado".
+- Alegreya Sans vale no jogo inteiro (25/12, Kauã: "Eu quero que essas fontes sejam aplicadas no jogo todo"): Medium na leitura, Bold nos títulos, sempre com algarismos altos (`assets/fonts/letra_leitura.tres` e `letra_titulo.tres`, usadas por `ui_typography.gd`). Acabou a regra de múltiplos de 16 px; no caderno o mínimo é 20 e a leitura segue em 32. A tela inicial é redesenhada em trabalho próprio.
 
 ## Abertura em teatro de sombras, 25/12/2026 (Kauã: "Reimagine por inteiro, com o A")
 - Sombra é o que já passou ou é contado; a cor só chega quando Senu pisa no porto e o jogador assume. Não misturar retratos nem sprites coloridos dentro do teatro.
@@ -150,3 +150,14 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 - Chegada, derrota e limiar usam o teatro de sombras da abertura; a metade da luta fica no mapa, só sem cor, para não quebrar o ritmo.
 - As falas do Porteiro não mudaram. As do limiar são novas. A mão que escreve o nome de Senu fica sem dono: o jogo só levanta a suspeita sobre Iri.
 - Os balões antigos voltam com `--cenas-porteiro-antigas`. Detalhes em `docs/CENAS_PORTEIRO.md`.
+
+## Músicas, 25/12/2026 (Kauã: "TOP GOSTEI")
+- Todas as músicas nascem do mesmo tema de nove notas, e a nona nunca toca: fica guardada para um momento futuro da história. Música nova deve citar o tema e também parar na oitava.
+- Cada bairro tem seu clima; a arena fica muda até a luta. O Porteiro tem uma música por fase, trocada no grito dele.
+- Instrumentos reais de uso livre (CC0). Detalhes em `docs/MUSICAS.md`; volta com `--musicas-antigas`.
+
+## Tela inicial "o véu", 25/12/2026 (Kauã: "FICOU MUITO BOM")
+- O pôr do sol é o véu: o céu do deserto é um pano bordado, a fenda mostra a noite, e Senu caminha até ela. A pintura é própria, sem peças do jogo; ao começar a jornada o pano se abre inteiro.
+- Letreiro e símbolo novos: nove véus pendurados, e o nono é a letra V. Menu só com letra, sem caixas; sem jornada guardada, "Retomar jornada" não aparece.
+- Sons só desta tela: passar pelas opções toca as notas do tema do jogo, e a nona continua sem tocar.
+- O carregamento existe porque montar o porto trava o jogo por alguns segundos (na abertura e ao recomeçar): os nove véus do símbolo se acendem um a um. Detalhes em `docs/TELA_INICIAL.md`.

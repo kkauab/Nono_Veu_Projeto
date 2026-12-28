@@ -5,8 +5,8 @@ extends Control
 
 signal finished
 
-const SANS = preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
-const SANS_BOLD = preload("res://assets/fonts/AlegreyaSans-Bold.ttf")
+const SANS = preload("res://assets/fonts/letra_leitura.tres")
+const SANS_BOLD = preload("res://assets/fonts/letra_titulo.tres")
 const BACK := Color(.02, .051, .063, .9)
 const EDGE := Color(.91, .788, .549, .38)
 const TEXT := Color("f2e9d3")

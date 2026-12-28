@@ -2,6 +2,7 @@ extends Node2D
 
 const Layout = preload("res://scripts/world/port_layout.gd")
 const Hud = preload("res://scripts/ui/game_hud_v6.gd")
+const LoadingVeil = preload("res://scripts/ui/loading_veil.gd")
 const Inputs = preload("res://scripts/core/input_bindings.gd")
 const Dressing = preload("res://scripts/world/port_dressing.gd")
 ## Abertura em teatro de sombras. "-- --abertura-antiga" volta à anterior, com retratos.
@@ -16,6 +17,7 @@ const AnimalLife = preload("res://scripts/world/animal_life.gd")
 const Skills = preload("res://scripts/progression/skill_catalog.gd")
 const Quests = preload("res://scripts/world/port_quests.gd")
 const Ambient = preload("res://scripts/audio/ambient_audio.gd")
+const PlaceMusic = preload("res://scripts/audio/place_music.gd")
 const Gatekeeper=preload("res://scripts/actors/nameless_gatekeeper.gd")
 const GatekeeperEncounter=preload("res://scripts/world/gatekeeper_encounter.gd")
 var gatekeeper_encounter: Node
@@ -64,8 +66,10 @@ func _ready() -> void:
 	checkpoints = {"hub": Layout.MARKERS["hub_spawn"], "s1": Layout.MARKERS["s1"], "market_rest": Layout.MARKERS["market_rest"], "caravan_rest": Layout.MARKERS["caravan_rest"], "cistern_rest": Layout.MARKERS["cistern_rest"]}
 	get_tree().auto_accept_quit = false
 	_build_world_view()
+	LoadingVeil.step(.30)
 	layout = Layout.new()
 	world_stage.add_child(layout)
+	LoadingVeil.step(.38)
 	actors = Node2D.new()
 	actors.name = "DepthSortedWorld"
 	actors.y_sort_enabled = true
@@ -107,6 +111,7 @@ func _ready() -> void:
 		start_journey()
 	elif not qa_mode:
 		hud.show_overlay("intro")
+	LoadingVeil.finish()
 	for capture_mode in ["--capture", "--capture-menu", "--capture-tree", "--capture-arena", "--capture-cais", "--capture-market", "--capture-garden", "--capture-map", "--capture-daggers", "--capture-bells", "--capture-oracle", "--capture-cistern", "--capture-caravan", "--capture-echo"]:
 		if qa_mode and capture_mode in OS.get_cmdline_user_args():
 			hud.show_overlay("")
@@ -176,8 +181,10 @@ func world_to_ui(point: Vector2) -> Vector2:
 
 func _build_objects() -> void:
 	Dressing.populate(actors)
+	LoadingVeil.step(.66)
 	# Bairros 3D: Mercado e Fornos com as peças novas (só desenho; volta com --objetos-antigos).
 	Bairros3D.apply(actors)
+	LoadingVeil.step(.80)
 	for id in checkpoints:
 		_add_item(id, "shrine", Layout.MARKERS[id], "Meditar · salvar e renovar inimigos")
 	_add_item("inscricao", "inscription", Layout.MARKERS["inscricao"], "Ler a inscrição de Iri")
@@ -219,11 +226,14 @@ func _build_objects() -> void:
 	NamesGallery.build(self)
 	# Fase 6: Catacumbas do Eco, abaixo do limiar (módulo próprio; docs/CATACUMBAS.md).
 	Catacombs.build(self)
+	LoadingVeil.step(.84)
 	Life.build(self)
+	LoadingVeil.step(.94)
 	BirdLife.build(self)
 	AnimalLife.build(self)
 	Sea.build(self)
 	Ambient.build(self)
+	PlaceMusic.build(self)
 	refresh_seals()
 
 func _make_gate(gate_id: String, flag: String) -> PortGate:
@@ -795,11 +805,10 @@ func begin_new_journey() -> void:
 		return
 	get_tree().set_meta("nono_fresh_journey", true)
 	get_tree().set_meta("nono_autostart", true)
-	get_tree().paused = false
 	_restart_for_new_journey()
 
 func _restart_for_new_journey() -> void:
-	get_tree().reload_current_scene()
+	hud.open_veil(func(): LoadingVeil.rebuild(get_tree()))
 
 func quit_without_save() -> void:
 	# Leaving must not anchor discoveries, purchases, upgrades, or enemy cycles.

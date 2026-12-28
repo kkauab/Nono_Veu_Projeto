@@ -59,7 +59,7 @@ var _light_material: ShaderMaterial
 var _font: Font
 
 func _ready() -> void:
-	_font = preload("res://assets/fonts/AlegreyaSans-Bold.ttf")
+	_font = preload("res://assets/fonts/letra_titulo.tres")
 	_light_material = ShaderMaterial.new()
 	_light_material.shader = LIGHT_SHADER
 	_light = ColorRect.new()

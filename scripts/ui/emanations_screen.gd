@@ -79,8 +79,8 @@ func configure(owner_hud: Control, world: Node) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_font = crisp_font(Typography.body())
-	_title_font = crisp_font(Typography.title())
+	_font = Typography.crisp()
+	_title_font = Typography.crisp(true)
 	var backdrop := ColorRect.new()
 	backdrop.name = "MundoVelado"
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -447,7 +447,7 @@ func _draw_graph() -> void:
 		if veiled:
 			draw_circle(point, r, Color(BRANCH_COLOR["segredo"], .14))
 			draw_arc(point, r, 0, TAU, 20, Color(BRANCH_COLOR["segredo"], .6), 1.0)
-			_text("?", point + Vector2(-3, 5), 12, Color(BRANCH_COLOR["segredo"], .9))
+			_text("?", point + Vector2(-3, 5), 14, Color(BRANCH_COLOR["segredo"], .9))
 			continue
 		var fill := GOLD if st == "aprendida" else (Color(color, .95) if st == "disponivel" else Color(color, .3))
 		var rim := Color(GOLD if st != "bloqueada" else BRONZE, .9)
@@ -473,7 +473,7 @@ func _draw_graph() -> void:
 		var width := _tw(label, 14)
 		_text(label, Vector2(x - width * .5, GRAPH.end.y - 14), 14, MUTED)
 	var hint := "Roda: aproximar · arrastar: mover" if zoom <= 1.0 else "Roda: afastar · arrastar: mover"
-	_text(hint, Vector2(GRAPH.end.x - 12 - _tw(hint, 12), GRAPH.position.y + 21), 12, Color(MUTED, .85))
+	_text(hint, Vector2(GRAPH.end.x - 12 - _tw(hint, 14), GRAPH.position.y + 21), 14, Color(MUTED, .85))
 
 ## Recorta um segmento ao retângulo (Liang–Barsky); [] se fica todo de fora.
 static func _clip(a: Vector2, b: Vector2, rect: Rect2) -> Array:
@@ -497,7 +497,7 @@ func _draw_detail() -> void:
 	var x := DETAIL.position.x + 14
 	var width := DETAIL.size.x - 28
 	_text(str(skill["name"]), Vector2(x, DETAIL.position.y + 22), 18, GOLD, true)
-	_text(str(skill["branch"]).to_upper(), Vector2(x, DETAIL.position.y + 52), 12, MUTED)
+	_text(str(skill["branch"]).to_upper(), Vector2(x, DETAIL.position.y + 52), 14, MUTED)
 	var layout := detail_layout()
 	var y := DETAIL.position.y + 76
 	for line in layout["description"]:
@@ -662,20 +662,12 @@ func _draw_footer() -> void:
 	var keys := [["[E]", "Aprender"], ["[Esc]", "Voltar ao totem" if str(hud.get("_tree_return")) == "tower" else "Fechar"], ["[Mouse]", "Escolher"], ["[Roda]", "Aproximar"]]
 	if not can_learn_here(): keys.remove_at(0)
 	for pair in keys:
-		_text(pair[0], Vector2(x, 674), 13, GOLD)
-		x += _tw(pair[0], 13) + 5
-		_text(pair[1], Vector2(x, 674), 13, IVORY)
-		x += _tw(pair[1], 13) + 16
+		_text(pair[0], Vector2(x, 674), 14, GOLD)
+		x += _tw(pair[0], 14) + 5
+		_text(pair[1], Vector2(x, 674), 14, IVORY)
+		x += _tw(pair[1], 14) + 16
 
 # ---------------------------------------------------------------- utilidades
-
-## Cópia da fonte de pixel sem sobreamostragem: rasteriza no tamanho pedido, pixel por pixel.
-static func crisp_font(source: Font) -> Font:
-	if source is FontFile:
-		var copy := (source as FontFile).duplicate() as FontFile
-		copy.oversampling = 1.0
-		return copy
-	return source
 
 static func texture(path: String) -> Texture2D:
 	if not _textures.has(path):
@@ -708,12 +700,9 @@ func _fade_line(from: Vector2, length: float, color: Color, strength: float) -> 
 		draw_line(a, a + Vector2(length / steps, 0), Color(color, strength * (1.0 - float(index) / steps)), 1.0)
 
 # ---------------------------------------------------------------- nitidez (16/12/2026)
-# O projeto estica o canvas de 1280 × 720 até a janela (canvas_items, fracionário). Texto de pixel
-# desenhado em unidades do canvas fica serrilhado em 1080p (×1,5). Por isso o texto e as texturas
-# são desenhados em pixels da janela: posição arredondada, fonte só em múltiplos do tamanho nativo
-# (16 px) e sem sobreamostragem; as formas (painéis, linhas) continuam no desenho de 1280 × 720.
-
-const NATIVE_PX := 16
+# O projeto estica o canvas de 1280 × 720 até a janela (canvas_items, fracionário). Texto
+# desenhado em unidades do canvas fica borrado em 1080p (×1,5). Por isso o texto e as texturas são
+# desenhados em pixels da janela, em posição arredondada e sem sobreamostragem; as formas (painéis, linhas) continuam no desenho de 1280 × 720.
 
 ## Canvas → janela (1 em 720p, 1,5 em 1080p, 2 em 1440p).
 func window_scale() -> float:
@@ -724,13 +713,9 @@ func window_scale() -> float:
 func window_factor() -> float:
 	return factor() * window_scale()
 
-## Tamanho real da fonte na janela: múltiplo de 16 px perto do tamanho do desenho, arredondando
-## para baixo nos casos de meio-termo (24 px em 1080p vira 16, não 32, para manter a hierarquia).
+## Tamanho real da fonte na janela.
 func text_px(point_size: int) -> int:
-	var raw := point_size * window_factor()
-	# Janela menor que 1280 × 720: sem múltiplo possível, segue proporcional para caber.
-	if window_factor() < .99: return maxi(1, roundi(raw))
-	return NATIVE_PX * maxi(1, floori(raw / NATIVE_PX + .4))
+	return maxi(1, roundi(point_size * window_factor()))
 
 ## Largura do texto em unidades do desenho (para o layout), medida no tamanho real.
 func _tw(text: String, point_size: int, title := false) -> float:

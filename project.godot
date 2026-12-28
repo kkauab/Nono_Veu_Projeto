@@ -3,7 +3,9 @@ config_version=5
 
 [application]
 config/name="O Nono Véu"
-run/main_scene="res://scenes/boot/main.tscn"
+run/main_scene="res://scenes/boot/inicio.tscn"
+boot_splash/bg_color=Color(0.043, 0.039, 0.094, 1)
+boot_splash/show_image=false
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://assets/ui/icon.svg"
 config/use_custom_user_dir=true

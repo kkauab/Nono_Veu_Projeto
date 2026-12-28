@@ -2,8 +2,8 @@ extends "res://scripts/ui/portrait_dialogue.gd"
 ## Legenda do teatro de sombras: o mesmo motor de fala dos retratos (escrita, tempo da boca e
 ## vozes), sem busto e sem caixa. Nome em dourado e a fala embaixo, no escuro da base do pano.
 
-const SANS = preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
-const SANS_BOLD = preload("res://assets/fonts/AlegreyaSans-Bold.ttf")
+const SANS = preload("res://assets/fonts/letra_leitura.tres")
+const SANS_BOLD = preload("res://assets/fonts/letra_titulo.tres")
 const SPOKEN := Rect2(190, 610, 900, 96)
 const SPOKEN_SIZE := 27
 const NAME_AT := 598.0

@@ -5,8 +5,8 @@ extends Control
 ## O texto continua uma frase só, com " · " entre as partes: a primeira parte vira o título e o
 ## resto, a linha menor embaixo. "+1 Fragmento de Nous" vira "Fragmento de Nous +1".
 
-const SANS = preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
-const SANS_BOLD = preload("res://assets/fonts/AlegreyaSans-Bold.ttf")
+const SANS = preload("res://assets/fonts/letra_leitura.tres")
+const SANS_BOLD = preload("res://assets/fonts/letra_titulo.tres")
 const SHADE := Color("050d10")
 const LIGHT := Color("f2e9d3")
 const SOFT := Color("d6d2bf")

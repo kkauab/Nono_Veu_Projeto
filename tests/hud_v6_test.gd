@@ -74,14 +74,14 @@ func _run() -> void:
 	await process_frame
 	hud.show_overlay("intro")
 	check(paused and find_button(hud, "Nova jornada") != null, "Main menu pauses the world and exposes a native new-journey button")
-	check(find_button(hud, "Retomar jornada").disabled, "Continue is disabled without saved progress")
+	check(find_button(hud, "Retomar jornada") == null, "Without saved progress there is nothing to continue")
 	find_button(hud, "Nova jornada").pressed.emit()
 	check(demo.started == 1, "First journey invokes the actual start callback")
 	demo.store.loaded_existing = true
 	hud.show_overlay("intro")
 	find_button(hud, "Nova jornada").pressed.emit()
 	check(hud.overlay == "new_journey", "Existing progress requires the in-game new-journey confirmation")
-	find_button(hud, "Confirmar").pressed.emit()
+	find_button(hud, "Começar de novo").pressed.emit()
 	check(demo.restarted == 1, "New-journey confirmation invokes its callback")
 	hud.show_overlay("pause")
 	check(hud.get_node_or_null("PauseNotebook") != null, "Pause opens the character page of the notebook")

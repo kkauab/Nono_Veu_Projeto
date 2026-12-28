@@ -6,7 +6,7 @@ const POOL_KEY := "VeilUiButtonFeedback"
 const ATTACHED_KEY := "veil_button_feedback"
 const SCREEN_KEY := "ui_feedback_screen"
 # The same short bronze tick, voiced slightly differently for each screen.
-# The title keeps the original sound approved by the player.
+# The title has its own sounds (title_menu_button.gd), played through play_sound.
 const SOUND_PROFILES := {
 	"intro":Vector2(1.0,-8.0), "pause":Vector2(.94,-8.0),
 	"inventory":Vector2(1.08,-8.5), "map":Vector2(.88,-8.0),
@@ -40,6 +40,14 @@ static func play(context: Node) -> void:
 	if pool.is_node_ready(): pool.play_tick(screen)
 	else: pool.play_tick.call_deferred(screen)
 
+## Um som próprio da tela, nas mesmas vozes; conta e avisa como o toque comum.
+static func play_sound(context: Node, stream: AudioStream, volume_db := -8.0) -> void:
+	var pool := install(context)
+	if pool == null: return
+	var screen := screen_for(context)
+	if pool.is_node_ready(): pool.play_stream(stream, volume_db, screen)
+	else: pool.play_stream.call_deferred(stream, volume_db, screen)
+
 static func screen_for(context: Node) -> String:
 	var node := context
 	while node != null:
@@ -64,13 +72,19 @@ func _ready() -> void:
 func play_tick(screen: String = "intro") -> void:
 	if _voices.is_empty(): return
 	var profile: Vector2 = SOUND_PROFILES.get(screen, SOUND_PROFILES["intro"])
-	_voices[_next_voice].pitch_scale = profile.x
-	_voices[_next_voice].volume_db = profile.y
-	_voices[_next_voice].play()
+	play_stream(SOUND, profile.y, screen, profile.x)
+
+func play_stream(stream: AudioStream, volume_db: float, screen: String, pitch := 1.0) -> void:
+	if _voices.is_empty(): return
+	var voice := _voices[_next_voice]
+	voice.stream = stream
+	voice.pitch_scale = pitch
+	voice.volume_db = volume_db
+	voice.play()
 	_next_voice = (_next_voice + 1) % _voices.size()
 	play_count += 1
 	last_screen = screen
-	last_pitch = profile.x
+	last_pitch = pitch
 	sounded.emit()
 
 func _scan(node: Node) -> void:
