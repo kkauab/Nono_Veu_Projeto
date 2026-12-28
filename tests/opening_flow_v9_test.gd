@@ -106,7 +106,7 @@ func _run() -> void:
 	# after the first journey has already recorded its completed opening.
 	world.hud.show_overlay("intro")
 	button("Nova jornada").pressed.emit()
-	if world.hud.overlay == "new_journey": button("Confirmar").pressed.emit()
+	if world.hud.overlay == "new_journey": button("Começar de novo").pressed.emit()
 	for frame in range(4): await process_frame
 	world = current_scene
 	check(world.opening_active and paused and not world.store.data["flags"]["opening_seen"], "Starting another new game always shows the opening again")

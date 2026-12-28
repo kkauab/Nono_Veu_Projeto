@@ -13,8 +13,8 @@ const Theatre = preload("res://scripts/ui/shadow_theatre.gd")
 const Subtitles = preload("res://scripts/ui/shadow_subtitles.gd")
 const Stage = preload("res://scripts/ui/shadow_stage.gd")
 const MEMORY = preload("res://assets/shaders/shadow_memory.gdshader")
-const SANS = preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
-const SANS_BOLD = preload("res://assets/fonts/AlegreyaSans-Bold.ttf")
+const SANS = preload("res://assets/fonts/letra_leitura.tres")
+const SANS_BOLD = preload("res://assets/fonts/letra_titulo.tres")
 const Sfx = preload("res://scripts/audio/sfx.gd")
 ## Segundos do prólogo em que cada cena começa, e quando ele acaba.
 const FIRE_AT := 0.0

@@ -43,7 +43,9 @@ func setup(owner_game: Node2D) -> void:
 			corpse.set_loaded_defeat()
 			game.boss=corpse
 	if game.boss is Boss:game.boss.sequence_requested.connect(_request)
-	var music:=preload("res://scripts/audio/gatekeeper_music.gd").new()
+	var score:="res://scripts/audio/gatekeeper_music%s.gd"%("_antiga" if preload("res://scripts/audio/place_music.gd").former(get_tree()) else "")
+	var music: Node=load(score).new()
+	music.name="GatekeeperMusic"
 	music.boss=game.boss
 	add_child(music)
 	game.player.died.connect(_on_player_died)
