@@ -1,0 +1,47 @@
+{
+  "versao": 1,
+  "nota": "Luta nova do Porteiro (28/12/2026). Tempos em segundos, distancias na metrica do chao (px, y/0,70). Os instantes de cada golpe vem dos eventos do atlas porteiro_luta_v1.json; aqui ficam alcance, dano, escolha e ritmo.",
+  "vida": 720,
+  "ritmo": {"fase_1": 1.0, "fase_2": 1.1, "desespero": 1.2, "desespero_vida": 0.2},
+  "brecha": {"fase_1": [1.0, 1.25], "fase_2": [1.0, 1.2], "desespero": [1.4, 1.8]},
+  "andar": {"ronda": 64, "cerca": 70, "recua": 56, "anda": 62, "corre": 168, "distancia_ronda": 82, "fase_2": 1.12},
+  "mira": {"giro": 260, "giro_no_combo": 200, "trava": 0.16},
+  "postura": {"maximo": 130, "por_dano": 0.42, "golpe_forte": 14, "aparo": 34, "aparo_perfeito": 52, "espera": 3.0, "esfria": 7.0, "joelhos": 1.4},
+  "eco": {"atraso": 1.0, "dano": 0.6, "recarga": 7.0, "folga": 0.3},
+  "guarita": {"correntes": 3, "aviso": 0.9, "segundos": 8.0, "espera": 12.0, "dano": 8, "campo": [0.5, 0.3, 0.18], "largura": 205, "folga": 30},
+  "golpes": {
+    "combo": {"nome": "Ronda do Guarda", "fase": 1, "min": 0, "max": 62, "peso": 8, "recarga": 0.0, "para_no_segundo": 0.35,
+      "toques": [
+        {"em": "contato", "dano": 12, "aparo": true, "forma": {"kind": "arc", "reach": 66, "degrees": 170}},
+        {"em": "contato_2", "dano": 12, "aparo": true, "forma": {"kind": "arc", "reach": 66, "degrees": 170}},
+        {"em": "contato_3", "dano": 17, "aparo": true, "forma": {"kind": "line", "reach": 80, "width": 12}}]},
+    "investida": {"nome": "Investida da Guarita", "fase": 1, "min": 90, "max": 260, "peso": 4, "recarga": 5.0, "velocidade": 238, "alcance": 290, "aviso": 0.66,
+      "toques": [{"em": "corrida", "dano": 25, "aparo": true, "forma": {"kind": "line", "reach": 58, "width": 13}}]},
+    "salto": {"nome": "Salto do Registro", "fase": 1, "min": 62, "max": 210, "peso": 3, "recarga": 5.0, "altura": 44,
+      "toques": [{"em": "contato", "dano": 27, "aparo": false, "forma": {"kind": "disc", "radius": 32, "offset": [30, 0]}}]},
+    "registro": {"nome": "Golpe do Registro", "fase": 1, "min": 0, "max": 58, "peso": 3, "recarga": 3.5,
+      "toques": [
+        {"em": "contato", "dano": 21, "aparo": true, "forma": {"kind": "disc", "radius": 25, "offset": [38, 0]}},
+        {"em": "contato_2", "dano": 14, "aparo": true, "forma": {"kind": "arc", "reach": 62, "degrees": 130}}]},
+    "passo_atras": {"nome": "Passo Atrás", "fase": 1, "min": 0, "max": 46, "peso": 1, "recarga": 6.0, "recuo": 66, "toques": []},
+    "estoca": {"nome": "Passo Atrás", "fase": 9, "min": 0, "max": 130, "peso": 0, "recarga": 0.0,
+      "toques": [{"em": "contato", "dano": 18, "aparo": true, "forma": {"kind": "line", "reach": 82, "width": 12}}]},
+    "cabo": {"nome": "Cabo da Lança", "fase": 1, "min": 0, "max": 36, "peso": 1, "recarga": 3.0, "empurra": 250,
+      "toques": [{"em": "contato", "dano": 10, "aparo": true, "forma": {"kind": "arc", "reach": 42, "degrees": 150}}]},
+    "lanca": {"nome": "Lança Lançada", "fase": 1, "min": 88, "max": 260, "peso": 3, "recarga": 8.0, "voo": 330, "volta": 300, "alcance": 270, "parada": 0.7, "aviso_volta": 0.45, "trava_volta": 0.16, "curva": 80,
+      "toques": [{"em": "ida", "dano": 17, "aparo": true, "forma": {}}, {"em": "volta", "dano": 15, "aparo": true, "forma": {}}]},
+    "sino": {"nome": "Sino do Esquecimento", "fase": 1, "min": 0, "max": 120, "peso": 2, "recarga": 11.0, "antigo": "bell", "ritmo": 1.08,
+      "toques": [{"em": "onda", "dano": 17, "aparo": false, "forma": {"kind": "ring", "reach": 125, "width": 12, "wave_seconds": 0.8}}]},
+    "advertencia": {"nome": "Última Advertência", "fase": 1, "min": 0, "max": 62, "peso": 2, "recarga": 8.0, "antigo": "warning", "ritmo": 1.15, "segura": [0.0, 0.28, 0.6],
+      "toques": [{"em": "contato", "dano": 42, "aparo": true, "forma": {"kind": "arc", "reach": 70, "degrees": 120}}]},
+    "correntes": {"nome": "Correntes do Limiar", "fase": 2, "min": 48, "max": 135, "peso": 4, "recarga": 7.0, "puxa_ate": 36,
+      "toques": [{"em": "contato", "dano": 10, "aparo": true, "forma": {"kind": "line", "reach": 140, "width": 11}}]},
+    "nomes": {"nome": "Nomes Esquecidos", "fase": 2, "min": 0, "max": 230, "peso": 3, "recarga": 13.0, "antigo": "names", "ritmo": 1.25, "corrida": 175, "espaco": 27, "quantos": 7, "intervalo": 0.13,
+      "toques": [{"em": "nome", "dano": 18, "aparo": false, "forma": {"kind": "disc", "radius": 21, "offset": [0, 0]}}]},
+    "guarita": {"nome": "Fechar a Guarita", "fase": 2, "min": 0, "max": 260, "peso": 5, "recarga": 26.0, "antigo": "bell", "ritmo": 1.35, "toques": []},
+    "ultimo_nome": {"nome": "Golpe do Último Nome", "fase": 2, "min": 0, "max": 260, "peso": 2, "recarga": 22.0, "antigo": "last_name", "ritmo": 1.1,
+      "toques": [
+        {"em": "contato", "dano": 46, "aparo": true, "forma": {"kind": "disc", "radius": 46, "offset": [36, 0]}},
+        {"em": "onda", "dano": 17, "aparo": false, "forma": {"kind": "ring", "reach": 170, "width": 13, "wave_seconds": 0.85}}]}
+  }
+}
