@@ -1,0 +1,44 @@
+{
+  "name": "rest_braseiro_cais_f1",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    82,
+    102,
+    29,
+    59
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [
+    [
+      [
+        -4.0,
+        -9.2
+      ],
+      [
+        0.0,
+        -11.3
+      ],
+      [
+        4.0,
+        -9.2
+      ],
+      [
+        0.0,
+        -7.2
+      ]
+    ]
+  ],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 59,
+  "metodo": "textura_v3"
+}

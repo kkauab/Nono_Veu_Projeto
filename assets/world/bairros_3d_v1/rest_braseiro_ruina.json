@@ -1,0 +1,44 @@
+{
+  "name": "rest_braseiro_ruina",
+  "canvas": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    160
+  ],
+  "used": [
+    73,
+    109,
+    45,
+    53
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [
+    [
+      [
+        -20.1,
+        -9.4
+      ],
+      [
+        -1.2,
+        -20.1
+      ],
+      [
+        20.1,
+        -10.6
+      ],
+      [
+        1.2,
+        -0.0
+      ]
+    ]
+  ],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 53,
+  "metodo": "textura_v3"
+}

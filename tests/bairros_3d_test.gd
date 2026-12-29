@@ -64,6 +64,8 @@ func _run() -> void:
 				check(node._blocks and not node._foundations.is_empty(), "marco %s mantém a base e a colisão" % node.kind)
 				continue
 			var tile := Layout.unproject(node.position)
+			# Últimas peças antigas (restantes_3d.gd): valem no mapa inteiro.
+			if node.get_meta("bairro3d")["name"] == Bairros3D.Restantes.pick(node.kind, tile): continue
 			# Casas de fileira (leva geral): só no lugar das casas antigas, e nunca igual à vizinha.
 			if node.get_meta("bairro3d")["name"].contains("_fileira_"):
 				check(node.kind == "warehouse", "casa de fileira só no lugar de casa antiga: %s" % tile)
