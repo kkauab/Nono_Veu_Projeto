@@ -12,6 +12,7 @@ extends RefCounted
 ## (desenho), port_demo._build_objects (apply) e bird_life (pousos).
 const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
 const Layout = preload("res://scripts/world/port_layout.gd")
+const Restantes = preload("res://scripts/world/restantes_3d.gd")
 const DIR := "res://assets/world/bairros_3d_v1/"
 ## O portal do Mercado espera a posição final dos pés (sessão do mapa): fica desligado até lá.
 const PORTAL_PRONTO := true
@@ -152,7 +153,9 @@ const NOVAS := {
 	"pilgrim": [["pere_cajados", Vector2(18.6, -8.4), false]]
 }
 ## Brasa no chão em frente às bocas (px a partir do pivô, raio) e fumaça nas chaminés (px a partir do pivô).
-const GLOW := {"soter_braseiro": [[Vector2(0, -20), 14.0]],
+const GLOW := {"rest_braseiro_pedra": [[Vector2(0, -42), 24.0]], "rest_braseiro_cais": [[Vector2(0, -48), 24.0]],
+	"rest_braseiro_ruina": [[Vector2(0, -38), 24.0]],
+	"soter_braseiro": [[Vector2(0, -20), 14.0]],
 	"farol_braseiro": [[Vector2(0, -46), 22.0]],
 	"forn_grande": [[Vector2(0, -3), 34.0]], "forn_menor": [[Vector2(0, -5), 26.0]], "forn_forja": [[Vector2(-29, -5), 34.0]],
 	"forn_braseiro": [[Vector2(0, -10), 18.0]], "jard_lampiao": [[Vector2(0, -4), 14.0]],
@@ -203,12 +206,15 @@ const EM_TODA_PARTE := ["pillar", "statue", "kit_sarcofago", "kit_cabeca_soterra
 	"kit_anforas", "kit_poco", "kit_lenha", "kit_armas", "kit_estela",
 	# Os altares de oferenda antigos (caixa bege e verde, tampo laranja) que sobravam na Escadaria (24/12).
 	"kit_oferenda"]
-## Peças sem colisão que mudam de lugar (tipo@x;y → tile novo): a touceira que tapava os pilares da pérgula.
 ## Marcos grandes: a mesma forma, base, porta e colisão do monumento antigo, com a textura nova, em qualquer bairro.
 const MARCOS := {"grand_temple": "marco_templo", "lighthouse": "marco_farol", "grand_obelisk": "marco_obelisco", "grand_arch": "marco_arco"}
-const MOVES := {"kit_papiro_moita@12.6;26": Vector2(11.5, 26.7)}
+## Peças que mudam de lugar (tipo@x;y → tile novo): a touceira que tapava os pilares da pérgula; a cabeça soterrada e a
+## estela que cobriam o braseiro norte da Ilha do Bennu.
+const MOVES := {"kit_papiro_moita@12.6;26": Vector2(11.5, 26.7),
+	"kit_cabeca_soterrada@40.94;64.7": Vector2(38.6, 65.4), "kit_estela@41.84;64.9": Vector2(42.7, 64.4)}
 ## Tipos cuja base cresceu com a peça nova: a base nova entra junto da antiga.
-const GROWN := ["carav_armazem", "vozes_armazem", "merc_deposito", "merc_pesagem", "merc_casa", "merc_casa_b", "forn_casa"]
+const GROWN := ["carav_armazem", "vozes_armazem", "merc_deposito", "merc_pesagem", "merc_casa", "merc_casa_b", "forn_casa",
+	"rest_casa_sal", "rest_templete_claustro", "rest_templete_ibis"]
 
 static var _entries: Dictionary = {}
 static var applied: Array = []
@@ -276,7 +282,27 @@ static func draw(canvas: CanvasItem, art: Dictionary) -> void:
 	var prop: Node2D = canvas
 	# O barril desenhava o caixote em 0,72: a peça nova vem no tamanho dela.
 	canvas.draw_set_transform(Vector2.ZERO, 0, Vector2(-1 if prop.get("mirror") == true else 1, 1))
-	canvas.draw_texture(art["texture"], -Vector2(art["pivot"]))
+	canvas.draw_texture(quadro(art, float(prop.get("_time"))), -Vector2(art["pivot"]))
+
+
+## Textura da peça no instante `time`: os braseiros têm três quadros de fogo.
+static func quadro(art: Dictionary, time: float) -> Texture2D:
+	var k := posmod(int(time * 7.0), 3)
+	if k > 0 and art["name"] in Restantes.FOGO:
+		var other := entry("%s_f%d" % [art["name"], k])
+		if not other.is_empty():
+			return other["texture"]
+	return art["texture"]
+
+
+## Peça 3D das ilhas (isle.gd), centrada no nó como a folha isle_v1; vazia com --objetos-antigos.
+static func ilha_3d(piece: String, at: Vector2) -> Dictionary:
+	var name: String = Restantes.ilha(piece, at) if on() else ""
+	return entry(name) if name != "" else {}
+
+
+static func draw_ilha(canvas: CanvasItem, art: Dictionary, time: float) -> void:
+	canvas.draw_texture(quadro(art, time), -Vector2(art["pivot"]) - Restantes.centro(art))
 
 
 ## Gancho de port_art.draw_prop_columns: um trecho de colunas, contadas a partir do pivô.
@@ -427,13 +453,14 @@ static func swap(prop: PortProp) -> void:
 		var value: Variant = GLOBAL[prop.kind]
 		# Variações escolhidas para a vizinha nunca repetir a mesma peça.
 		name = _row_house(value, tile) if value is Array else str(value)
-	elif room == "":
-		return
-	else:
+	elif room != "":
 		name = _pick(room, prop.kind, tile)
 		if name == "" and prop.kind in EM_TODA_PARTE:
 			var value: Variant = GLOBAL[prop.kind]
 			name = _row_house(value, tile) if value is Array else str(value)
+	if name == "":
+		# O que nenhum bairro trocou (restantes_3d.gd).
+		name = Restantes.pick(prop.kind, tile)
 	if name == "":
 		return
 	var art := entry(name)
@@ -445,7 +472,7 @@ static func swap(prop: PortProp) -> void:
 		prop._ground_shade.clear()
 	for key: String in MOVES:
 		var at := Vector2(float(key.get_slice("@", 1).get_slice(";", 0)), float(key.get_slice(";", 1)))
-		if key.get_slice("@", 0) == prop.kind and at.distance_to(tile) < .15 and not prop._blocks:
+		if key.get_slice("@", 0) == prop.kind and at.distance_to(tile) < .15:
 			prop.position = Layout.iso(MOVES[key])
 	if name == "merc_portal":
 		_place_portal(prop)

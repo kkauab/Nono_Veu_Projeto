@@ -250,7 +250,7 @@ func _make_gate(gate_id: String, flag: String) -> PortGate:
 	return gate
 
 func _add_item(id: String, kind: String, tile: Vector2, label: String) -> void:
-	if id in store.data["collected"] and kind != "cache":
+	if id in store.data["collected"] and kind not in ["cache", "daggers"]:
 		return
 	if LEVER_FLAGS.has(id) and store.data["flags"].get(LEVER_FLAGS[id], false):
 		return
@@ -259,7 +259,7 @@ func _add_item(id: String, kind: String, tile: Vector2, label: String) -> void:
 	item.kind = kind
 	item.label = label
 	item.position = Layout.iso(tile)
-	if kind == "cache" and id in store.data["collected"]:
+	if kind in ["cache", "daggers"] and id in store.data["collected"]:
 		item.active = false
 		item.opened = true
 	actors.add_child(item)

@@ -12,6 +12,7 @@ const NpcArt = preload("res://scripts/world/npc_art.gd")
 const Art = preload("res://scripts/world/port_art.gd")
 const Arvores = preload("res://scripts/world/arvores_3d.gd")
 const Layout = preload("res://scripts/world/port_layout.gd")
+const Bairros3D = preload("res://scripts/world/bairros_3d.gd")
 const FarIslesLayout = preload("res://scripts/world/far_isles_layout.gd")
 const FarIsles = preload("res://scripts/world/far_isles.gd")
 const Cloister = preload("res://scripts/world/cloister.gd")
@@ -31,6 +32,7 @@ class IsleProp extends Node2D:
 	var _hero: Node2D
 	var _fade := 1.0
 	var _arvore: Dictionary = {}
+	var _peca: Dictionary = {}
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -38,14 +40,20 @@ class IsleProp extends Node2D:
 			_arvore = Arvores.variant(self)
 			Arvores.add_base(self)
 		_clock = fposmod(position.x * .017 + position.y * .009, 3.0)
+		_peca = Bairros3D.ilha_3d(kind, position)
 		if solid and SOLID_RADIUS.has(kind):
 			var body := StaticBody2D.new()
 			body.collision_layer = 1
 			body.collision_mask = 0
-			var shape := CircleShape2D.new()
-			shape.radius = SOLID_RADIUS[kind]
 			var collider := CollisionShape2D.new()
-			collider.shape = shape
+			if _peca.is_empty():
+				var shape := CircleShape2D.new()
+				shape.radius = SOLID_RADIUS[kind]
+				collider.shape = shape
+			else:
+				var ground := ConvexPolygonShape2D.new()
+				ground.points = Bairros3D.Restantes.base(_peca)
+				collider.shape = ground
 			body.add_child(collider)
 			add_child(body)
 		# Copas e juncos mais altos que Senu; os arbustos baixos não o escondem.
@@ -75,6 +83,9 @@ class IsleProp extends Node2D:
 		if not _arvore.is_empty():
 			draw_rect(Rect2(-12, -2, 24, 4), Color(.01, .025, .03, .22))
 			Arvores.draw(self, _arvore)
+			return
+		if not _peca.is_empty():
+			Bairros3D.draw_ilha(self, _peca, _clock)
 			return
 		if kind == "palm":
 			draw_rect(Rect2(-12, -2, 24, 4), Color(.01, .025, .03, .22))
@@ -139,6 +150,10 @@ class Heron extends Node2D:
 
 ## Ankhet, os braseiros, o altar e a rede: peças das missões, com desenho próprio.
 class IsleFixture extends PortInteractable:
+	func footprint() -> PackedVector2Array:
+		var art := Bairros3D.ilha_3d(str({"isle_brazier": "brazier_off", "isle_altar": "altar_closed"}.get(kind, "")), position)
+		return Bairros3D.Restantes.base(art) if not art.is_empty() else super()
+
 	func _draw() -> void:
 		if not active and kind == "isle_net":
 			return
@@ -146,7 +161,6 @@ class IsleFixture extends PortInteractable:
 			draw_set_transform(Vector2.ZERO, 0, Vector2(1, .5))
 			draw_arc(Vector2.ZERO, 21, 0, TAU, 24, Color("dcc28c"), 1)
 			draw_set_transform(Vector2.ZERO)
-		draw_rect(Rect2(-10, -2, 20, 4), Color(.01, .025, .03, .24))
 		var piece: String = {"isle_npc": "ankhet", "isle_net": "net"}.get(kind, "")
 		match kind:
 			"isle_brazier":
@@ -155,6 +169,11 @@ class IsleFixture extends PortInteractable:
 				piece = "altar_open" if opened else "altar_closed"
 		if kind == "isle_npc" and NpcArt.draw(self, "ankhet", time, highlighted):
 			return
+		var peca := Bairros3D.ilha_3d(piece, position)
+		if not peca.is_empty():
+			Bairros3D.draw_ilha(self, peca, time)
+			return
+		draw_rect(Rect2(-10, -2, 20, 4), Color(.01, .025, .03, .24))
 		if SeaArt.draw(self, "isle_v1", piece, time):
 			return
 		match kind:

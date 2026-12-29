@@ -1,0 +1,44 @@
+{
+  "name": "rest_templete_claustro",
+  "canvas": [
+    320,
+    320
+  ],
+  "pivot": [
+    160,
+    270
+  ],
+  "used": [
+    120,
+    137,
+    104,
+    131
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [
+    [
+      [
+        -36.2,
+        -30.1
+      ],
+      [
+        10.0,
+        -53.2
+      ],
+      [
+        60.3,
+        -28.1
+      ],
+      [
+        14.1,
+        -5.0
+      ]
+    ]
+  ],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 131,
+  "metodo": "textura_v3"
+}

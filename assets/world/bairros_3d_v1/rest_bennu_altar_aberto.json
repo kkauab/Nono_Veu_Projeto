@@ -1,0 +1,44 @@
+{
+  "name": "rest_bennu_altar_aberto",
+  "canvas": [
+    256,
+    256
+  ],
+  "pivot": [
+    128,
+    220
+  ],
+  "used": [
+    85,
+    163,
+    76,
+    61
+  ],
+  "base_m": [
+    0.0,
+    0.0
+  ],
+  "foundations": [
+    [
+      [
+        -42.2,
+        -18.9
+      ],
+      [
+        -11.0,
+        -34.5
+      ],
+      [
+        31.2,
+        -13.4
+      ],
+      [
+        0.0,
+        2.2
+      ]
+    ]
+  ],
+  "pixels_per_meter_vertical": 24.61,
+  "height_px": 61,
+  "metodo": "textura_v3"
+}

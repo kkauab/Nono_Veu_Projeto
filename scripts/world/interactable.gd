@@ -60,6 +60,8 @@ func footprint() -> PackedVector2Array:
 			base = PackedVector2Array([Vector2(-9, 0), Vector2(0, -4), Vector2(9, 0), Vector2(0, 4)])
 		"npc":
 			base = PackedVector2Array([Vector2(-6, 0), Vector2(0, -3), Vector2(6, 0), Vector2(0, 3)])
+		"daggers" when Bairros3D.on() and not Bairros3D.entry("rest_adagas").is_empty():
+			base = Bairros3D.entry("rest_adagas")["foundations"][0]
 		"shrine" when Totem.available():
 			base = Totem.footprint()
 		_:
@@ -108,7 +110,7 @@ func _contact_shadow(width: float) -> void:
 	draw_rect(Rect2(-width, -1, width * 2, 2), Color(.01, .025, .03, .24))
 
 func _draw() -> void:
-	if not active and kind not in ["cache", "bell", "valve", "water_altar", "dial", "stars_altar", "boss_lock", "iri_relic"]:
+	if not active and kind not in ["cache", "bell", "valve", "water_altar", "dial", "stars_altar", "boss_lock", "iri_relic"] and not (kind == "daggers" and Bairros3D.on()):
 		return
 	var gold := Color("dcc28c")
 	var teal := Color("8ac5b2")
@@ -365,7 +367,7 @@ const MECH_ART := {"lever": "mec_alavanca", "valve": "mec_comporta", "water_alta
 	"boss_lock": "mec_porta_lembrancas", "dial": "ped_obelisco_giro", "stars_altar": "ped_altar_estrelas",
 	"clue": "ped_estela_pista", "memory": "ped_estela_pista", "inscription": "ped_estela_pista", "glyph": "ped_estela_thoth",
 	"iri_mark": "ped_marca_iri", "iri_relic": "ped_relicario_iri", "cache": "ped_relicario_alcova",
-	"fisher_bell": "mec_sino_pescador"}
+	"fisher_bell": "mec_sino_pescador", "daggers": "rest_adagas"}
 ## A alavanca da represa (aqueduto) tem peça própria.
 const MECH_BY_ID := {"alavanca_aqueduct": "mec_alavanca_represa"}
 
@@ -374,7 +376,10 @@ const CLOSED_EYE: Array[Vector2] = [Vector2(-4, -2), Vector2(-3, -1), Vector2(-2
 	Vector2(-3, 1), Vector2(-1, 2), Vector2(0, 2), Vector2(2, 1)]
 
 func _mech_piece() -> String:
-	var piece: String = MECH_BY_ID.get(item_id, MECH_ART.get(kind, ""))
+	var piece: String = MECH_BY_ID.get(item_id, MECH_ART.get(kind, Bairros3D.Restantes.MISSAO.get(item_id, "")))
+	if kind == "daggers" and not active:
+		# Depois de pegar as lâminas, o altar fica vazio no lugar.
+		return "rest_adagas_vazio"
 	if opened and kind in ["iri_relic", "cache", "gate"]:
 		piece += "_aberto"
 	return piece
@@ -396,6 +401,9 @@ func _draw_mech_3d(gold: Color, teal: Color, bob: float) -> bool:
 		return false
 	draw_texture(art["texture"], -Vector2(art["pivot"]))
 	match kind:
+		"quest_object":
+			var top := -float(art["height"]) - 6.0 + bob
+			draw_colored_polygon(PackedVector2Array([Vector2(0, top - 4), Vector2(3, top), Vector2(0, top + 4), Vector2(-3, top)]), gold)
 		"fisher_bell":
 			# O nó do cordão: dourado até o sino soar, verde-água depois (3 px, como o de antes).
 			draw_rect(Rect2(_anchor(art, "corda", Vector2(4, -6)) - Vector2(1, 1), Vector2(3, 3)), teal if opened else gold)

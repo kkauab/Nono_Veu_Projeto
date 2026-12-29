@@ -7,6 +7,7 @@ extends Node2D
 ## paredes físicas trocam de papel e cada uma tem seus detalhes.
 
 const Art = preload("res://scripts/world/port_art.gd")
+const Bairros3D = preload("res://scripts/world/bairros_3d.gd")
 const Layout = preload("res://scripts/world/port_layout.gd")
 const Catalog = preload("res://scripts/world/house_catalog.gd")
 const Decor = preload("res://scripts/world/interior_decor.gd")
@@ -675,7 +676,11 @@ class Furniture extends Node2D:
 				draw_line(Vector2(-7, -6), Vector2(6, -6), Color("3e3a33"), 1)
 				draw_line(Vector2(-7, -13), Vector2(6, -13), Color("3e3a33"), 1)
 			"brazier":
-				if not Art.draw_prop(self, "torch"):
+				var brasa := Bairros3D.entry("rest_braseiro_casa") if Bairros3D.on() else {}
+				if not brasa.is_empty():
+					# Menor que o antigo: centrado na mesma base.
+					draw_texture(Bairros3D.quadro(brasa, _time), -Vector2(brasa["pivot"]) - Vector2(0, 4))
+				elif not Art.draw_prop(self, "torch"):
 					draw_rect(Rect2(-6, -12, 12, 12), Color("6c6556"))
 				var flicker := sin(_time * 9.0) * .04
 				draw_circle(Vector2(0, -26), 30, Color(1, .62, .26, .07 + flicker))

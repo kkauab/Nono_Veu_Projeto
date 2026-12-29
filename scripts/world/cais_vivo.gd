@@ -10,6 +10,7 @@ extends Node2D
 ## Volta ao cais antigo: `--objetos-antigos` ou `--sem-cais-vivo`.
 
 const Objetos3D = preload("res://scripts/world/objetos_3d.gd")
+const Bairros3D = preload("res://scripts/world/bairros_3d.gd")
 const Moradores = preload("res://scripts/world/townsfolk_3d2d_art.gd")
 const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
 const DIR := "res://assets/sprites/carga_v1/"
@@ -386,6 +387,8 @@ func _ready() -> void:
 		cabeco.solid = false
 		cabeco.position = lugar
 		add_child(cabeco)
+		if Bairros3D.on():
+			Bairros3D.swap(cabeco)
 	_prepara_rotas()
 
 
