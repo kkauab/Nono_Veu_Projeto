@@ -15,6 +15,9 @@ const TEMPO := {
 	"guard": {"windup": .38, "strike": .16, "recover": .40, "speed": 74.0, "combo": 1, "combo_windup": .22, "track": .45},
 	"runner": {"windup": .28, "strike": .14, "recover": .32, "speed": 98.0, "lunge": 150.0, "lunge_time": .12, "track": .60},
 	"lancer": {"windup": .48, "strike": .18, "recover": .42, "speed": 64.0, "retreat": 46.0, "track": .40},
+	# Criaturas da noite (night_enemy.gd).
+	"vulto": {"windup": .40, "strike": .16, "recover": .52, "speed": 86.0, "combo": 1, "combo_windup": .30, "lunge": 95.0, "lunge_time": .12, "track": .50},
+	"chacal": {"windup": .46, "strike": .14, "recover": .55, "speed": 116.0, "lunge": 270.0, "lunge_time": .17, "retreat": 78.0, "track": .45},
 	"keeper": {"windup": .55, "strike": .22, "recover": .48, "speed": 52.0, "track": .35},
 }
 ## Ritmo antigo (v9), para comparar: `-- --ritmo-antigo` na linha de comando.

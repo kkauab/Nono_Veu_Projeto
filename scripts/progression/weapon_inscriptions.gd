@@ -35,6 +35,9 @@ const AFFINITY := {
 	"guard": {"weak": "apep", "resist": "hapi"},
 	"boss": {"weak": "thoth", "resist": "sekhmet"},
 }
+## As criaturas da noite só têm fraqueza: o Vulto teme o fogo, e a água apaga o Chacal.
+const NIGHT_WEAK := {"vulto": "sekhmet", "chacal": "hapi"}
+const NIGHT_FOES := {"vulto": "vultos", "chacal": "chacais de cinza"}
 const FOES := {"keeper": "guardiões", "runner": "errantes", "lancer": "lanceiros", "guard": "guardas", "boss": "o Porteiro"}
 const WEAK := 1.5
 const RESIST := .65
@@ -85,7 +88,10 @@ static func matchup(glyph: String) -> String:
 static func describe(glyph: String) -> String:
 	if not GLYPHS.has(glyph): return "Sem glifo: dano comum, igual contra todos."
 	var pairs := matchup(glyph)
-	return "%s %s." % [GLYPHS[glyph]["effect"], pairs.left(1).to_upper() + pairs.substr(1)]
+	var text := "%s %s." % [GLYPHS[glyph]["effect"], pairs.left(1).to_upper() + pairs.substr(1)]
+	for kind in NIGHT_WEAK:
+		if NIGHT_WEAK[kind] == glyph: text += " À noite, %s também." % NIGHT_FOES[kind]
+	return text
 
 # ---------------------------------------------------------------- armas
 
@@ -129,6 +135,7 @@ static func foe_kind(body: Node) -> String:
 
 ## 1,5 na fraqueza, 0,65 na resistência, 1 no resto.
 static func multiplier(glyph: String, kind: String) -> float:
+	if glyph != "" and NIGHT_WEAK.get(kind, "") == glyph: return WEAK
 	var affinity: Dictionary = AFFINITY.get(kind, {})
 	if glyph == "" or affinity.is_empty(): return 1.0
 	if affinity["weak"] == glyph: return WEAK

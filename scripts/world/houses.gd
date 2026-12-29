@@ -13,6 +13,7 @@ const InteriorArt = preload("res://scripts/world/interior_art.gd")
 const Moveis3D = preload("res://scripts/world/moveis_3d.gd")
 const Quests = preload("res://scripts/world/port_quests.gd")
 const HouseView = preload("res://scripts/world/house_view.gd")
+const KNOCK = preload("res://assets/audio/sfx/door_knock.wav")
 const FADE := .22
 const KINDS := ["door", "house_chest", "house_note", "shopkeeper", "questgiver", "talker"]
 const CAMERA_OFFSET := Vector2(0, -20)
@@ -22,6 +23,8 @@ const CAMERA_OFFSET := Vector2(0, -20)
 class HouseFixture extends PortInteractable:
 	var house_id := ""
 	var leads_inside := false
+	## Trancada à noite (night_trade.gd); quem bate ouve a resposta de dentro.
+	var shut := false
 	var marker_offset := Vector2.ZERO
 	## Lojista (móvel) sobre quem o "!" aparece; segue a sala girada.
 	var keeper: Node2D
@@ -49,7 +52,7 @@ class HouseFixture extends PortInteractable:
 			"door":
 				# Uma soleira de pedra gasta; brilha quando Senu está perto.
 				draw_colored_polygon(PackedVector2Array([Vector2(-12, 0), Vector2(0, 6), Vector2(12, 0), Vector2(0, -6)]), Color(.55, .5, .38, .55))
-				if highlighted:
+				if highlighted and not shut:
 					draw_colored_polygon(PackedVector2Array([Vector2(-8, 0), Vector2(0, 4), Vector2(8, 0), Vector2(0, -4)]), Color(.96, .85, .58, .35 + sin(time * 4.0) * .1))
 			"house_chest":
 				if mirrored:
@@ -126,7 +129,7 @@ static func activate(game, item: PortInteractable) -> bool:
 		return false
 	match item.kind:
 		"door":
-			return _travel(game, item)
+			return _knock(game, item) if item.leads_inside and item.shut else _travel(game, item)
 		"house_chest":
 			return _open_chest(game, item)
 		"house_note":
@@ -178,6 +181,15 @@ static func _travel(game, item: HouseFixture) -> bool:
 	tween.tween_callback(func(): _arrive(game, id, entering))
 	tween.tween_property(fade, "color:a", 0.0, FADE)
 	tween.tween_callback(func(): _finish_travel(game))
+	return true
+
+## Porta trancada à noite: três batidas e a voz de quem está dentro.
+static func _knock(game, item: HouseFixture) -> bool:
+	var pool := Sfx.pool_for(game.player)
+	if pool != null:
+		pool.play_stream(KNOCK, item.global_position, -4.0)
+	var answer: Dictionary = game.day_night.knock(item.house_id)
+	game.hud.show_conversation(answer["title"], answer["text"], item.item_id)
 	return true
 
 static func _arrive(game, id: String, entering: bool) -> void:

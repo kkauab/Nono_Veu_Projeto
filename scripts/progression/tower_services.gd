@@ -6,6 +6,7 @@ extends RefCounted
 ## Campos do save, todos opcionais (saves antigos recebem o padrão ao carregar):
 ##   forge   {weapon_id: nível 0..4}  têmpera da Forja por arma
 ##   respecs int                      quantos Banhos de Maria já foram tomados
+##   towers  [id]                     torres em que Senu já meditou (viagem, tower_travel.gd)
 ##   shade   null ou {x, y, room, fragments, coins}   a sombra de Senu (death_shade.gd)
 
 const WeaponCatalog = preload("res://scripts/data/weapon_catalog.gd")
@@ -26,6 +27,7 @@ const TOWER_NAMES := {
 	"hub": "Torre da Primeira Palavra", "s1": "Torre do Cais", "market_rest": "Torre do Mercado",
 	"caravan_rest": "Torre das Caravanas", "cistern_rest": "Torre da Cisterna", "isle_rest": "Torre do Bennu",
 	"well_rest": "Torre do Poço", "lament_rest": "Torre do Lamento",
+	"oracle_rest": "Torre do Observatório",
 }
 
 static func tower_name(id: String) -> String:
@@ -36,7 +38,20 @@ static func tower_name(id: String) -> String:
 static func normalize(data: Dictionary) -> void:
 	if not data.get("forge") is Dictionary: data["forge"] = {}
 	if not (data.get("respecs") is int or data.get("respecs") is float): data["respecs"] = 0
+	# Saves de antes da viagem só sabem a última torre: as outras voltam a contar quando Senu meditar nelas.
+	if not data.get("towers") is Array: remember_tower(data, str(data.get("checkpoint", "")))
 	if not data.has("shade") or not (typeof(data["shade"]) == TYPE_NIL or data["shade"] is Dictionary): data["shade"] = null
+
+## Senu meditou nesta torre: ela passa a ser um destino da viagem.
+static func remember_tower(data: Dictionary, id: String) -> void:
+	if not data.get("towers") is Array: data["towers"] = []
+	if TOWER_NAMES.has(id) and id not in data["towers"]: data["towers"].append(id)
+
+static func valid_towers(value: Variant, known: Array) -> bool:
+	if not value is Array or value.size() > known.size(): return false
+	for id in value:
+		if not id is String or id not in known or value.count(id) > 1: return false
+	return true
 
 # ---------------------------------------------------------------- forja
 

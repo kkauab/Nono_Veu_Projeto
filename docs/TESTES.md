@@ -4,6 +4,10 @@
 
 Serve para ganhar tempo, mas **repita em tempo normal toda suíte que falhar antes de chamar a falha de defeito**. O jogo usa relógio real em alguns pontos (`Time.get_ticks_msec()`, como a espera de 350 ms para reabrir a torre em `port_demo.gd`), e ele não acelera junto com os timers do teste. O `progression_test` falha em 2 verificações em 4× e passa inteiro em tempo normal, no mesmo commit (conferido em 25/12/2026).
 
+## Mira nova — 28/12/2026
+
+`tests/aim_test.gd -- --qa`: cliques a cada 0,15, 0,20 e 0,32 s com as três armas, andando para longe da marca; corpo pela mira e pelo passo; passos de lado e de costas; teclado; ajuda até 20°; marca, ponteiro e escolhas dos Ajustes guardadas. Em `viewport_v8_test`, o golpe por J sem mouse passou a esperar os 3 s de mouse parado.
+
 ## Catacumbas do Eco, entrega 1 — 25/12/2026
 
 `tests/catacombs_test.gd -- --qa`: escada do limiar nos dois sentidos, nove salas, caminho a pé da chegada até cada ponto (com o corpo de Senu e a grade fechada), nenhuma parede alta sobre chão, base de cada peça inteira no piso e encostada na sombra, atalho, Nous, duas torres, visão e perseguição dos inimigos, renovação, morte e sombra (inclusive a que ficou atrás de uma passagem que voltou a fechar), laje do Ren, save gravado e reaberto, save antigo.

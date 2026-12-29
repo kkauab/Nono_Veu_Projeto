@@ -527,6 +527,7 @@ func _draw() -> void:
 	_draw_gameplay()
 	if overlay != "" and not _conversation_active: _draw_modal()
 
+const ClockBadge = preload("res://scripts/ui/clock_badge.gd")
 ## Gameplay chrome stays open to the world: only small corner marks, a
 ## health ribbon and the current area. Objectives live in the notebook.
 func _draw_gameplay() -> void:
@@ -823,6 +824,8 @@ func _map_room_corners(rect: Rect2i) -> PackedVector2Array:
 	var finish := Vector2(rect.end) - Vector2(.5, .5)
 	return PackedVector2Array([PortLayout.iso(start), PortLayout.iso(Vector2(finish.x, start.y)), PortLayout.iso(finish), PortLayout.iso(Vector2(start.x, finish.y))])
 
+const AimPrefs = preload("res://scripts/core/aim_prefs.gd")
+
 func _preferences_path() -> String:
 	return "user://qa/ui_preferences.cfg" if game != null and bool(game.get("qa_mode")) else "user://ui_preferences.cfg"
 
@@ -832,6 +835,7 @@ func _read_preferences() -> void:
 		# Chave nova: a antiga ("limit_fps") era gravada ligada junto com as outras
 		# preferências, sem o jogador escolher, e prendia monitores rápidos em 60.
 		_limit_fps = bool(config.get_value("display", "limit_fps_60", false))
+	AimPrefs.read(config)
 	FramePacing.apply(_limit_fps)
 	if DisplayServer.get_name() != "headless":
 		if config.has_section_key("display", "fullscreen"):
@@ -839,6 +843,7 @@ func _read_preferences() -> void:
 
 func _write_preferences() -> void:
 	var config := ConfigFile.new()
+	AimPrefs.write(config)
 	config.set_value("display", "limit_fps_60", _limit_fps)
 	config.set_value("display", "fullscreen", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_preferences_path().get_base_dir()))
@@ -1076,7 +1081,8 @@ func _pixel_sun(center: Vector2, xp: float) -> void:
 	var box := face.get_size() * pixel_scale(_factor, face.get_size(), 48)
 	var origin := (_offset + center * _factor - box * .5).floor()
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-	draw_texture_rect(face, Rect2(origin, box), false)
+	# A face acompanha a hora: o sol vira lua à noite (clock_badge.gd).
+	if not ClockBadge.draw(self, Rect2(origin, box)): draw_texture_rect(face, Rect2(origin, box), false)
 	var ring: Texture2D = _hud_icons.get("sol_xp")
 	if ring != null and xp >= 1: draw_texture_rect(ring, Rect2(origin, box), false)
 	elif ring != null and xp > 0:

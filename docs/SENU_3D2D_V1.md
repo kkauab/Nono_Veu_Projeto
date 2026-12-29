@@ -105,3 +105,6 @@ Pedido do Kauã: a capa ainda entrava no personagem em algumas direções e pare
 - Voltar: `qa/senu_3d2d_v1/atlas_antes_golpes_ual2_2026-12-21/VOLTAR.txt`.
 ## Remo (14/12/2026)
 `remo_3d2d.py` (`-- --paleta v2 --remo [--dirs ...] [--previa]`): Senu sentado de costas para a proa, remos 3D presos aos toletes do casco `boat_v4`, 16 direções do barco, clipes parado (4), remar (8), virar_estibordo e virar_bombordo (8). As âncoras do casco (assento, toletes) são convertidas por direção para o mundo do Blender (o casco projeta o chão com y·0,5). Camadas: fundo do casco, base (Senu + remos, corpo recortado pelo fundo do casco), borda, remo próximo por fora. Atlas `senu_3d2d_v1_remo`; no jogo `scripts/world/senu_remo_view.gd`. Captura em jogo: `tests/senu_remo_captura.gd -- --qa` (com janela).
+
+## Passos de lado e de costas (28/12/2026)
+Sete clipes `passo_*` (8 quadros × 8 vistas) nos atlas `senu_3d2d_v1_passos_{comum,adagas,lanca}`, feitos a partir da caminhada em `tools/blender/senu_3d2d_v1/passos_3d2d.py`: o tronco fica na mira e o caminho dos pés gira. A passada de cada clipe vem no JSON (`passada`). Regenerar: `render_senu_3d2d.py -- --passos comum` (ou `adagas`, `lanca`). Só são usados quando o mouse está em uso e o corpo segue a mira.

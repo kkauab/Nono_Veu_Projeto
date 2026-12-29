@@ -3,6 +3,7 @@ extends Node
 ## Os testes e as capturas (`--qa`) vão direto para a cena do porto.
 
 const LoadingVeil = preload("res://scripts/ui/loading_veil.gd")
+const GameCursor = preload("res://scripts/ui/game_cursor.gd")
 const MAIN := "res://scenes/boot/main.tscn"
 ## Lidos um a um, com um quadro entre eles, para a tela não parar. Ordem: dos mais leves ao porto.
 const PARTS := [
@@ -15,6 +16,7 @@ const SHARE := .28
 var _kept: Array[Resource] = []
 
 func _ready() -> void:
+	GameCursor.use_pen(DisplayServer.window_get_size().y)
 	if not LoadingVeil.wanted(get_tree()):
 		get_tree().change_scene_to_file.call_deferred(MAIN)
 		return

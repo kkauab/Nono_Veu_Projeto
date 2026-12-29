@@ -21,6 +21,7 @@ const PaperScroll = preload("res://scripts/ui/notebook_scroll.gd")
 const Sheet = preload("res://scripts/progression/senu_sheet.gd")
 const Families = preload("res://scripts/progression/weapon_families.gd")
 const Souls = preload("res://scripts/progression/soul_abilities.gd")
+const AimPrefs = preload("res://scripts/core/aim_prefs.gd")
 const TAB_ICONS := {"pause": "senu", "journal": "missoes", "map": "mapa", "notes": "anotacoes", "inventory": "inventario", "settings": "configuracoes", "exit": "sair"}
 const TAB_ICON_PATH := "res://assets/ui/icones_v1/caderno/aba_%s.png"
 const TABS := [["pause", "Senu", "diamond"], ["journal", "Missões", "journal"], ["map", "Mapa", "map"], ["notes", "Anotações", "notes"], ["inventory", "Inventário", "inventory"], ["settings", "Ajustes", "settings"], ["exit", "Sair", "exit"]]
@@ -350,8 +351,10 @@ func _draw_weapon(canvas: Control, data: Dictionary, hero: Node, drawn: Dictiona
 
 const MOVEMENT := [[["W", "A", "S", "D"], "Andar"], [["Shift"], "Correr"], [["Espaço"], "Rolar / esquivar"], [["E"], "Interagir / recolher"], [["M", "N", "T"], "Mapa / missões / árvore"], [["Esc"], "Abrir / fechar o caderno"]]
 const COMBAT := [[["J"], "Ataque leve"], [["F"], "Ataque forte"], [["K"], "Aparar"], [["Q"], "Poder da arma"], [["Tab"], "Trocar arma encontrada"], [["R"], "Usar bálsamo"], [["C"], "Selo de Mercúrio*"]]
-const TOGGLE_Y := [250.0, 352.0]
-const TOGGLE_H := 92.0
+const TOGGLE_Y := [232.0, 288.0]
+const TOGGLE_H := 52.0
+const CHOICE_Y := [402.0, 488.0, 574.0]
+const CHOICE_H := 46.0
 const KEY_ROW := 41.0
 
 func _settings_page() -> void:
@@ -361,21 +364,29 @@ func _settings_page() -> void:
 		FramePacing.apply(hud._limit_fps)
 		hud._write_preferences()
 		hud._build_controls())
+	for choice in _aim_choices():
+		for index in range(choice["options"].size()):
+			var value: Variant = choice["options"][index][0]
+			_ink_button(_choice_name(choice, index), _choice_rect(choice, index), func():
+				AimPrefs.choose(choice["key"], value)
+				hud._write_preferences()
+				queue_redraw())
 	# Os controles ficam na página da direita; o modo "controls" abre esta mesma página.
 	_ink_button("NotebookControls", Rect2(RIGHT_X, TOP - 4, COLUMN, 38), func(): hud.show_overlay("controls"))
 
 func _draw_settings() -> void:
 	var right := LEFT_X + COLUMN
-	Ink.page_title(self, _ui_scale, "AJUSTES", "Os detalhes da travessia.", Vector2(LEFT_X, 80), right)
-	Ink.heading(self, _ui_scale, "Tela", Vector2(LEFT_X, 208), right, Ink.INK)
+	Ink.page_title(self, _ui_scale, "AJUSTES", "Guardados neste computador.", Vector2(LEFT_X, 80), right)
+	Ink.heading(self, _ui_scale, "Tela", Vector2(LEFT_X, 190), right, Ink.INK)
 	var fullscreen := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	_toggle("NotebookFullscreen", "Tela cheia", "ocupa a tela inteira do monitor", fullscreen, TOGGLE_Y[0], "ativada", "desativada")
-	_toggle("NotebookFrameLimit", "Limite de 60 quadros", "segura o ritmo de exibição", bool(hud._limit_fps), TOGGLE_Y[1], "ativado", "desativado")
-	Ink.paragraph(self, _ui_scale, "Essas preferências ficam guardadas neste computador.", Vector2(LEFT_X, 458), COLUMN)
-	Ink.heading(self, _ui_scale, "Jornada", Vector2(LEFT_X, 562), right, Ink.INK)
+	_toggle("NotebookFullscreen", "Tela cheia", fullscreen, TOGGLE_Y[0], "ativada", "desativada")
+	_toggle("NotebookFrameLimit", "Limite de 60 quadros", bool(hud._limit_fps), TOGGLE_Y[1], "ativado", "desativado")
+	Ink.heading(self, _ui_scale, "Mira", Vector2(LEFT_X, 360), right, Ink.INK)
+	for choice in _aim_choices(): _draw_choice(choice)
+	Ink.heading(self, _ui_scale, "Jornada", Vector2(LEFT_X, 676), right, Ink.INK)
 	var warning := "O progresso de Senu é gravado somente ao meditar em uma torre de salvamento."
 	var lines := Ink.wrap_lines(self, _ui_scale, warning, COLUMN - 72, Ink.BODY)
-	var box := Rect2(LEFT_X, 606, COLUMN, 28 + lines.size() * 40)
+	var box := Rect2(LEFT_X, 718, COLUMN, 24 + lines.size() * 40)
 	Ink.frame(self, box, Ink.SEAL, Color(.44, .2, .13, .08))
 	Ink.diamond(self, box.position + Vector2(28, 32), 11, Ink.SEAL)
 	Ink.paragraph(self, _ui_scale, warning, box.position + Vector2(56, 16), COLUMN - 72, Ink.BODY, Ink.INK)
@@ -392,7 +403,7 @@ func _draw_settings() -> void:
 	for entry in COMBAT + _soul_keys():
 		_key_row(entry[0], entry[1], y, r_right)
 		y += KEY_ROW
-	y += 4.0 + Ink.paragraph(self, _ui_scale, "Setas também andam. Mouse: esquerdo ataca, direito apara. * Aprenda essa Emanação antes.", Vector2(RIGHT_X, y + 4), COLUMN, Ink.BODY, Ink.NOTE, 36)
+	y += 4.0 + Ink.paragraph(self, _ui_scale, "O mouse mira: esquerdo ataca, direito apara. Setas também andam. * Aprenda essa Emanação antes.", Vector2(RIGHT_X, y + 4), COLUMN, Ink.BODY, Ink.NOTE, 36)
 	set_meta("controls_bottom", y)
 
 ## Teclas das almas já recuperadas (o Ren). Antes disso a linha não aparece, para não entregar o segredo.
@@ -402,23 +413,49 @@ func _soul_keys() -> Array:
 		if Souls.has(game.store.data, id): rows.append([[Souls.SOULS[id]["key"]], Souls.title(id)])
 	return rows
 
-func _toggle(button_name: String, label: String, note: String, on: bool, y: float, on_text: String, off_text: String) -> void:
+## As três escolhas da mira: cada opção é um botão próprio, e a marcada fica preenchida.
+func _aim_choices() -> Array:
+	return [{"key": "body", "label": "O corpo segue", "y": CHOICE_Y[0], "options": _pairs(AimPrefs.BODIES)},
+		{"key": "mark", "label": "Marca", "y": CHOICE_Y[1], "options": _pairs(AimPrefs.MARKS)},
+		{"key": "assist", "label": "Ajuda de mira", "y": CHOICE_Y[2], "options": [[true, "Ligada"], [false, "Desligada"]]}]
+
+func _pairs(names: Dictionary) -> Array:
+	return names.keys().map(func(id): return [id, names[id]])
+
+func _choice_name(choice: Dictionary, index: int) -> String:
+	return "NotebookAim_%s_%d" % [choice["key"], index]
+
+func _choice_rect(choice: Dictionary, index: int) -> Rect2:
+	var count: int = choice["options"].size()
+	var width := (COLUMN - 8.0 * (count - 1)) / count
+	return Rect2(LEFT_X + index * (width + 8.0), choice["y"] + 34.0, width, CHOICE_H)
+
+func _draw_choice(choice: Dictionary) -> void:
+	Ink.text(self, _ui_scale, choice["label"], Vector2(LEFT_X, choice["y"]), Ink.BODY, Ink.NOTE)
+	for index in range(choice["options"].size()):
+		var rect := _choice_rect(choice, index)
+		var chosen: bool = AimPrefs.value(choice["key"]) == choice["options"][index][0]
+		var hot := _hot(_choice_name(choice, index))
+		Ink.frame(self, rect, Color("5e4423") if chosen or hot else Ink.RULE, Color("5f6a44") if chosen else Color(.47, .33, .16, .16 if hot else .06))
+		var label := Ink.fitting(self, _ui_scale, [choice["options"][index][1]], rect.size.x - 12, Ink.BODY)
+		Ink.text(self, _ui_scale, label, rect.position + Vector2(0, 6), Ink.BODY, Color("f4e8c8") if chosen else Ink.INK, false, 1, rect.size.x)
+
+func _toggle(button_name: String, label: String, on: bool, y: float, on_text: String, off_text: String) -> void:
 	var rect := Rect2(LEFT_X, y, COLUMN, TOGGLE_H)
 	var olive := Color("5f6a44")
 	var hot := _hot(button_name)
 	Ink.frame(self, rect, olive if on else (Ink.FRAME if hot else Ink.RULE), Color(.37, .42, .27, .12) if on else Color(.47, .33, .16, .12 if hot else .06))
-	var box := Rect2(rect.position + Vector2(16, 14), Vector2(32, 32))
+	var box := Rect2(rect.position + Vector2(16, 10), Vector2(32, 32))
 	if on:
 		draw_rect(box, Color("5e4423"))
 		draw_rect(box.grow(-2), Color("dccaa3"))
 		draw_rect(box.grow(-7), olive)
 	else:
 		Ink.frame(self, box, Ink.FRAME, Color(0, 0, 0, 0))
-	Ink.text(self, _ui_scale, label, rect.position + Vector2(62, 12), Ink.BODY)
-	Ink.text(self, _ui_scale, note, rect.position + Vector2(62, 50), Ink.BODY, Ink.NOTE)
+	Ink.text(self, _ui_scale, label, rect.position + Vector2(62, 10), Ink.BODY)
 	var room := rect.size.x - 62 - 32 - Ink.width(self, _ui_scale, label, Ink.BODY)
 	var state := Ink.fitting(self, _ui_scale, [on_text if on else off_text, "sim" if on else "não"], room, Ink.BODY)
-	Ink.text(self, _ui_scale, state, Vector2(rect.end.x - 16 - Ink.width(self, _ui_scale, state, Ink.BODY), rect.position.y + 12), Ink.BODY, olive if on else Ink.NOTE)
+	Ink.text(self, _ui_scale, state, Vector2(rect.end.x - 16 - Ink.width(self, _ui_scale, state, Ink.BODY), rect.position.y + 10), Ink.BODY, olive if on else Ink.NOTE)
 
 func _key_row(keys: Array, action: String, y: float, right: float) -> void:
 	var x := RIGHT_X

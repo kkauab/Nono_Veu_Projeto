@@ -69,13 +69,20 @@ static func build(game) -> void:
 			person.stops[index]["path"] = nav.route(from, person.stops[index]["at"])
 		game.actors.add_child(person)
 		people[definition["id"]] = person
-	CaisVivo.build(game, ships, people, nav)
+	var dock := CaisVivo.build(game, ships, people, nav)
+	# A rotina do dia e da noite de cada um; sem ela (--sem-rotina), todos repetem o trabalho sem parar.
+	load("res://scripts/world/port_routine.gd").build(game, game.day_night, nav, people, vendors, dock)
 
 
 static func activate(game, item) -> bool:
 	if item.kind == "vendor":
 		return _buy(game, item)
 	CaisVivo.conversa(item)
+	if item.sleeping():
+		var hush: Array = load("res://scripts/world/port_routine_catalog.gd").SLEEPING
+		game.hud.toast("%s\n%s" % [item.title, hush[item.talks % hush.size()]], Color("a9bdf0"), 3.0)
+		item.talks += 1
+		return true
 	if item.item_id == "mendigo_alaude":
 		return _talk_beggar(game, item)
 	var line: String = item.lines[item.talks % item.lines.size()] if not item.lines.is_empty() else "..."
@@ -104,6 +111,9 @@ static func _talk_beggar(game, item) -> bool:
 
 
 static func _buy(game, vendor) -> bool:
+	if vendor.away:
+		game.hud.toast("Barraca fechada. O vendedor volta às %dh." % game.day_night.STALL_HOURS[0], Color("a9bdf0"), 3.0)
+		return false
 	var goods: Dictionary = vendor.goods
 	var line: String = vendor.lines[vendor.talks % vendor.lines.size()]
 	if game.player.health >= game.player.max_health:

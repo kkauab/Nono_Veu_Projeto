@@ -42,6 +42,7 @@ O `--preview` grava `qa/townsfolk_v1_preview.png` em escala 3×.
 |---|---|
 | `scripts/world/port_life_catalog.gd` | Quem vive onde: bancadas, navios e rotinas, em tiles |
 | `scripts/world/port_life.gd` | Monta tudo, calcula os caminhos e trata falar e comprar |
+| `scripts/world/port_routine.gd` e `port_routine_catalog.gd` | O dia e a noite de cada morador (`docs/DIA_E_NOITE.md`) |
 | `scripts/world/townsfolk.gd` | O morador e o vendedor (subclasse de `PortInteractable`) |
 | `scripts/world/trade_ship.gd` | O navio mercante e o ciclo dele |
 | `scripts/world/cais_vivo.gd` | A cena do Cais do Cobre: embarque, desembarque e carga (arte em `assets/sprites/carga_v1/`) |

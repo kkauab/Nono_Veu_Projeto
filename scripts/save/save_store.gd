@@ -3,8 +3,9 @@ class_name DemoSaveStore
 
 const VERSION := 1
 ## "isle_rest" é a estela da Ilha do Bennu (scripts/world/isle.gd).
+## "oracle_rest" é a Torre do Observatório (28/12/2026, com a viagem entre torres).
 ## "well_rest" e "lament_rest" ficam nas Catacumbas do Eco (scripts/world/catacombs.gd).
-const CHECKPOINTS := ["hub", "s1", "market_rest", "caravan_rest", "cistern_rest", "isle_rest", "well_rest", "lament_rest"]
+const CHECKPOINTS := ["hub", "s1", "market_rest", "caravan_rest", "cistern_rest", "isle_rest", "well_rest", "lament_rest", "oracle_rest"]
 ## "sea_route": a rota de barco até a ilha já aparece no mapa.
 const OPTIONAL_FLAGS := ["aqueduct", "memory_market", "memory_dock", "seal_bells", "seal_water", "seal_stars", "bells_clue", "water_clue", "stars_clue", "memory_pilgrim", "memory_copper", "opening_seen", "echo", "sea_route", "glyph_thoth"]
 const WeaponCatalog=preload("res://scripts/data/weapon_catalog.gd")
@@ -14,6 +15,7 @@ const COUNTERS := ["xp", "coins"]
 ## Compras e cargas das lojas (scripts/economy/shop_catalog.gd).
 const ShopCatalog = preload("res://scripts/economy/shop_catalog.gd")
 const SkillCatalog = preload("res://scripts/progression/skill_catalog.gd")
+const ClockState = preload("res://scripts/save/clock_state.gd")
 const SoulAbilities = preload("res://scripts/progression/soul_abilities.gd")
 static var SKILLS: Dictionary = SkillCatalog.NODES  # Fase 5: o catálogo é montado ao carregar.
 var data: Dictionary
@@ -26,7 +28,7 @@ func _init(save_path: String = "user://progress.json") -> void:
 	data = fresh_data()
 
 static func fresh_data() -> Dictionary:
-	return {"version": VERSION, "world_revision": 3, "fragments": 0, "collected": [], "skills": [], "weapons": [WEAPONS[0]], "equipped": WEAPONS[0], "defeated": [], "visited": [], "checkpoint": "hub", "flags": {"shortcut": false, "boss": false, "complete": false, "aqueduct": false, "memory_market": false, "memory_dock": false, "seal_bells": false, "seal_water": false, "seal_stars": false, "bells_clue": false, "water_clue": false, "stars_clue": false, "memory_pilgrim": false, "memory_copper": false, "opening_seen": false, "echo": false, "sea_route": false, "glyph_thoth": false}, "puzzles": {"bells": [], "water": 0, "water_sources": [false, false], "stars": [0, 0, 0]}, "xp": 0, "coins": 0, "purchases": {}, "items": {}, "forge": {}, "respecs": 0, "shade": null, "mastery": {}, "weapon_stage": {}, "inscriptions": {}}
+	return {"version": VERSION, "world_revision": 3, "fragments": 0, "collected": [], "skills": [], "weapons": [WEAPONS[0]], "equipped": WEAPONS[0], "defeated": [], "visited": [], "checkpoint": "hub", "flags": {"shortcut": false, "boss": false, "complete": false, "aqueduct": false, "memory_market": false, "memory_dock": false, "seal_bells": false, "seal_water": false, "seal_stars": false, "bells_clue": false, "water_clue": false, "stars_clue": false, "memory_pilgrim": false, "memory_copper": false, "opening_seen": false, "echo": false, "sea_route": false, "glyph_thoth": false}, "puzzles": {"bells": [], "water": 0, "water_sources": [false, false], "stars": [0, 0, 0]}, "xp": 0, "coins": 0, "purchases": {}, "items": {}, "towers": [], "forge": {}, "respecs": 0, "shade": null, "mastery": {}, "weapon_stage": {}, "inscriptions": {}}
 
 func load_progress() -> bool:
 	for candidate in [path, path + ".bak"]:
@@ -108,6 +110,11 @@ func _valid(value: Variant) -> bool:
 		return false
 	# Fase 5: almas recuperadas (o Ren), opcional.
 	if value.has("souls") and not SoulAbilities.valid(value["souls"]):
+		return false
+	# Dia e noite: dia e hora da última torre, opcional.
+	if value.has("clock") and not ClockState.valid(value["clock"]):
+		return false
+	if value.has("towers") and not TowerServices.valid_towers(value["towers"], CHECKPOINTS):
 		return false
 	if value.get("checkpoint") not in CHECKPOINTS or value.get("equipped") not in WEAPONS:
 		return false

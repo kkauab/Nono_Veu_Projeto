@@ -43,7 +43,7 @@ Os atalhos procuram `Godot_v4.7.2-stable_win64.exe` em Downloads. Em outro compu
 | Mapa descoberto | M |
 | Pausa e ajuda | Esc |
 
-Pelo teclado, Senu ataca na última direção de movimento; ataques pelos botões do mouse miram o cursor. O poder do Khopesh é a Riposta Hermética, que ganha uma versão mais forte por um breve período após um parry bem-sucedido. O poder das Adagas é um avanço evasivo com impacto ao final. O jogo pausa ao abrir menus.
+Pelo teclado, Senu ataca na última direção de movimento; com o mouse, todo golpe sai para a marca no chão (Ajustes muda o corpo, a marca e a ajuda de mira). O poder do Khopesh é a Riposta Hermética, que ganha uma versão mais forte por um breve período após um parry bem-sucedido. O poder das Adagas é um avanço evasivo com impacto ao final. O jogo pausa ao abrir menus.
 
 Na árvore (**T**), selecione um nó para ler o efeito, o custo e os requisitos; use **Aprender** para comprar. O Porto oferece **22 Nous únicos**; o caminho até Convergência custa **20**, enquanto todos os nós juntos custam **28**. Explore e escolha sua especialização. As habilidades compráveis são opcionais para os três puzzles e para alcançar o chefe.
 

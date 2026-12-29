@@ -75,6 +75,14 @@ var _asleep := false
 var _hero: Node2D
 var _body: AnimatableBody2D
 var _oud_player: AudioStreamPlayer2D
+## Atlas 3D+2D próprio, para os donos das lojas (port_routine.gd); vazio usa o da aparência.
+var atlas := ""
+## Dentro de casa (port_routine.gd): fora da rua, sem corpo e sem conversa.
+var indoors := false
+## Caminho até a primeira parada de uma rotina nova; depois vale o de cada parada.
+var _entry := PackedVector2Array()
+## Tempo que falta para se levantar, para quem dorme sentado na rua.
+var _rising := 0.0
 const OUD_STREAM = preload("res://assets/audio/music/beggar_oud_melody.wav")
 
 
@@ -111,7 +119,9 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_hero):
 		_hero = get_tree().get_first_node_in_group("player") as Node2D
 	_asleep = is_instance_valid(_hero) and position.distance_squared_to(_hero.position) > AWAKE_RANGE * AWAKE_RANGE
-	if _asleep:
+	if _asleep or indoors:
+		if _asleep and not stops.is_empty() and stops[_stop]["act"] == "leave":
+			queue_free()
 		if _walking:
 			_walking = false
 			queue_redraw()
@@ -124,10 +134,95 @@ func _physics_process(delta: float) -> void:
 
 ## Longe de Senu o relógio da respiração segue, mas nada é redesenhado (fora da tela).
 func _process(delta: float) -> void:
-	if _asleep:
+	if _asleep or indoors:
 		time += delta
 		return
 	super._process(delta)
+
+
+## Fora da bancada à noite (night_trade.gd): o vendedor some e deixa de ocupar lugar.
+var away := false
+var _fading: Tween
+
+func set_away(gone: bool, seconds: float) -> void:
+	away = gone
+	_body.collision_layer = 0 if gone else 4
+	if seconds <= 0.0:
+		self_modulate.a = 0.0 if gone else 1.0
+		return
+	# A espera na torre passa por várias horas de uma vez: vale só o último pedido.
+	if _fading != null: _fading.kill()
+	_fading = create_tween()
+	_fading.tween_property(self, "self_modulate:a", 0.0 if gone else 1.0, seconds)
+
+
+# ---------------------------------------------------------------- rotina do dia (port_routine.gd)
+
+## Larga o que fazia e segue outra rotina; `entry` é o caminho de onde está até a primeira parada.
+func change_route(new_stops: Array, entry: PackedVector2Array) -> void:
+	if indoors:
+		set_indoors(false, .8 if not entry.is_empty() else 0.0)
+	stops = new_stops
+	_entry = entry
+	_stop = 0
+	_waypoint = 0
+	_acting = false
+	_rising = 0.0
+	_blocked = 0.0
+	queue_redraw()
+
+
+## Já lá: longe de Senu ou com a hora saltando, ninguém precisa ver a caminhada.
+func arrive() -> void:
+	_entry = PackedVector2Array()
+	_walking = false
+	position = stops[_stop]["at"]
+	_begin_act()
+	_clock = 10.0 if stops[_stop]["act"] == "sleep" else 0.0
+	if indoors:
+		set_indoors(true, 0.0)
+	queue_redraw()
+
+
+## Ainda no caminho para a primeira parada da rotina nova.
+func travelling() -> bool:
+	return not _entry.is_empty()
+
+
+## Dormindo sentado na rua.
+func sleeping() -> bool:
+	return _acting and not indoors and not stops.is_empty() and stops[_stop]["act"] == "sleep"
+
+
+## Quem dormia sentado se levanta antes de andar.
+func get_up() -> void:
+	if art_3d2d_name() != "" and Art3D2D.has_clip(art_3d2d_name(), "sit_up") and visible:
+		_rising = Art3D2D.clip_length(art_3d2d_name(), "sit_up")
+
+
+func set_indoors(inside: bool, seconds: float) -> void:
+	indoors = inside
+	active = not inside
+	_body.collision_layer = 0 if inside else 4
+	if _fading != null: _fading.kill()
+	visible = true
+	if seconds <= 0.0:
+		self_modulate.a = 0.0 if inside else 1.0
+		visible = not inside
+		return
+	_fading = create_tween()
+	_fading.tween_property(self, "self_modulate:a", 0.0 if inside else 1.0, seconds)
+	if inside:
+		_fading.tween_callback(func(): visible = false)
+
+
+## Sai de cena de vez.
+func dismiss(seconds: float) -> void:
+	if seconds <= 0.0:
+		queue_free()
+		return
+	set_indoors(true, seconds)
+	_fading.tween_callback(queue_free)
 
 
 func is_playing() -> bool:
@@ -174,7 +269,10 @@ func _advance_route(delta: float) -> void:
 	if _acting:
 		_act(delta)
 		return
-	var path: PackedVector2Array = stops[_stop]["path"]
+	if _rising > 0.0:
+		_rising -= delta
+		return
+	var path: PackedVector2Array = stops[_stop]["path"] if _entry.is_empty() else _entry
 	if _waypoint >= path.size():
 		_begin_act()
 		return
@@ -192,7 +290,9 @@ func _advance_route(delta: float) -> void:
 	if _blocked_by_hero(move) and _ghost <= 0.0:
 		_detour(move, delta)
 		return
-	_blocked = 0.0
+	# Só esquece a espera longe de Senu: dando a volta e esbarrando de novo, uma hora ele passa.
+	if not is_instance_valid(_hero) or position.distance_to(_hero.position) > MAKE_WAY + 12.0:
+		_blocked = 0.0
 	if absf(move.x) > .05:
 		facing = signf(move.x)
 	position += move
@@ -204,6 +304,12 @@ func _detour(move: Vector2, delta: float) -> void:
 	_blocked += delta
 	if _blocked < DETOUR_AFTER:
 		return
+	# Preso entre Senu e o cenário, ou esbarrando sem parar: atravessa como em _make_way.
+	if _blocked > PASS_AFTER:
+		_blocked = 0.0
+		_ghost = 1.5
+		_body.collision_layer = 0
+		return
 	var side := Vector2(-move.y, move.x).normalized()
 	if side.dot(position - _hero.position) < 0.0:
 		side = -side
@@ -212,11 +318,6 @@ func _detour(move: Vector2, delta: float) -> void:
 		if _free(position + step):
 			position += step
 			return
-	# Encurralado entre Senu e o cenário: atravessa como em _make_way.
-	if _blocked > PASS_AFTER:
-		_blocked = 0.0
-		_ghost = 1.5
-		_body.collision_layer = 0
 
 
 ## Senu encostado: o morador dá um passo para o lado, para fora da linha do
@@ -227,6 +328,7 @@ func _make_way(delta: float) -> bool:
 	if _ghost > 0.0:
 		_ghost -= delta
 		if _ghost <= 0.0: _body.collision_layer = 4
+		elif not _acting: return false
 	if not is_instance_valid(_hero):
 		return false
 	var away := position - _hero.position
@@ -276,7 +378,18 @@ func _blocked_by_hero(move: Vector2) -> bool:
 func _begin_act() -> void:
 	_acting = true
 	_clock = 0.0
+	_entry = PackedVector2Array()
 	var stop: Dictionary = stops[_stop]
+	# O alaúde cala quando o tocador dorme.
+	if _oud_player != null:
+		_oud_player.stream_paused = stop["act"] == "sleep"
+	if stop["act"] == "leave":
+		dismiss(.8)
+		return
+	if stop["act"] == "sleep":
+		if stop["extra"] == "in":
+			set_indoors(true, .8)
+		return
 	if stop.get("extra") is int:
 		facing = float(stop["extra"])
 	elif stop["act"] == "buy" and stop.get("vendor") != null:
@@ -298,7 +411,7 @@ func _face(point: Vector2) -> void:
 ## O vendedor gesticula enquanto algum freguês compra na bancada dele.
 func _attend(delta: float) -> void:
 	_attend_clock += delta
-	if _attend_clock < .5:
+	if away or _attend_clock < .5:
 		return
 	_attend_clock = 0.0
 	for other in get_tree().get_nodes_in_group("townsfolk"):
@@ -310,6 +423,9 @@ func _attend(delta: float) -> void:
 
 func _act(delta: float) -> void:
 	var stop: Dictionary = stops[_stop]
+	if stop["act"] in ["sleep", "stay", "leave"]:
+		_clock += delta
+		return
 	if stop["act"] == "ship":
 		var ship: Node = ships.get(stop["extra"])
 		# Sem navio atracado, o estivador espera olhando o mar.
@@ -320,8 +436,11 @@ func _act(delta: float) -> void:
 	if _clock < float(stop["time"]):
 		return
 	match stop["act"]:
-		"pick", "ship", "buy":
+		"pick", "ship":
 			carrying = true
+		"buy":
+			# Com a barraca fechada, o freguês segue de mãos vazias.
+			carrying = stop.get("vendor") == null or not stop["vendor"].away
 		"drop":
 			carrying = false
 	_acting = false
@@ -383,6 +502,8 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0, Vector2(1, .5))
 		draw_arc(Vector2.ZERO, 17, 0, TAU, 24, Color("dcc28c"), 1)
 		draw_set_transform(Vector2.ZERO)
+	if sleeping():
+		_draw_snore()
 	if _acting and stops[_stop]["act"] == "fish" and not (art_3d2d_name() != "" and Art3D2D.has_clip(art_3d2d_name(), "fish")):
 		_fishing_line()
 	if _sheet == null:
@@ -468,6 +589,12 @@ const WORK_TIME := 5.0
 func _life_clip(name: String, act: String) -> Array:
 	if carrying:
 		return []
+	if act == "sleep" and Art3D2D.has_clip(name, "sit"):
+		var lower := Art3D2D.clip_length(name, "sit_down")
+		# Sentado, respirando devagar.
+		return ["sit_down", _clock] if _clock < lower else ["sit", (_clock - lower) * .5]
+	if _rising > 0.0 and Art3D2D.has_clip(name, "sit_up"):
+		return ["sit_up", Art3D2D.clip_length(name, "sit_up") - _rising]
 	if kind == "vendor":
 		var beat := fposmod(time + float(look) * .37, WORK_CYCLE)
 		return ["work", beat] if _gesture <= 0.0 and beat < WORK_TIME and Art3D2D.has_clip(name, "work") else []
@@ -480,6 +607,17 @@ func _life_clip(name: String, act: String) -> Array:
 			return ["sit_down", _clock]
 		return ["sit", _clock - down] if _clock < up_at else ["sit_up", _clock - up_at]
 	return []
+
+
+## Letras miúdas subindo de quem dorme na rua.
+func _draw_snore() -> void:
+	for index in range(3):
+		var part := fposmod(time * .28 + index / 3.0, 1.0)
+		var side := 1.0 + part * 1.2
+		var at := Vector2(facing * (6 + part * 10) + sin(time * 1.6 + index * 2.0) * 1.5, -34 - part * 22).round()
+		var tone := Color(.86, .91, 1.0, .85 * sin(PI * part))
+		var wide := roundf(2.0 * side)
+		draw_polyline(PackedVector2Array([at, at + Vector2(wide, 0), at + Vector2(0, wide), at + Vector2(wide, wide)]), tone, 1.0)
 
 
 ## Linha e boia a partir da ponta da vara do atlas 3D+2D (direções 1/3, espelhadas).
@@ -495,6 +633,8 @@ func _fishing_line_3d2d() -> void:
 func art_3d2d_name() -> String:
 	if not Arte3D2D.on("moradores") or look < 0 or look >= LOOK_NAMES.size():
 		return ""
+	if atlas != "" and Art3D2D.has(atlas):
+		return atlas
 	return LOOK_NAMES[look] if Art3D2D.has(LOOK_NAMES[look]) else ""
 
 
