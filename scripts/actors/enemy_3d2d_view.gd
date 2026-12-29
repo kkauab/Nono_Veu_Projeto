@@ -7,16 +7,20 @@ extends RefCounted
 const Sheet := preload("res://scripts/art/personagens_3d2d/manifest_sheet.gd")
 const DIR := "res://assets/sprites/porto_3d2d_v1/"
 const KINDS := ["guard", "runner", "lancer", "keeper"]
+## Criaturas da noite: folha própria, com uma segunda imagem só do que brilha.
+const NIGHT_DIR := "res://assets/sprites/noite_v1/"
+const NIGHT_KINDS := ["vulto", "chacal"]
 const WALK_STRIDE := 40.0   ## px de chão por ciclo do clipe walk (1,0 s)
 ## Quanto o desenho sobe do pivô, que o render põe no centro dos pés. Subir pela perna mais aberta
 ## do repouso (6 a 8 px, como antes) deixava parado de frente e correndo de lado acima da sombra.
 const SOLE_LIFT := 2.0
 static var _sheets: Dictionary = {}
+static var _glows: Dictionary = {}
 
 
 static func sheet(kind: String):
 	if not _sheets.has(kind):
-		var path := DIR + kind
+		var path: String = (NIGHT_DIR if kind in NIGHT_KINDS else DIR) + kind
 		if not ResourceLoader.exists(path + ".png") or not FileAccess.file_exists(path + ".json"):
 			_sheets[kind] = null
 		else:
@@ -49,7 +53,8 @@ static func clip_for(s, state: int, distance_walked: float, moving: bool, progre
 		var hurt: String = "hurt_b" if variant & 2 and s.has_clip("hurt_b") else "hurt"
 		return [hurt, (1.0 - clampf(hurt_amount, 0.0, 1.0)) * (s.duration(hurt) - .001)]
 	if moving:
-		return ["walk", fposmod(distance_walked, WALK_STRIDE) / WALK_STRIDE * s.duration("walk")]
+		var stride: float = s.data.get("passada", WALK_STRIDE)
+		return ["walk", fposmod(distance_walked, stride) / stride * s.duration("walk")]
 	# Três respiros e um olhar em volta (defasado por inimigo, porque `time` já vem com a fase de cada um).
 	if s.has_clip("idle_b"):
 		var calm: float = s.duration("idle") * 3.0
@@ -78,3 +83,18 @@ static func draw_actor(canvas: CanvasItem, kind: String, state: int, distance_wa
 	canvas.draw_texture_rect_region(s.atlas, Rect2(offset, region.size), region, tint)
 	canvas.draw_set_transform(Vector2.ZERO)
 	return true
+
+
+## Só a imagem que brilha, no quadro que draw_actor desenharia. `at` é o pé, no espaço de `canvas`;
+## `args`: kind, state, distance_walked, moving, facing, progress, time, hurt_amount, variant.
+static func draw_glow(canvas: CanvasItem, at: Vector2, power: float, args: Array) -> void:
+	var kind: String = args[0]
+	var s = sheet(kind)
+	if s == null:
+		return
+	if not _glows.has(kind):
+		_glows[kind] = load(NIGHT_DIR + kind + "_brilho.png")
+	var pick := clip_for(s, args[1], args[2], args[3], args[5], args[7], args[6], args[8])
+	var cel: Array = s.cel(pick[0], direction_of(args[4]), s.frame_index(pick[0], pick[1]))
+	var region: Rect2 = cel[0]
+	canvas.draw_texture_rect_region(_glows[kind], Rect2(at + cel[1] - Vector2(0, SOLE_LIFT), region.size), region, Color(1, 1, 1, clampf(power, 0.0, 1.0)))

@@ -13,13 +13,18 @@ const DIR := "res://assets/sprites/senu_3d2d_v1/"
 const FX_DIR := DIR + "efeitos/"
 ## Atlas por arma, na ordem de procura do clipe.
 const SETS := {
-	"espada": ["senu_3d2d_v1", "senu_3d2d_v1_comum", "senu_3d2d_v1_totem_comum"],
-	"leve": ["senu_3d2d_v1_adagas", "senu_3d2d_v1_totem_adagas"],
-	"pesada": ["senu_3d2d_v1_lanca", "senu_3d2d_v1_lanca_comum", "senu_3d2d_v1_totem_lanca"],
+	"espada": ["senu_3d2d_v1", "senu_3d2d_v1_comum", "senu_3d2d_v1_totem_comum", "senu_3d2d_v1_passos_comum"],
+	"leve": ["senu_3d2d_v1_adagas", "senu_3d2d_v1_totem_adagas", "senu_3d2d_v1_passos_adagas"],
+	"pesada": ["senu_3d2d_v1_lanca", "senu_3d2d_v1_lanca_comum", "senu_3d2d_v1_totem_lanca", "senu_3d2d_v1_passos_lanca"],
 	"mar": ["senu_3d2d_v1_mar"],
 }
 ## Passada do glb (assets/models/senu_quaternius_v12/provenance.json): px de chão por ciclo do clipe.
 const STRIDE := {"andar": 36.5, "corrida": 79.6}
+## Olhando para a mira, o passo depende do lado para onde ele anda, em oitavos de volta a partir do olhar.
+const STEPS := ["andar", "passo_frente_direita", "passo_direita", "passo_costas_direita", "passo_costas",
+	"passo_costas_esquerda", "passo_esquerda", "passo_frente_esquerda"]
+## Folga antes de trocar de direção: o mouse na divisa entre duas vistas não faz o corpo tremer.
+const TURN_SLACK := PI / 8.0 + .10
 const HURT_SECONDS := .22
 const ISO_Y := .70
 
@@ -31,6 +36,8 @@ var current_direction := 2
 var current_time := 0.0
 var current_sheet := ""
 var _owner_id := 0
+var _gait_phase := 0.0
+var _gait_distance := 0.0
 var _clip_started := 0.0
 var _previous_attack := 0.0
 var _attack_kind := ""
@@ -163,17 +170,35 @@ func sample(actor: Node2D) -> Dictionary:
 		clip = "corrida" if bool(actor.get("is_sprinting")) else "andar"
 		var s = sheet(find(group, clip))
 		var distance := float(actor.get("_visual_distance"))
-		time = fposmod(distance, STRIDE[clip]) / STRIDE[clip] * (s.duration(clip) if s != null else 1.0)
+		if clip == "andar" and bool(actor.call("aims_with_mouse")):
+			# O mesmo relógio de passada para todos os passos: trocar de lado não pula o pé.
+			var going: Vector2 = actor.get("move_direction")
+			var step: String = STEPS[posmod(direction_of(going) - _steady_direction(heading), 8)] if going != Vector2.ZERO else "andar"
+			if not find(group, step).is_empty(): clip = step
+			s = sheet(find(group, clip))
+			var stride := float(s.clips[clip].get("passada", STRIDE["andar"])) if s != null else float(STRIDE["andar"])
+			_gait_phase = fposmod(_gait_phase + maxf(0.0, distance - _gait_distance) / stride, 1.0)
+			time = _gait_phase * (s.duration(clip) if s != null else 1.0)
+		else:
+			_gait_phase = fposmod(distance, STRIDE[clip]) / STRIDE[clip]
+			time = _gait_phase * (s.duration(clip) if s != null else 1.0)
 	else:
 		clip = "repouso"
 		if current_clip != "repouso":
 			_clip_started = now
 		time = now - _clip_started
+	_gait_distance = float(actor.get("_visual_distance"))
+	var aiming := (clip in STEPS or clip == "repouso") and bool(actor.call("aims_with_mouse"))
 	current_clip = clip
 	current_time = time
-	current_direction = direction_of(heading)
+	current_direction = _steady_direction(heading) if aiming else direction_of(heading)
 	current_sheet = find(group, clip)
 	return {"group": group, "clip": clip, "time": time, "direction": current_direction, "sheet": current_sheet}
+
+
+func _steady_direction(heading: Vector2) -> int:
+	var turn := absf(wrapf(heading.angle() - current_direction * PI / 4.0, -PI, PI))
+	return current_direction if turn < TURN_SLACK else direction_of(heading)
 
 
 func _begin_attack(actor: Node2D, group: String, now: float, attack_timer: float) -> void:

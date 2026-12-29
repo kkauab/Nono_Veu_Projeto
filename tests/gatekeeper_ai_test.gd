@@ -12,6 +12,7 @@ func check(ok: bool,label: String) -> void:
 func _run() -> void:
 	if "--qa" not in OS.get_cmdline_user_args():quit(1);return
 	preload("res://scripts/actors/combat_fx.gd").hitstop_enabled=false
+	set_meta("nono_luta_porteiro_antiga", true)  # este teste guarda a luta anterior; a nova tem porteiro_luta_test
 	var game=load("res://scenes/boot/main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame

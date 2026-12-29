@@ -14,6 +14,8 @@ const REWARDS := {
 	"guard": {"xp": 10, "coins": [4, 7]},
 	"lancer": {"xp": 13, "coins": [5, 8]},
 	"keeper": {"xp": 16, "coins": [6, 10]},
+	"vulto": {"xp": 16, "coins": [5, 8]},
+	"chacal": {"xp": 7, "coins": [1, 3]},
 	"boss": {"xp": 120, "coins": [55, 65]}
 }
 const HEALTH_PER_LEVEL := 5

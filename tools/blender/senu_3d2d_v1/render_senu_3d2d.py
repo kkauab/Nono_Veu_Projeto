@@ -849,6 +849,11 @@ def main():
         dirs = [int(v) for v in argv[argv.index("--dirs") + 1].split(",")] if "--dirs" in argv else None
         remo_3d2d.build(sys.modules[__name__], dirs, preview="--previa" in argv)
         return
+    if "--passos" in argv:
+        import passos_3d2d
+        passos_3d2d.build(sys.modules[__name__], argv[argv.index("--passos") + 1], argv[argv.index("--figurino") + 1],
+                          previa="--previa" in argv, cycles="--rapido" in argv)
+        return
     if "--montar-capa-v3" in argv:
         montar_capa_v3(ROOT / "tmp/capa_v3", ROOT / "qa/senu_campanha/capa_v3")
         return

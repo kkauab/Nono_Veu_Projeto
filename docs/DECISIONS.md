@@ -88,6 +88,8 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 - A Árvore das Emanações saiu do caderno de pausa e tem tela própria (`scripts/ui/emanations_screen.gd`, 16/12, pedido de Kauã no estilo da tela de nível do Elden Ring): grafo, nó escolhido, Nous e atributos antes ▸ depois pelo mesmo cálculo do jogo (`senu_sheet.attributes`). Pelo totem abre com o aprender (segurar E ou o botão 1,5 s); fora da torre T abre só para olhar. O caderno não tem mais a aba Emanações; `skill_book_page.gd` foi retirado.
 - Ficha do Senu na página "Senu" do caderno (`scripts/progression/senu_sheet.gd`): Corpo, Arma na mão e Build com dados calculados; campos futuros (família, inscrição, tipo de dano, resistências, almas) só aparecem quando existirem dados, nunca como "—".
 
+- Viagem entre torres (28/12, Kauã): só de torre para torre e só para as já meditadas (`towers` no save); chegar grava e renova como meditar. Poucas torres, em pontos estratégicos, e sempre uma antes de cada chefe. A tela usa só peças que o jogo já tem; entre a partida e a chegada toca uma travessia própria em teatro de sombras. Regras em [SALVAR_NAS_TORRES.md](SALVAR_NAS_TORRES.md).
+
 ## Famílias de armas — fase 3, aplicada em 15/12/2026 (Gustavo)
 - Cada arma é uma família em três estágios (o domínio do GDD 6.9): acertos com a arma enchem o domínio, sem Nous; com ele pleno, a arma sobe na Forja da torre. O ID da arma não muda (saves, Forja e têmperas seguem valendo). O II melhora a técnica, o III o poder Q; os dois somam dano e trocam nome, ícone e a cor dos acertos. A Chave-Lança fica com um estágio até ter ícones. Campos opcionais `mastery` e `weapon_stage` no save. Detalhes em [FAMILIAS_DE_ARMAS.md](FAMILIAS_DE_ARMAS.md).
 
@@ -161,3 +163,25 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 - Letreiro e símbolo novos: nove véus pendurados, e o nono é a letra V. Menu só com letra, sem caixas; sem jornada guardada, "Retomar jornada" não aparece.
 - Sons só desta tela: passar pelas opções toca as notas do tema do jogo, e a nona continua sem tocar.
 - O carregamento existe porque montar o porto trava o jogo por alguns segundos (na abertura e ao recomeçar): os nove véus do símbolo se acendem um a um. Detalhes em `docs/TELA_INICIAL.md`.
+- Mira (28/12, Kauã): nada do computador aparece dentro do mundo. Jogando não há ponteiro, a mira é uma marca no chão; nos menus o ponteiro é uma pena de junco. Todo golpe pelo mouse sai para a marca do momento em que o golpe acontece, nunca para o passo. Padrão: corpo segue a mira, selo no chão, ajuda ligada (até 20°); as três escolhas ficam em Ajustes. Regras em [MIRA.md](MIRA.md).
+
+## Ritmo por tamanho de inimigo, 28/12/2026 (regra do Kauã, vale para todo inimigo e chefe)
+- Como em Dark Souls: inimigo da altura de uma pessoa é rápido e ágil e emenda combos curtos; cada golpe tira menos.
+- Inimigo maior, gigante ou muito grande também é ágil, mas mais lento: golpes mais cadenciados e mais dano em cada um.
+- Corrida, ronda e recuo nunca deslizam: o pé de apoio fica parado no chão e o jogo anda exatamente o que a animação anda.
+
+## Nova luta do Porteiro, 28/12/2026 (plano aprovado pelo Kauã)
+- O Porteiro tem altura de gente: ronda, corre, recua, salta e emenda golpes. Escolhe o golpe primeiro e depois se posiciona; não repete o mesmo golpe em seguida.
+- A mira acompanha o Senu e só trava no brilho da lança. Marca no chão só em golpe de área; nos outros, o corpo avisa.
+- Um pouco mais difícil e mais justa: vida igual (720), dano menor por golpe nos combos e brecha de 1,0 a 1,4 s no fim de cada um. O eco e o Porteiro nunca acertam juntos.
+- Os pilares só prendem a lança, não quebram. Na fase 2 ele lança até três correntes, uma por vez, em diagonais sorteadas que mudam a cada luta, e o campo vai diminuindo; depois da última, todas se abrem juntas (pedido do Kauã, 28/12).
+- A lança lançada também fere na volta: treme e brilha antes, e volta em curva por onde o Senu estava (pedido do Kauã, 28/12).
+- Visual, falas, cenas, músicas, recompensas e saves não mudaram. A luta anterior volta com `--luta-porteiro-antiga`. Detalhes em `docs/LUTA_PORTEIRO.md`.
+
+## Dia e noite, 28/12/2026 (plano aprovado pelo Kauã)
+- Dia de 14 minutos e noite de 5. À noite lojas, casas e barracas da rua fecham; a Casa da Guarda fica aberta e a saída de qualquer casa sempre funciona.
+- O relógio do jogo é o medalhão do nível: sol e lua nascem no leste (direita) e se põem no oeste (esquerda); não há hora escrita no HUD (ideia do Kauã). O número aparece só na torre.
+- A hora é gravada só pelas torres. Quem precisar de uma loja à noite espera o amanhecer na torre.
+- Esperar na torre: duas vezes; depois, só 1 hora de verdade após a última, mesmo com o jogo fechado (Kauã, 28/12/2026).
+- Moradores: até 0h há gente na rua; depois, cada um vai para o seu lugar de dormir. Quem dá missão ou barco (Hori, Sabu, Ankhet) não sai do posto. Detalhes em `docs/DIA_E_NOITE.md`.
+- Criaturas da noite: só o Vulto Sem Rosto e o Chacal de Cinza (Kauã, 28/12/2026). Não entram no save; vencidas, voltam só na noite seguinte. Luz enfraquece o Vulto.

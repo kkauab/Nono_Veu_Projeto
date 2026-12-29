@@ -17,6 +17,18 @@ Meditar grava, cura e renova como antes; depois Senu põe a mão no totem e abre
 - Forja: +1 a +4 por arma (`forge`, por ID), +10% do dano base por nível somado só à arma na mão; custa 60/120/200/300 óbolos.
 - Banho de Maria: devolve todos os Nous gastos e limpa a árvore; custa 50 × (banhos + 1) óbolos, no máximo 300 (`respecs`).
 
+## Viajar entre torres (28/12/2026)
+
+O menu da torre tem **Viajar**: a lista das torres em que Senu já meditou (`towers`), com o mapa esboçado por ele aberto ao lado e a rota até a torre marcada. Só se parte de uma torre. Uma torre nunca meditada não aparece, então a viagem não pula portão, enigma nem chefe; com uma torre só, a opção fica apagada.
+
+- Chegar é meditar na torre de destino: a mesma transação grava, cura, recarrega e renova os inimigos comuns. Se a gravação falha, Senu fica onde estava.
+- O mundo segue pausado até a travessia acabar; na chegada Senu toca a pedra, invulnerável, e se levanta sozinho. O barco vai para o píer do lado da torre (`Sea.respawn`).
+- Só usa peças existentes: gesto `tocar_totem`, energia da pedra, figura da sombra que se desfaz, bonecos e luzes do teatro de sombras, rolo e esboço do mapa, ícones das fitas do caderno.
+- Travessia (`scripts/ui/tower_travel_scene.gd` e `shadow_stage_travel.gd`): o mapa vira sombra e ouro, Senu sai da pedra, anda sobre a água de uma noite sem lugar enquanto os véus se abrem e chega à outra pedra, que acende. Cada torre tem a silhueta do seu lugar (`PLACES`) e o lado da caminhada segue o mapa. Cerca de 6,5 s; Espaço, E, Enter, Esc ou clique adiantam. O estado do jogo só muda com o mapa escondido (`covered`).
+- Save: `towers` `[]`, opcional (VERSION 1). Um save antigo conhece só a última torre; as outras entram quando Senu medita nelas de novo.
+- São nove torres. A nova é a do Observatório (`oracle_rest`, tile (83, 29)), porque o leste do Porto ficava longe de todas.
+- Código em `scripts/world/tower_travel.gd` e `scripts/ui/tower_travel_map.gd`; teste `tests/tower_travel_test.gd`.
+
 ## A sombra de Senu — a única exceção
 
 Morrer põe os Nous e óbolos não gastos numa sombra no último chão firme (dentro de casa, na porta; no mar, no píer de onde o barco saiu). Tocá-la devolve tudo; morrer de novo antes apaga a sombra antiga. XP e nível não mudam.
@@ -35,3 +47,7 @@ A morte e a coleta gravam no disco **só** `fragments`, `coins` e `shade`, calcu
 - Campos novos do save (VERSION continua 1): `forge` `{}`, `respecs` `0`, `shade` `null` ou `{x, y, room, fragments, coins}`; saves antigos recebem os padrões ao carregar.
 
 Os testes `tests/tower_only_save_test.gd` e `tests/tower_phase2_test.gd` (este confere os bytes da escrita da sombra e o cenário de duplicação) verificam os bytes do arquivo antes e depois de compras, habilidades, coletas, saídas e novas jornadas, além do descanso, do menu e da renovação dos inimigos. Todos os arquivos de teste ficam em uma pasta exclusiva de `user://qa`.
+
+## Esperar na torre (28/12/2026)
+
+O menu da torre tem **Esperar**: até o amanhecer (7h) ou o anoitecer (21h), duas vezes; depois, só 1 hora após a última. O dia e a hora entram no campo opcional `clock` e, como o resto, só são gravados pelas torres. Ver `DIA_E_NOITE.md`.

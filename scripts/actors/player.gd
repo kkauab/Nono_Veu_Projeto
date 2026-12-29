@@ -19,6 +19,8 @@ const SENU_FRAME := Vector2(96, 112)
 const SENU_PIVOT := Vector2(48, 94)
 const SENU_SCALE: float = 0.43
 const SuppliedSpriteView = preload("res://scripts/actors/senu_supplied_view.gd")
+const AimPrefs = preload("res://scripts/core/aim_prefs.gd")
+const PlayerAim = preload("res://scripts/actors/player_aim.gd")
 const Senu3D2DView = preload("res://scripts/actors/senu_3d2d_view.gd")
 const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
 ## Comando apertado cedo demais (golpe ainda em curso) fica guardado por este tempo (só com o Senu 3D+2D).
@@ -54,6 +56,9 @@ var _glyph_notes: Dictionary = {}
 var power_cooldown_scale: float = 1.0
 var controls_enabled: bool = true
 var facing: Vector2 = Vector2.RIGHT
+## Mira do mouse (player_aim.gd) e para onde Senu anda, que pode não ser para onde ele olha.
+var aim: PlayerAim = PlayerAim.new()
+var move_direction := Vector2.ZERO
 var power_cooldown_remaining: float = 0.0
 var dodge_cooldown_remaining: float = 0.0
 var parry_cooldown_remaining: float = 0.0
@@ -144,6 +149,10 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not controls_enabled or dead:
 		return
+	if event is InputEventMouse:
+		aim.mouse_used()
+	elif event is InputEventKey and (event.is_action_pressed("attack") or event.is_action_pressed("parry")):
+		aim.keyboard_attack()
 	var mouse_aim: bool = event is InputEventMouseButton
 	if mouse_aim:
 		_event_mouse_world = get_viewport().get_canvas_transform().affine_inverse() * event.position
@@ -182,12 +191,14 @@ func _run_buffer(delta: float) -> void:
 		_buffered = ""
 		return
 	var done := false
+	# O clique guardado mira onde a marca está quando o golpe sai (a mira antiga perdia o mouse aqui).
+	var use_mouse := _buffered_mouse and AimPrefs.modern()
 	match _buffered:
-		"attack": done = try_attack(false, false)
-		"heavy": done = try_attack(true, false)
-		"power": done = try_power(false)
+		"attack": done = try_attack(false, use_mouse)
+		"heavy": done = try_attack(true, use_mouse)
+		"power": done = try_power(use_mouse)
 		"dodge": done = try_dodge()
-		"parry": done = try_parry(false)
+		"parry": done = try_parry(use_mouse)
 	if done:
 		_buffered = ""
 
@@ -202,6 +213,7 @@ func _physics_process(delta: float) -> void:
 			queue_redraw()
 			return
 	_time += delta
+	aim.tick(delta)
 	if not gesture.is_empty():
 		gesture_time += delta
 		if gesture_time >= gesture_length or velocity.length_squared() > 64.0 or attack_timer > 0.0 or _dodge_timer > 0.0 or dead:
@@ -270,8 +282,8 @@ func _physics_process(delta: float) -> void:
 		var movement := Vector2.ZERO
 		if controls_enabled:
 			movement = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		if movement.length_squared() > 0.01:
-			facing = movement.normalized()
+		move_direction = movement.normalized() if movement.length_squared() > 0.01 else Vector2.ZERO
+		_face(move_direction)
 		var movement_factor: float = 1.0
 		movement_factor *= _slow_scale
 		if attack_timer > 0.0:
@@ -736,7 +748,31 @@ func _can_act() -> bool:
 	return controls_enabled and not dead and attack_timer <= 0.0 and _dodge_timer <= 0.0 and parry_timer <= 0.0
 
 
+## Com o mouse em uso, o corpo segue a marca ou o passo (Ajustes) e fica firme durante o golpe e o aparo.
+func _face(movement: Vector2) -> void:
+	if not aims_with_mouse():
+		if movement != Vector2.ZERO: facing = movement
+		return
+	if attack_timer > 0.0 or parry_timer > 0.0 or not controls_enabled: return
+	var running: bool = movement != Vector2.ZERO and InputMap.has_action("sprint") and Input.is_action_pressed("sprint")
+	if AimPrefs.body == "mira" and not running: facing = aim_direction()
+	elif movement != Vector2.ZERO: facing = movement
+
+
+func aims_with_mouse() -> bool:
+	return AimPrefs.modern() and aim.active
+
+
+## Para onde o próximo golpe sai se o mouse estiver em uso.
+func aim_direction() -> Vector2:
+	return PlayerAim.assisted(self, aim.point(self), facing)
+
+
 func _aim_direction(use_mouse: bool) -> Vector2:
+	if AimPrefs.modern():
+		if use_mouse and _event_mouse_world != Vector2.INF:
+			return PlayerAim.assisted(self, _event_mouse_world, facing)
+		return aim_direction() if use_mouse or aim.active else facing
 	if use_mouse:
 		var mouse_world := get_global_mouse_position() if _event_mouse_world == Vector2.INF else _event_mouse_world
 		var aim: Vector2 = _metric(mouse_world - global_position)

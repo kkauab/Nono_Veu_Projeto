@@ -4,6 +4,8 @@ const Layout = preload("res://scripts/world/port_layout.gd")
 const Hud = preload("res://scripts/ui/game_hud_v6.gd")
 const LoadingVeil = preload("res://scripts/ui/loading_veil.gd")
 const Inputs = preload("res://scripts/core/input_bindings.gd")
+const AimMark = preload("res://scripts/world/aim_mark.gd")
+const GameCursor = preload("res://scripts/ui/game_cursor.gd")
 const Dressing = preload("res://scripts/world/port_dressing.gd")
 ## Abertura em teatro de sombras. "-- --abertura-antiga" volta à anterior, com retratos.
 const Opening = preload("res://scripts/ui/opening_shadow.gd")
@@ -19,6 +21,7 @@ const Quests = preload("res://scripts/world/port_quests.gd")
 const Ambient = preload("res://scripts/audio/ambient_audio.gd")
 const PlaceMusic = preload("res://scripts/audio/place_music.gd")
 const Gatekeeper=preload("res://scripts/actors/nameless_gatekeeper.gd")
+const GatekeeperFight=preload("res://scripts/actors/porteiro_luta/porteiro_luta.gd")
 const GatekeeperEncounter=preload("res://scripts/world/gatekeeper_encounter.gd")
 var gatekeeper_encounter: Node
 var store: DemoSaveStore
@@ -63,7 +66,7 @@ func _ready() -> void:
 		store.data = DemoSaveStore.fresh_data()
 		store.loaded_existing = false
 	_last_anchored_data = store.data.duplicate(true)
-	checkpoints = {"hub": Layout.MARKERS["hub_spawn"], "s1": Layout.MARKERS["s1"], "market_rest": Layout.MARKERS["market_rest"], "caravan_rest": Layout.MARKERS["caravan_rest"], "cistern_rest": Layout.MARKERS["cistern_rest"]}
+	checkpoints = {"hub": Layout.MARKERS["hub_spawn"], "s1": Layout.MARKERS["s1"], "market_rest": Layout.MARKERS["market_rest"], "caravan_rest": Layout.MARKERS["caravan_rest"], "cistern_rest": Layout.MARKERS["cistern_rest"], "oracle_rest": Layout.MARKERS["oracle_rest"]}
 	get_tree().auto_accept_quit = false
 	_build_world_view()
 	LoadingVeil.step(.30)
@@ -102,6 +105,8 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.game = self
 	ui_layer.add_child(hud)
+	AimMark.build(self)
+	GameCursor.build(self)
 	gatekeeper_encounter=GatekeeperEncounter.new()
 	add_child(gatekeeper_encounter)
 	gatekeeper_encounter.setup(self)
@@ -227,6 +232,8 @@ func _build_objects() -> void:
 	# Fase 6: Catacumbas do Eco, abaixo do limiar (módulo próprio; docs/CATACUMBAS.md).
 	Catacombs.build(self)
 	LoadingVeil.step(.84)
+	# Dia e noite: antes da vida, que precisa desviar dos postes novos (docs/DIA_E_NOITE.md).
+	DayNight.build(self)
 	Life.build(self)
 	LoadingVeil.step(.94)
 	BirdLife.build(self)
@@ -234,6 +241,7 @@ func _build_objects() -> void:
 	Sea.build(self)
 	Ambient.build(self)
 	PlaceMusic.build(self)
+	DayNight.finish(self)
 	refresh_seals()
 
 func _make_gate(gate_id: String, flag: String) -> PortGate:
@@ -267,7 +275,7 @@ func _add_item(id: String, kind: String, tile: Vector2, label: String) -> void:
 func _spawn_enemy(id: String, tile: Vector2, is_boss: bool = false, archetype: String = "guard") -> void:
 	if id in store.data["defeated"] or (is_boss and store.data["flags"]["boss"]):
 		return
-	var enemy: VeilEnemy = Gatekeeper.new() if is_boss and id=="porteiro" else VeilEnemy.new()
+	var enemy: VeilEnemy = (Gatekeeper if GatekeeperFight.former(get_tree()) else GatekeeperFight).new() if is_boss and id=="porteiro" else VeilEnemy.new()
 	enemy.enemy_id = id
 	enemy.is_boss = is_boss
 	enemy.archetype = archetype
@@ -415,15 +423,18 @@ func _senu_gesture(kind: String) -> void:
 		player.play_gesture("interagir", .55)
 
 func _rest_at_shrine(item: PortInteractable) -> bool:
-	if _enemy_renewal_pending or Time.get_ticks_msec() < _tower_closed_until:
+	if _enemy_renewal_pending or Time.get_ticks_msec() < _tower_closed_until or (house_busy and not tower_travelling):
 		return false
 	var previous_checkpoint: String = store.data["checkpoint"]
 	var previous_items: Dictionary = store.data["items"].duplicate(true)
+	var previous_towers: Array = store.data["towers"].duplicate()
 	store.data["checkpoint"] = item.item_id
+	Tower.remember_tower(store.data, item.item_id)
 	Shop.refill(store.data)
 	if not _save_enemy_cycle():
 		store.data["checkpoint"] = previous_checkpoint
 		store.data["items"] = previous_items
+		store.data["towers"] = previous_towers
 		return false
 	# Cancel pending strikes before the renewed enemies enter the world.
 	player.reset_at(player.global_position)
@@ -669,12 +680,7 @@ func _feedback(message: String, color: Color) -> void:
 func _on_enemy_defeated(id: String, is_boss: bool) -> void:
 	if id not in store.data["defeated"]:
 		store.data["defeated"].append(id)
-	# Fase 5, Visão do véu: a cada 20 inimigos vencidos nesta sessão, Nous a mais.
-	_tree_kills += 1
-	var tree_nous := TreeCombat.nous_for_kill(player.tree, _tree_kills)
-	if tree_nous > 0:
-		store.data["fragments"] = int(store.data["fragments"]) + tree_nous
-		hud.toast("Visão do véu · +%d Nous" % tree_nous, Color("e8d6a0"), 2.5)
+	count_kill()
 	if is_boss:
 		store.data["flags"]["boss"] = true
 		if gatekeeper_encounter!=null:gatekeeper_encounter.award_victory()
@@ -685,6 +691,14 @@ func _on_enemy_defeated(id: String, is_boss: bool) -> void:
 		get_tree().create_timer(5.2).timeout.connect(func():
 			if is_instance_valid(hud): hud.toast("Glifo aprendido · Sombra de Apep · grave-o numa arma na Forja de uma torre", Inscriptions.color("apep"), 5))
 	_save()
+
+## Fase 5, Visão do véu: a cada 20 inimigos vencidos nesta sessão, Nous a mais.
+func count_kill() -> void:
+	_tree_kills += 1
+	var tree_nous := TreeCombat.nous_for_kill(player.tree, _tree_kills)
+	if tree_nous > 0:
+		store.data["fragments"] = int(store.data["fragments"]) + tree_nous
+		hud.toast("Visão do véu · +%d Nous" % tree_nous, Color("e8d6a0"), 2.5)
 
 func _on_player_died() -> void:
 	respawning = true
@@ -709,6 +723,7 @@ func has_unsaved_progress() -> bool:
 ## Called only by the tower's encounter-cycle transaction.
 func _persist_progress() -> bool:
 	_save()
+	if day_night != null and day_night.running: day_night.write(store.data)
 	var success := store.save_progress()
 	if success:
 		_last_anchored_data = store.data.duplicate(true)
@@ -1004,7 +1019,8 @@ func _open_tower(item: PortInteractable) -> void:
 	item.process_mode = Node.PROCESS_MODE_ALWAYS
 	item.set("touching", true)
 	item.set_meta("toucher", player)
-	hud.show_overlay("tower")
+	# Chegando de viagem, Senu só toca a pedra e se levanta (tower_travel.gd).
+	if not tower_travelling: hud.show_overlay("tower")
 
 ## O HUD fechou o menu (Levantar, Esc ou "Continuar jornada"): se algo mudou desde a
 ## gravação da meditação, grava de novo pela mesma transação da torre.
@@ -1023,6 +1039,23 @@ func tower_overlay_closed() -> void:
 	item.set("touching", false)
 	player.gesture = ""
 	player.controls_enabled = true
+
+## Viagem entre torres (28/12/2026): o menu Viajar leva Senu a outra torre em que já meditou.
+const TowerTravel = preload("res://scripts/world/tower_travel.gd")
+var tower_travelling := false
+
+func tower_travel(id: String) -> bool:
+	return TowerTravel.travel(self, id)
+
+## Dia e noite (28/12/2026): relógio, luz, luminárias, portas e bancas (docs/DIA_E_NOITE.md).
+const DayNight = preload("res://scripts/world/day_night.gd")
+var day_night: Node
+
+## Esperar na torre até "amanhecer" ou "anoitecer"; a hora nova é gravada ao levantar.
+func tower_wait(id: String) -> bool:
+	if day_night == null or not can_learn_skills():
+		return false
+	return day_night.wait_until(id)
 
 func tower_forge(weapon_id: String) -> bool:
 	if not can_learn_skills() or not Tower.forge(store.data, weapon_id):

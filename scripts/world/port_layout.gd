@@ -132,6 +132,8 @@ const MARKERS := {
 	"memory_market": Vector2(18.3, -3.1), "memory_dock": Vector2(26, 37),
 	"capture_market": Vector2(23, 0), "capture_cais": Vector2(11, 0), "capture_arena": Vector2(-4, 25),
 	"caravan_rest": Vector2(52, -1), "cistern_rest": Vector2(20, 33),
+	# Torre do Observatório (Kauã, 28/12/2026): o leste ficava a 40 s de qualquer torre.
+	"oracle_rest": Vector2(83, 29),
 	"bells_clue": Vector2(5, -28), "bell_moon": Vector2(22, -30), "bell_sun": Vector2(27, -30), "bell_star": Vector2(25, -26),
 	"water_clue": Vector2(18, 41), "valve_two": Vector2(3, 35), "valve_three": Vector2(7, 35), "valve_drain": Vector2(5, 41), "valve_reset": Vector2(9, 38), "water_altar": Vector2(-6, 38),
 	"stars_clue": Vector2(80, 16), "star_sun": Vector2(78, 34), "star_moon": Vector2(83, 34), "star_eye": Vector2(80, 39), "stars_altar": Vector2(85, 39),

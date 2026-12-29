@@ -33,7 +33,7 @@ func setup(owner_hud: Control) -> void:
 func showing() -> bool:
 	if hud == null or hud.game == null or hud.overlay != "": return false
 	var game: Node = hud.game
-	return game.nearest != null and is_instance_valid(game.nearest) and not game.respawning and str(game.nearest.label) != ""
+	return game.nearest != null and is_instance_valid(game.nearest) and not game.respawning and not is_instance_valid(game.get("tower_item")) and str(game.nearest.label) != ""
 
 func _process(delta: float) -> void:
 	if hud == null: return

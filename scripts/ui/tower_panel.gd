@@ -2,7 +2,7 @@ extends Control
 ## Menu da torre (fase 2, 15/12/2026; prévia aprovada em tmp/fase2_torre/previa_menu_torre_v3.png).
 ##
 ## Senu medita com a mão no totem; o painel escuro à esquerda fica transparente para a direita
-## e o mundo continua visível. Opções: Árvore das Emanações, Forja, Banho de Maria e Levantar.
+## e o mundo continua visível. Opções: Árvore das Emanações, Forja, Banho de Maria, Inscrição, Viajar e Levantar.
 ## Forja e Banho abrem uma confirmação no próprio painel. Teclado (W/S, E, Esc) e clique.
 ## Regras em scripts/progression/tower_services.gd; a cena (gravar, levantar) em port_demo.gd.
 
@@ -13,6 +13,13 @@ const WeaponCatalog = preload("res://scripts/data/weapon_catalog.gd")
 const Families = preload("res://scripts/progression/weapon_families.gd")
 ## Fase 4: o menu Inscrição grava um glifo (tipo de dano) numa arma.
 const Inscriptions = preload("res://scripts/progression/weapon_inscriptions.gd")
+## Viajar (28/12/2026): lista das torres conhecidas, com o rolo do mapa ao lado.
+const Travel = preload("res://scripts/world/tower_travel.gd")
+const TravelMap = preload("res://scripts/ui/tower_travel_map.gd")
+const DayNight = preload("res://scripts/world/day_night.gd")
+const WaitScene = preload("res://scripts/ui/tower_wait_scene.gd")
+const WAITS := [["amanhecer", "Até o amanhecer"], ["anoitecer", "Até o anoitecer"]]
+const TAB_ICONS := {"viajar": "caderno/aba_mapa", "torre": "caderno/aba_senu"}
 const ICON_DIR := "res://assets/ui/icones_v1/torre/"
 const INK := Color("09181e")
 const GOLD := Color("cfac70")
@@ -29,12 +36,15 @@ const MAIN := [
 	["forja", "Forja"],
 	["banho", "Banho de Maria"],
 	["inscricao", "Inscrição"],
+	["viajar", "Viajar"],
+	["esperar", "Esperar"],
 	["levantar", "Levantar"],
 ]
 
 var hud: Control
 var game: Node
-## "menu", "forja", "banho", "inscricao" (escolher a arma) ou "glifos" (escolher o glifo).
+## "esperar" (28/12/2026) adianta o relógio do Porto até o amanhecer ou o anoitecer.
+## "menu", "forja", "banho", "inscricao" (escolher a arma) "glifos" (escolher o glifo) ou "viajar".
 var mode := "menu"
 ## Arma escolhida no menu Inscrição, cujos glifos o modo "glifos" lista.
 var glyph_weapon := ""
@@ -45,6 +55,11 @@ var _notice_time := 0.0
 var _icons: Dictionary = {}
 var _buttons: Array[Button] = []
 var _clock := 0.0
+var _map: Control
+## Senu já está de partida: o menu some e não responde mais.
+var departing := false
+## A animação do tempo passando, enquanto dura: o menu some e volta depois.
+var waiting: Control
 
 func configure(owner_hud: Control, world: Node) -> void:
 	hud = owner_hud
@@ -54,7 +69,7 @@ func configure(owner_hud: Control, world: Node) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	for id in ["arvore", "forja", "banho", "inscricao", "levantar"]:
+	for id in ["arvore", "forja", "banho", "inscricao", "esperar", "levantar"]:
 		var path: String = ICON_DIR + "torre_" + id + ".png"
 		_icons[id] = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	_rebuild()
@@ -63,6 +78,17 @@ func configure(owner_hud: Control, world: Node) -> void:
 func rows() -> Array:
 	var data: Dictionary = game.store.data
 	match mode:
+		"viajar":
+			var towers := []
+			for tower in Travel.destinations(game): towers.append(["torre:" + tower, Tower.tower_name(tower), "", true])
+			towers.append(["voltar", "Voltar", "", true])
+			return towers
+		"esperar":
+			var waits := []
+			for wait: Array in WAITS:
+				waits.append(["esperar:" + wait[0], wait[1], _wait_rest() if game.day_night.waits_left() <= 0 else "%dh" % int(DayNight.wait_hour(wait[0])), game.day_night.waits_left() > 0])
+			waits.append(["voltar", "Voltar", "", true])
+			return waits
 		"forja":
 			var list := []
 			for id in WeaponCatalog.IDS:
@@ -99,7 +125,8 @@ func rows() -> Array:
 			return [["banhar", "Banhar-se", "%d óbolos" % Tower.bath_cost(data), Tower.bath_blocker(data) == ""], ["voltar", "Voltar", "", true]]
 	var main := []
 	for entry in MAIN:
-		main.append([entry[0], entry[1], "", true])
+		if entry[0] == "esperar" and game.get("day_night") == null: continue
+		main.append([entry[0], entry[1], "", entry[0] != "viajar" or not Travel.destinations(game).is_empty()])
 	return main
 
 func description() -> String:
@@ -118,6 +145,11 @@ func description() -> String:
 			return "Dissolve as emanações e devolve %d Nous · %d óbolos" % [spent, Tower.bath_cost(data)]
 		"inscricao":
 			return "Grave um glifo numa arma: fogo, água, mente ou sombra mudam o dano contra cada inimigo."
+		"viajar":
+			if Travel.destinations(game).is_empty(): return "Medite em outra torre para abrir o caminho até ela."
+			return "Siga até outra torre em que Senu já meditou."
+		"esperar":
+			return "Agora é dia %d, %s. %s" % [game.day_night.day, game.day_night.clock_text(), _waits_text()]
 		"levantar":
 			return "Erguer-se e seguir viagem" + (" · grava as mudanças" if game.has_unsaved_progress() else "")
 		"banhar":
@@ -126,6 +158,14 @@ func description() -> String:
 			return "Devolve %d Nous de %d emanações. O próximo banho custará %d óbolos." % [Tower.spent_nous(data), data["skills"].size(), mini(Tower.BATH_MAX, Tower.BATH_BASE * (int(data.get("respecs", 0)) + 2))]
 		"voltar":
 			return "Voltar à escolha da arma" if mode == "glifos" else "Voltar às opções da torre"
+	if id.begins_with("esperar:") and game.day_night.waits_left() <= 0:
+		return _waits_text()
+	if id == "esperar:amanhecer":
+		return "As lojas abrem as portas e as barracas voltam à rua."
+	if id == "esperar:anoitecer":
+		return "O Porto escurece; lojas e barracas fecham até de manhã."
+	if id.begins_with("torre:"):
+		return "%s · ao chegar, a memória é ancorada e os inimigos se renovam." % Travel.place_name(id.trim_prefix("torre:"))
 	if id.begins_with("inscrever:"):
 		var engraved := Inscriptions.inscription(data, id.trim_prefix("inscrever:"))
 		return Inscriptions.describe(engraved) if engraved == "" else "%s · %s" % [Inscriptions.glyph_name(engraved), Inscriptions.describe(engraved)]
@@ -153,7 +193,7 @@ func description() -> String:
 	return ""
 
 func title() -> String:
-	return {"forja": "Forja", "banho": "Banho de Maria", "inscricao": "Inscrição", "glifos": "Inscrição"}.get(mode, Tower.tower_name(str(game.tower_item.item_id) if is_instance_valid(game.get("tower_item")) else ""))
+	return {"forja": "Forja", "banho": "Banho de Maria", "inscricao": "Inscrição", "glifos": "Inscrição", "viajar": "Viajar", "esperar": "Esperar"}.get(mode, Tower.tower_name(str(game.tower_item.item_id) if is_instance_valid(game.get("tower_item")) else ""))
 
 func move(step: int) -> void:
 	var count := rows().size()
@@ -163,11 +203,13 @@ func move(step: int) -> void:
 func choose() -> void:
 	var current: Array = rows()[selected]
 	var id: String = current[0]
+	if departing or waiting != null: return
+	if not bool(current[3]) and id == "viajar": return
 	match id:
 		"arvore":
 			hud.show_overlay("tree")
 			return
-		"forja", "banho", "inscricao":
+		"forja", "banho", "inscricao", "viajar", "esperar":
 			mode = id
 			selected = 0
 			_rebuild()
@@ -186,6 +228,12 @@ func choose() -> void:
 			else:
 				_say(Tower.bath_blocker(game.store.data), WARN)
 			return
+	if id.begins_with("esperar:"):
+		_wait(id.trim_prefix("esperar:"))
+		return
+	if id.begins_with("torre:"):
+		departing = game.tower_travel(id.trim_prefix("torre:"))
+		return
 	if id.begins_with("inscrever:"):
 		glyph_weapon = id.trim_prefix("inscrever:")
 		mode = "glifos"
@@ -216,7 +264,33 @@ func choose() -> void:
 			_say(Tower.forge_blocker(game.store.data, weapon_id), WARN)
 		_rebuild()
 
+func _wait_rest() -> String:
+	return "em %d min" % game.day_night.wait_minutes()
+
+func _waits_text() -> String:
+	match game.day_night.waits_left():
+		0: return "A pedra descansa: você já esperou duas vezes. Volte em %d min." % game.day_night.wait_minutes()
+		1: return "Resta 1 espera; depois a pedra descansa por 1 hora."
+	return "Duas esperas; depois a pedra descansa por 1 hora."
+
+## O menu some, o sol e a lua cruzam o céu (tower_wait_scene.gd) e Senu volta às opções da torre.
+func _wait(id: String) -> void:
+	if game.day_night.waits_left() <= 0:
+		_say(_waits_text(), WARN)
+		return
+	waiting = WaitScene.new()
+	waiting.begin(hud, game.day_night, DayNight.wait_hour(id))
+	waiting.finished.connect(_waited.bind(id))
+	add_child(waiting)
+
+func _waited(id: String) -> void:
+	waiting = null
+	if not game.tower_wait(id) or not is_inside_tree(): return
+	_say("Dia %d · %s" % [game.day_night.day, "o sol volta ao Porto" if id == "amanhecer" else "a noite cobre o Porto"], GOOD)
+	_back_to_menu(_menu_index("levantar"))
+
 func back() -> void:
+	if departing or waiting != null: return
 	if mode == "glifos":
 		# Volta à lista de armas, com a arma de antes marcada.
 		mode = "inscricao"
@@ -261,6 +335,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	_notice_time = maxf(0.0, _notice_time - delta)
+	if departing: modulate.a = maxf(0.0, modulate.a - delta * 4.0)
+	# Só o desenho do menu some; a cena do tempo é filha dele e continua à vista.
+	var hiding: bool = waiting != null and waiting._phase != "out"
+	self_modulate.a = move_toward(self_modulate.a, 0.0 if hiding else 1.0, delta * 3.0)
 	if hud != null and hud.size != size: _place_buttons()
 	queue_redraw()
 
@@ -272,6 +350,7 @@ func _rebuild() -> void:
 	_buttons.clear()
 	var list := rows()
 	selected = clampi(selected, 0, list.size() - 1)
+	_show_map(mode == "viajar")
 	for index in range(list.size()):
 		var button := Button.new()
 		button.name = "Opcao_" + str(list[index][0]).replace(":", "_")
@@ -297,16 +376,41 @@ func _place_buttons() -> void:
 	var factor: float = hud._factor
 	var offset: Vector2 = hud._offset
 	for index in range(_buttons.size()):
-		var rect := row_rect(index, _buttons.size())
+		var rect := _row(index, _buttons.size())
 		_buttons[index].position = offset + rect.position * factor
 		_buttons[index].size = rect.size * factor
 
 ## Até 5 linhas cabem no passo normal; com mais (Forja com elevações), o passo encolhe.
 static func row_step(count: int) -> float:
-	return minf(ROW_STEP, 5.0 * ROW_STEP / maxf(1.0, float(count)))
+	return minf(ROW_STEP, 5.6 * ROW_STEP / maxf(1.0, float(count)))
 
 static func row_rect(index: int, count: int = 0) -> Rect2:
-	return Rect2(30, FIRST_ROW + index * row_step(count), 390, ROW_HEIGHT)
+	return Rect2(30, FIRST_ROW + index * row_step(count), 390, minf(ROW_HEIGHT, row_step(count) - 2.0) if count > 0 else ROW_HEIGHT)
+
+## Na viagem a lista cresce com as torres: as linhas usam também o espaço do saldo e encolhem sem se cobrir.
+func _row(index: int, count: int) -> Rect2:
+	if mode != "viajar": return row_rect(index, count)
+	var step := _step(count)
+	return Rect2(30, FIRST_ROW + index * step, 390, minf(ROW_HEIGHT, step - 3.0))
+
+func _step(count: int) -> float:
+	return minf(ROW_STEP, 288.0 / maxf(1.0, float(count))) if mode == "viajar" else row_step(count)
+
+## O rolo do mapa do Senu, à direita, aponta a torre marcada na lista.
+func _show_map(shown: bool) -> void:
+	if not shown:
+		if _map != null: _map.queue_free()
+		_map = null
+	elif _map == null:
+		_map = TravelMap.new()
+		add_child(_map)
+		_map.configure(self)
+
+## Torre marcada na lista da viagem, ou "".
+func chosen_tower() -> String:
+	if mode != "viajar": return ""
+	var id: String = rows()[selected][0]
+	return id.trim_prefix("torre:") if id.begins_with("torre:") else ""
 
 var _v1_icons := {}
 
@@ -335,11 +439,11 @@ func _draw() -> void:
 	var list := rows()
 	for index in range(list.size()):
 		_draw_row(index, list[index])
-	var bottom := FIRST_ROW + list.size() * row_step(list.size())
+	var bottom := FIRST_ROW + list.size() * _step(list.size())
 	var text := notice if _notice_time > 0.0 else description()
 	var color := notice_color if _notice_time > 0.0 else Color(IVORY, .82)
 	_text(text, Vector2(TEXT_X, bottom + 26), 14, color, false, 330)
-	_draw_balance(Vector2(TEXT_X, bottom + 74))
+	if mode != "viajar": _draw_balance(Vector2(TEXT_X, bottom + 74))
 	_draw_keys(Vector2(TEXT_X, 510))
 	draw_set_transform(Vector2.ZERO)
 
@@ -357,11 +461,11 @@ func _draw_title() -> void:
 		_pixel(sun, frame.get_center(), 38)
 	_text(title(), Vector2(TEXT_X, 64), 24, IVORY, true)
 	var subtitle: String = {"menu": "Memória ancorada · vida restaurada", "forja": "Temperar uma arma encontrada", "banho": "Dissolver as emanações aprendidas",
-		"inscricao": "Gravar um glifo numa arma encontrada"}.get(mode, "Glifo para " + Families.display_name(game.store.data, Tower.weapon(glyph_weapon)) if Tower.weapon(glyph_weapon) != null else "")
+		"inscricao": "Gravar um glifo numa arma encontrada", "viajar": "Torres em que Senu já meditou", "esperar": ["A pedra descansa", "Resta 1 espera; depois, só em 1 hora", "Restam 2 esperas; depois, só em 1 hora"][game.day_night.waits_left()] if game.get("day_night") != null else ""}.get(mode, "Glifo para " + Families.display_name(game.store.data, Tower.weapon(glyph_weapon)) if Tower.weapon(glyph_weapon) != null else "")
 	_text(subtitle, Vector2(TEXT_X, 122), 14, MUTED)
 
 func _draw_row(index: int, row: Array) -> void:
-	var rect := row_rect(index, rows().size())
+	var rect := _row(index, rows().size())
 	var chosen := index == selected
 	var enabled: bool = row[3]
 	if chosen:
@@ -386,11 +490,15 @@ func _draw_row(index: int, row: Array) -> void:
 		var weapon_icon: Texture2D = _v1_icon(Families.icon_file_at(weapon_id, stage_index, 48))
 		if weapon_icon == null and definition != null: weapon_icon = hud.get("_weapon_icons").get(definition.category)
 		if weapon_icon != null: _pixel(weapon_icon, center, 26, Color.WHITE if enabled else Color(.6, .6, .6))
+	elif TAB_ICONS.has(id.get_slice(":", 0)):
+		# Fitas do caderno (24 px): o mapa e o ankh.
+		var tab := _v1_icon(TAB_ICONS[id.get_slice(":", 0)])
+		if tab != null: _pixel(tab, center, 28 if id == "viajar" else 20, Color.WHITE if enabled else Color(.6, .6, .6))
 	elif _icons.get(icon_id) != null:
 		# Ícones da torre: 16 px sempre ×2 em relação ao HUD (inteiro, nearest).
 		_pixel(_icons[icon_id], center, 0.0, Color.WHITE if enabled else Color(.6, .6, .6))
 	var color := IVORY if enabled else Color(MUTED, .8)
-	_text(str(row[1]), Vector2(TEXT_X, rect.position.y + 27), 20, color, true)
+	_text(str(row[1]), Vector2(TEXT_X, rect.position.y + 7 + rect.size.y * .5), 20, color, true)
 	if str(row[2]) != "":
 		var detail := str(row[2])
 		var width: float = _tw(detail, 14)

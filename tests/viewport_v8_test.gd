@@ -50,6 +50,8 @@ func _run() -> void:
 	click.pressed = false
 	Input.parse_input_event(click)
 	await create_timer(.6).timeout
+	# J com o mouse parado há mais de 3 s segue o corpo; logo depois de mexer o mouse, segue a marca (tests/aim_test.gd).
+	hero.aim.tick(hero.aim.IDLE_SECONDS)
 	hero.facing = Vector2.LEFT
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_J

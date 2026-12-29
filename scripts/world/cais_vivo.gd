@@ -37,6 +37,8 @@ var ship: Node2D
 var nav
 var pessoas: Dictionary = {}
 var ativa := false
+## Noite alta (port_routine.gd): o navio atraca sozinho, sem embarque nem carga.
+var recolhido := false
 var t := -1.0             ## segundos desde que atracou; negativo antes
 var recolhe := -1.0       ## segundos desde que a prancha começou a subir
 var gente: Array = []
@@ -443,7 +445,7 @@ func _physics_process(delta: float) -> void:
 	_segue_retardatarios(delta)
 	var longe := _hero.global_position.distance_to(on_quay)
 	if not ativa:
-		if longe < PERTO and ship.state in ["arriving", "docked"]:
+		if not recolhido and longe < PERTO and ship.state in ["arriving", "docked"]:
 			abre()
 		return
 	if longe > LONGE or ship.state == "away":
@@ -696,7 +698,7 @@ func _volta(p: Node2D) -> void:
 	var qual := "drop" if p.carrying else "ship"
 	for k in p.stops.size():
 		if p.stops[k]["act"] == qual:
-			_voltas.append([p, k, p.stops[k]["path"]])
+			_voltas.append([p, p.stops[k], p.stops[k]["path"]])
 			p.stops[k]["path"] = nav.route(p.position, p.stops[k]["at"])
 			p._stop = k
 			p._waypoint = 0
@@ -707,8 +709,8 @@ func _volta(p: Node2D) -> void:
 
 func _confere_voltas() -> void:
 	for v in _voltas.duplicate():
-		if v[0]._acting or v[0]._stop != v[1] or v[0].has_meta("cais_vivo"):
-			v[0].stops[v[1]]["path"] = v[2]
+		if v[0]._acting or not is_same(v[0].stops[v[0]._stop], v[1]) or v[0].has_meta("cais_vivo"):
+			v[1]["path"] = v[2]
 			_voltas.erase(v)
 
 
