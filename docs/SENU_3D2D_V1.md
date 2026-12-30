@@ -96,7 +96,7 @@ Pedido do Kauã: a capa ainda entrava no corpo em golpes e na corrida.
 - **Composição (`compor_real`):** quem fica na frente vem da profundidade real, pixel a pixel, nas 8 direções. Se a bolsa cruza a capa, a capa é desenhada por cima.
 - **Medição (faces da capa cruzando a malha do corpo, por quadro):** Khopesh 107 de 115 quadros na capa3, 6 de 115 na capa4 (mesma medida). Adagas 11/126, Chave-Lança 9/115, comum 12/55, lança comum 0/55, passos 2/168, totem 9/36 na capa4 (não medidos na capa3 com este critério). Os que sobram são poucas faces. Contagem em `verificacao_capa` de cada JSON (`cruza_bolsa` é contada à parte).
 - **Regenerar:** `render_senu_3d2d.py -- --paleta v2 --figurino capa4 --golpes` (+ `--conjunto adagas` ou `--lanca`); `--conjunto comum|lanca_comum|totem_*`; `--passos comum|adagas|lanca`. `--rapido` usa Cycles com 1 amostra, para máquina sem placa de vídeo (foi o usado).
-- **Verificado:** ticks, eventos, duração, pivô e número de quadros iguais aos anteriores; `senu_3d2d_v1_test` 2144 verificações, 0 falhas. `senu_3d2d_campanha_test` não foi rodado. Falta avaliação jogando.
+- **Verificado:** ticks, eventos, duração, pivô e número de quadros iguais aos anteriores; `senu_3d2d_v1_test` 2144 verificações, 0 falhas. `senu_3d2d_campanha_test` 372 e `senu_remo_3d2d_test` 615, 0 falhas. Falta avaliação jogando.
 - **Limites:** nado/embarque (`_mar`) e remo seguem com a capa3.
 - Voltar: `qa/senu_3d2d_v1/atlas_capa3_2026-12-30/VOLTAR.txt`. Comparação: `qa/senu_campanha/capa_v4/`.
 
