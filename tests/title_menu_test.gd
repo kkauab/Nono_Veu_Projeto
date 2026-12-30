@@ -161,6 +161,11 @@ func _run() -> void:
 	hud._buttons[0].pressed.emit()
 	check(hud._title.opening and demo.started == 1, "Resuming opens the veil first")
 	check(audio._voices.any(func(voice): return voice.stream == hud.VEIL_SOUND and voice.playing), "The veil opens with its own sound")
+	var heard: int = audio.play_count
+	for button in hud._buttons:
+		await move_mouse(button.get_global_rect().get_center())
+		await move_mouse(Vector2(900, 20))
+	check(audio.play_count == heard and not hud._buttons.any(func(button): return button.has_focus()), "After choosing, the fading options no longer answer the pointer")
 	hud._buttons[0].pressed.emit()
 	await key(KEY_ENTER)
 	check(demo.started == 1, "Pressing twice does not start twice")
@@ -187,6 +192,17 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	check(not is_instance_valid(LoadingVeil.current), "The loading screen removes itself")
+	# O mesmo vale para "Começar de novo".
+	hud.show_overlay("new_journey")
+	await process_frame
+	await process_frame
+	var choices: Array = hud.find_children("*NewJourney", "Button", true, false)
+	hud.open_veil(func(): pass)
+	heard = audio.play_count
+	for button in choices:
+		await move_mouse(button.get_global_rect().get_center())
+		await move_mouse(Vector2(900, 20))
+	check(choices.size() == 2 and audio.play_count == heard, "The new journey choices go quiet too")
 	remove_meta(LoadingVeil.TEST_KEY)
 	hud.show_overlay("")
 	layer.queue_free()
