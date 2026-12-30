@@ -30,14 +30,19 @@ func _run() -> void:
 		return
 	for relative in sources:
 		var path: String = "res://" + str(relative)
-		if path.begins_with("res://scenes/art/") or path.begins_with("res://scripts/art/"):
+		# Estudos 3D (assets/models) so servem as cenas de art/, fora do pacote.
+		if path.begins_with("res://scenes/art/") or path.begins_with("res://scripts/art/") or path.begins_with("res://assets/models/"):
 			continue
 		if path.ends_with(".json"):
 			_check(FileAccess.file_exists(path), "JSON empacotado: " + path)
 			if FileAccess.file_exists(path):
 				_check(JSON.parse_string(FileAccess.get_file_as_string(path)) != null, "JSON valido: " + path)
-		elif path.get_extension() in ["png", "svg", "wav", "ogg", "ttf", "tres", "tscn", "gdshader"]:
+		elif path.get_extension() in ["png", "svg", "webp", "wav", "ogg", "ttf", "tres", "tscn", "gdshader"]:
 			_check(ResourceLoader.exists(path), "Recurso exportado: " + path)
+		elif path.ends_with(".gd"):
+			# Acusa script do jogo que dependa de algo excluido do pacote.
+			var script := load(path) as GDScript
+			_check(script != null and script.can_instantiate(), "Script exportado: " + path)
 	_check(not FileAccess.file_exists("res://.env.local"), "Segredos locais ausentes")
 	_check(not FileAccess.file_exists("res://tools/distribution/build_windows.py"), "Ferramentas de producao ausentes")
 	var scene = load("res://scenes/boot/main.tscn")

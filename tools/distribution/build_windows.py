@@ -39,6 +39,11 @@ def run(command: list[str | Path], log: Path, *, timeout: int = 600, cwd: Path =
         # integral e mantido; erros de carregamento/script continuam fatais.
         plain = re.sub(r"^ERROR: \d+ resources still in use at exit \(run with --verbose for details\)\.$",
                        "", plain, flags=re.M)
+        # Texturas em variaveis estaticas liberadas depois do motor grafico, ja
+        # na saida. So estas mensagens exatas; qualquer outro ERROR reprova.
+        plain = re.sub(r"^ERROR: \d+ RID allocations of type '\w*Texture\w*' were leaked at exit\.$", "", plain, flags=re.M)
+        plain = re.sub(r"^ERROR: Texture with GL ID of \d+: leaked \d+ bytes\.$", "", plain, flags=re.M)
+        plain = re.sub(r'^ERROR: Parameter "RenderingServer::get_singleton\(\)" is null\.\n\s+at: ~ImageTexture ', "", plain, flags=re.M)
     if process.returncode or re.search(r"(?:SCRIPT ERROR:|Parse Error:|^ERROR:)", plain, re.M):
         raise RuntimeError(f"Etapa falhou ({process.returncode}). Veja {log}\n{content[-5000:]}")
 
@@ -64,11 +69,15 @@ def finish_export(work: Path, release: Path, version: str, engine_version: str, 
     for path in (TOOLS / "legal").glob("*.txt"):
         shutil.copy2(path, legal / path.name)
     shutil.copy2(ROOT / "assets/fonts/PixelOperator-LICENSE.txt", legal / "PixelOperator-LICENSE.txt")
+    shutil.copy2(ROOT / "assets/fonts/AlegreyaSans-OFL.txt", legal / "AlegreyaSans-OFL.txt")
     (legal / "CREDITOS.txt").write_text(
         "O Nono Veu: projeto de Kaua e Gustavo.\n"
         "Godot Engine: Juan Linietsky, Ariel Manzur e contribuidores; licenca MIT.\n"
         "Dependencias do motor: ver Godot-COPYRIGHT.txt.\n"
-        "Pixel Operator: Jayvee Enaguas (HarvettFox96); CC0 1.0.\n", encoding="utf-8")
+        "Alegreya Sans: Juan Pablo del Peral / Huerta Tipografica; SIL Open Font License 1.1.\n"
+        "Pixel Operator: Jayvee Enaguas (HarvettFox96); CC0 1.0.\n"
+        "Instrumentos das musicas: VCSL e VSCO 2 Community Edition, Versilian Studios; CC0 1.0.\n"
+        "Animacoes de base: Quaternius e KayKit (Kay Lousberg); CC0 1.0.\n", encoding="utf-8")
     json_file(game / "VERSAO.json", {
         "game": "O Nono Véu", "version": version, "built_at_utc": work.name,
         "platform": "Windows x86_64", "godot": engine_version,
@@ -87,7 +96,8 @@ def finish_export(work: Path, release: Path, version: str, engine_version: str, 
         logs / "release_startup.log", timeout=300, cwd=game, allow_retained_resources=True)
     compiler = Path(os.environ.get("NONO_BUILD_COMPILER", str(ROOT / "build/dependencies/inno/ISCC.exe")))
     run([compiler, "/Qp", "/DGameSource=" + str(game), "/DReleaseOutput=" + str(release),
-         "/DGameVersion=" + version, TOOLS / "windows_setup.iss"], logs / "installer_compile.log")
+         "/DGameVersion=" + version,
+         "/DGameIcon=" + str(ROOT / "assets/ui/icon_v.ico"), TOOLS / "windows_setup.iss"], logs / "installer_compile.log")
     archive = release / "O_Nono_Veu_Windows_Portatil.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as package:
         for path in sorted(game.rglob("*")):
@@ -193,9 +203,9 @@ def main() -> None:
     if imported_cache.is_dir():
         shutil.copytree(imported_cache, stage / ".godot/imported")
 
-    run([godot, "--headless", "--editor", "--path", stage, "--import", "--quit"], logs / "import.log")
+    run([godot, "--headless", "--editor", "--path", stage, "--import", "--quit"], logs / "import.log", timeout=2400)
     run([godot, "--headless", "--path", stage, "--export-release", "Windows Desktop",
-         game / "O_Nono_Veu.exe"], logs / "export.log")
+         game / "O_Nono_Veu.exe"], logs / "export.log", timeout=1200)
     for name in ("O_Nono_Veu.exe", "O_Nono_Veu.pck"):
         if not (game / name).is_file() or (game / name).stat().st_size < 1024:
             raise RuntimeError(f"Exportacao incompleta: {name}")

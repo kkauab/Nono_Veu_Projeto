@@ -12,6 +12,16 @@ O jogador recebe um instalador ou um ZIP com executável e pacote de dados. Não
 
 O código do jogo permanece no pacote de recursos compilado, que não deve ser tratado como criptografia ou proteção contra extração. Fontes `.pxo`/`.blend`, ferramentas, testes, documentos de produção, pastas de QA e segredos locais não são distribuídos.
 
+## Geração automática no GitHub
+
+`.github/workflows/instalador.yml` roda quando a `main` recebe mudança no jogo ou na geração do instalador (mudanças só em documentos, `art/` ou `blender/` não contam). Ele usa os mesmos `build_windows.py` e `verify_windows.py` descritos abaixo e, se tudo passar, cria uma versão `v0.2.0-demo.<número>` em Releases. Se algo falhar, nada é publicado e a versão anterior continua no ar.
+
+- Link fixo da versão mais nova: `https://github.com/kkauab/nono_veu_projeto/releases/latest/download/O_Nono_Veu_Setup.exe`. O repositório é público: qualquer pessoa com o link baixa, sem conta.
+- Em pull request que muda a geração, ele gera e testa, mas não publica.
+- Para gerar à mão: aba **Actions** > **Instalador do Windows** > **Run workflow**, na `main`. Para pausar: **Disable workflow**, na mesma página.
+- O jogo já instalado não se atualiza sozinho: é preciso baixar e instalar por cima. O progresso é mantido.
+- Ao mudar o número da demo, altere `VERSAO` nesse arquivo, `file_version`/`product_version` em `export_presets.cfg` e `VersionInfoVersion` em `windows_setup.iss`.
+
 ## Gerar novamente nesta máquina
 
 Execute `GERAR_SETUP.cmd`, ou use:
@@ -26,7 +36,7 @@ O gerador cria pastas novas em `build/windows/<data UTC>/` e `build/releases/<ve
 
 Antes de exportar, copia apenas `project.godot`, `export_presets.cfg`, `assets/`, `scripts/`, `resources/` e `scenes/`. Registra os hashes e verifica se os originais mudaram durante a operação; em caso de mudança concorrente, interrompe e pede nova execução. A importação do Godot ocorre na cópia, preservando os arquivos `.import` da pasta principal.
 
-O preset inclui JSONs e textos lidos por `FileAccess`, necessários aos atlas e às definições de combate. Uma exportação que abre mas omite esses arquivos não é uma entrega válida. Cenas e scripts de estudo em `scenes/art/` e `scripts/art/` são excluídos; não participam da partida normal. O cache de recursos importados pode ser copiado para acelerar a preparação, mas o Godot ainda valida/reimporta os arquivos necessários.
+O preset inclui JSONs e textos lidos por `FileAccess`, necessários aos atlas e às definições de combate. Uma exportação que abre mas omite esses arquivos não é uma entrega válida. Cenas e scripts de estudo em `scenes/art/` e `scripts/art/` são excluídos, assim como os modelos 3D de `assets/models/`. Exceção: o jogo usa `scripts/art/personagens_3d2d/manifest_sheet.gd` e `scripts/art/senu_3d2d_v1/flipbook.gd`, que precisam ir no pacote; o ensaio do PCK carrega cada script do jogo e acusa a falta. O ícone do EXE e do instalador é `assets/ui/icon_v.ico`, gerado de `icon_v.svg`. O cache de recursos importados pode ser copiado para acelerar a preparação, mas o Godot ainda valida/reimporta os arquivos necessários.
 
 ## Ferramentas oficiais utilizadas
 
@@ -63,6 +73,10 @@ Não existe sincronização em nuvem. Para transportar uma jornada, salvar numa 
 O instalador e o ZIP são arquivos prontos para envio ou hospedagem. Criá-los localmente não cria um link na internet. Depois da verificação, escolher um destino e a visibilidade com Kauã: por exemplo, armazenamento compartilhado ou uma release de distribuição. Publicar somente os pacotes finais e seus hashes, sem ferramentas, fontes ou progresso pessoal. Não fazer push, commit ou criar uma release sem pedido.
 
 Esta primeira entrega não possui certificado de assinatura digital. Não orientar o jogador a desativar proteções do Windows. Uma publicação posterior pode adicionar assinatura e um endereço de download confiável.
+
+## Entrega verificada em 30/12/2026
+
+Pasta: `build/releases/0.2.0-demo-20261230T152535510604Z/`. PCK com 2.319 verificações; EXE de release em janela; menu, Cais, Mercado e arena capturados; abertura pulada com Espaço até o mapa (PCK no editor, em QA); instalação de 9 arquivos, ZIP e desinstalação aprovados; ícone extraído do EXE e do instalador. Ao fechar, o jogo registra o vazamento de uma textura estática; o verificador aceita só essas mensagens exatas. Não testado em outro computador nem com progresso real.
 
 ## Entrega verificada em 01/11/2026
 

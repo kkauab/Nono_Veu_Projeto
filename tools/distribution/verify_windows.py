@@ -5,6 +5,7 @@ import argparse
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import re
 import shutil
 import sys
 import zipfile
@@ -58,7 +59,7 @@ def main() -> None:
         capture_log = trial / ("installed_" + label + ".log")
         if not args.resume_trial:
             run([installed / "O_Nono_Veu.exe", "--", "--qa", "--capture-" + label],
-                capture_log, timeout=300, cwd=installed)
+                capture_log, timeout=300, cwd=installed, allow_retained_resources=True)
         if "CAPTURE_SAVED" not in capture_log.read_text(encoding="utf-8", errors="replace"):
             raise RuntimeError("Execucao grafica sem confirmacao: " + label)
         rendered = installed / "qa" / ("porto_demo-" + label + ".png")
@@ -93,7 +94,9 @@ def main() -> None:
         raise RuntimeError("A desinstalacao nao removeu o jogo ou apagou arquivo alheio")
     warnings = sorted({line for log in trial.glob("*.log")
                        for line in log.read_text(encoding="utf-8", errors="replace").splitlines()
-                       if "resources still in use at exit" in line or "ObjectDB instances were leaked" in line})
+                       if "resources still in use at exit" in line or "ObjectDB instances were leaked" in line
+                       or "leaked at exit" in line or re.search(r"GL ID of \d+: leaked", line)
+                       or "RenderingServer::get_singleton()" in line})
     report = {"result": "OK", "warnings": warnings, "installer_files_verified": file_count,
               "zip_crc_and_hashes": "OK", "installed_runtime": "OK", "portable_runtime": "OK",
               "uninstall_preserves_unrelated_file": True, "real_progress_used": False,

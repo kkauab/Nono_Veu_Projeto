@@ -1,0 +1,162 @@
+# Gera o instalador do Windows. Na main, publica uma nova versao em Releases.
+# Em pull request so gera e testa: nada e publicado.
+name: Instalador do Windows
+
+on:
+  push:
+    branches: [main]
+    paths: &jogo
+      - "assets/**"
+      - "scenes/**"
+      - "scripts/**"
+      - "resources/**"
+      - "project.godot"
+      - "export_presets.cfg"
+      - "tools/distribution/**"
+      - ".github/workflows/instalador.yml"
+  pull_request:
+    branches: [main]
+    # No PR, so quando muda a propria geracao do instalador.
+    paths:
+      - "project.godot"
+      - "export_presets.cfg"
+      - "tools/distribution/**"
+      - ".github/workflows/instalador.yml"
+  workflow_dispatch:
+
+# Uma geracao por vez; se chegarem varias, a fila guarda so a mais nova.
+concurrency:
+  group: instalador-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VERSAO: 0.2.0-demo.${{ github.run_number }}
+  PYTHONUTF8: "1"
+
+jobs:
+  gerar:
+    name: Gerar e testar
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            assets
+            scenes
+            scripts
+            resources
+            tools/distribution
+
+      - name: Guardar as ferramentas entre execucoes
+        id: ferramentas
+        uses: actions/cache@v6
+        with:
+          path: |
+            build/dependencies/godot
+            build/dependencies/templates
+            build/dependencies/innosetup.exe
+          key: ferramentas-godot-4.7.2-inno-6.7.4-v1
+
+      - name: Baixar Godot, modelos de exportacao e Inno Setup
+        if: steps.ferramentas.outputs.cache-hit != 'true'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          function Baixar($url, $destino, $algoritmo, $esperado) {
+            curl.exe -fsSL --retry 5 -o $destino $url
+            $hash = (Get-FileHash $destino -Algorithm $algoritmo).Hash
+            if ($hash -ne $esperado) { throw "Hash inesperado em $destino" }
+          }
+          $deps = "$PWD/build/dependencies"
+          New-Item -ItemType Directory -Force "$deps/godot", "$deps/templates" | Out-Null
+          $godot = 'https://github.com/godotengine/godot/releases/download/4.7.2-stable'
+          Baixar "$godot/Godot_v4.7.2-stable_win64.exe.zip" "$env:RUNNER_TEMP/godot.zip" SHA512 '83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993'
+          Baixar "$godot/Godot_v4.7.2-stable_export_templates.tpz" "$env:RUNNER_TEMP/templates.zip" SHA512 'ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079'
+          Baixar 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' "$deps/innosetup.exe" SHA256 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c'
+          Expand-Archive "$env:RUNNER_TEMP/godot.zip" "$deps/godot"
+          7z e "$env:RUNNER_TEMP/templates.zip" "-o$deps/templates" templates/windows_release_x86_64.exe templates/windows_debug_x86_64.exe templates/version.txt -y | Out-Null
+          Remove-Item "$env:RUNNER_TEMP/godot.zip", "$env:RUNNER_TEMP/templates.zip"
+
+      - name: Preparar o Inno Setup
+        run: |
+          $destino = "$PWD\build\dependencies\inno"
+          $processo = Start-Process "$PWD\build\dependencies\innosetup.exe" -Wait -PassThru -ArgumentList '/PORTABLE=1', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/NOICONS', '/TASKS=', "/DIR=`"$destino`""
+          if ($processo.ExitCode -ne 0 -or -not (Test-Path "$destino\ISCC.exe")) { throw 'O Inno Setup nao foi preparado.' }
+
+      - name: Gerar o jogo, o instalador e o ZIP
+        run: |
+          python tools/distribution/build_windows.py --version $env:VERSAO --godot build/dependencies/godot/Godot_v4.7.2-stable_win64_console.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "ENTREGA=$((Get-Content build/ULTIMA_ENTREGA.txt -Raw).Trim())" >> $env:GITHUB_ENV
+
+      - name: Instalar, abrir e desinstalar o jogo gerado
+        run: |
+          $trabalho = (Get-ChildItem build/windows -Directory | Sort-Object Name | Select-Object -Last 1).FullName
+          python tools/distribution/verify_windows.py $env:ENTREGA $trabalho
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Guardar registros e capturas
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: registros
+          retention-days: 7
+          path: |
+            build/windows/*/logs/
+            build/qa/*/*.log
+            build/qa/*/capturas/
+            build/qa/*/verification.json
+
+      - name: Separar os arquivos para publicar
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: entrega
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            ${{ env.ENTREGA }}/O_Nono_Veu_Setup.exe
+            ${{ env.ENTREGA }}/O_Nono_Veu_Windows_Portatil.zip
+            ${{ env.ENTREGA }}/SHA256SUMS.txt
+
+  publicar:
+    name: Publicar em Releases
+    needs: gerar
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: entrega
+          path: entrega
+
+      - name: Criar a versao
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd entrega
+          sha256sum -c SHA256SUMS.txt
+          cat > ../notas.md <<NOTAS
+          Baixe **O_Nono_Veu_Setup.exe** e abra para instalar. Quem já tem o jogo pode instalar por cima; o progresso é mantido.
+
+          O ZIP é a versão sem instalação: extraia a pasta inteira antes de abrir.
+
+          Windows 10 ou 11 de 64 bits, com teclado e mouse. O jogo não tem assinatura digital, então o Windows pode avisar que o editor é desconhecido.
+
+          Gerado automaticamente a partir de ${GITHUB_SHA}.
+          NOTAS
+          # O gh envia os arquivos em rascunho e so depois publica.
+          gh release create "v$VERSAO" O_Nono_Veu_Setup.exe O_Nono_Veu_Windows_Portatil.zip SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "O Nono Véu $VERSAO" --notes-file ../notas.md --latest

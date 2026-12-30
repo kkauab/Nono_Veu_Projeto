@@ -5,6 +5,9 @@
 #ifndef ReleaseOutput
   #error ReleaseOutput deve apontar para a pasta de entrega.
 #endif
+#ifndef GameIcon
+  #error GameIcon deve apontar para o .ico do jogo.
+#endif
 #ifndef GameVersion
   #define GameVersion "0.1.0-demo"
 #endif
@@ -26,12 +29,13 @@ OutputBaseFilename=O_Nono_Veu_Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile={#GameIcon}
 UninstallDisplayIcon={app}\O_Nono_Veu.exe
 InfoBeforeFile={#GameSource}\LEIA-ME.txt
 CloseApplications=yes
 RestartApplications=no
 CreateUninstallRegKey=not IsQATest
-VersionInfoVersion=0.1.0.0
+VersionInfoVersion=0.2.0.0
 VersionInfoDescription=Instalador de O Nono Véu
 
 [Languages]

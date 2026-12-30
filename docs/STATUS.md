@@ -20,7 +20,7 @@ Este arquivo é só o resumo: até 40 linhas de no máximo 300 caracteres. Os de
 - Só torres gravam a jornada; a morte grava apenas `fragments`, `coins` e `shade`. Viagem entre torres já meditadas e árvore de 73 nós em tela própria.
 - Dia e noite, rotina dos moradores, criaturas noturnas e músicas por bairro.
 - Arte 3D+2D ligada em Senu, moradores, inimigos, 14 bairros, barcos, animais e móveis; as chaves para voltar ao antigo estão no documento de cada área.
-- Entrega Windows 0.2.0-demo (30/12): caminho em `build/ULTIMA_ENTREGA.txt`, processo em `docs/DISTRIBUICAO_WINDOWS.md`.
+- Entrega Windows 0.2.0-demo (30/12): caminho em `build/ULTIMA_ENTREGA.txt`, processo em `docs/DISTRIBUICAO_WINDOWS.md`. A cada mudança do jogo na `main`, o GitHub gera e publica outra em Releases.
 
 ## Pendências e cuidados
 - Falta avaliar jogando: luta do Porteiro, toque e menu da torre, sombra da morte, Galeria dos Nomes e leitura do caderno e dos balões. Falta testar o instalador em outro PC.
