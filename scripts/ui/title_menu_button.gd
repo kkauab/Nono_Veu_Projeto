@@ -70,6 +70,12 @@ func focus_silently() -> void:
 	_silent_focus = false
 	_activate(false)
 
+## A escolha já foi feita: daqui até sumir, nem o ponteiro nem o teclado a acendem ou tocam.
+## Parar o processamento não basta: o Godot ainda avisa quando o ponteiro entra no botão.
+func retire() -> void:
+	focus_mode = Control.FOCUS_NONE
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
 func set_selected(value: bool) -> void:
 	_selected = value and not disabled
 	queue_redraw()

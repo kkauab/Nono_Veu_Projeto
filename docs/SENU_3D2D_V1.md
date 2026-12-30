@@ -89,7 +89,18 @@ Pedido de Kauã: mais curvado como antes, capa ajustada, mais fluidez e o poder 
 - **Verificado (capa2):** 920 quadros, capa 0 erros (21.563 px de braço/arma revelados de costas); testes 2144 verificações, 0 falhas; captura 307 quadros; GIFs refeitos. Salto da capa entre clipes: máximo 56→27 px, médio 15→12 px (a capa mais solta balança mais, então sobra mais diferença entre clipes do que na capa de 1 cadeia).
 - **Limites:** o arco é dividido só por trecho (frente/atrás do tronco), sem recorte fino pela silhueta; a herança da capa usa a média dos clipes anteriores, então um caminho raro ainda pode dar um pequeno salto.
 
-## Capa v3 (14/12/2026, em uso nos 6 atlas, paleta v2)
+## Capa v4 (30/12/2026, em uso em 11 atlas)
+Pedido do Kauã: a capa ainda entrava no corpo em golpes e na corrida.
+- **Causa:** a capa3 atravessava o tronco de verdade e a ordem de camadas por direção escondia isso, deixando buracos no tronco e cortes secos na perna.
+- **`figurino_capa4.py`:** a capa3 vira guia e um pano (distâncias fixas, limite de esticamento, colisão com tronco, quadril, braços, pernas, pés e bolsa) é simulado por cima; no fim cada ponto é encostado para fora da malha real.
+- **Composição (`compor_real`):** quem fica na frente vem da profundidade real, pixel a pixel, nas 8 direções. Se a bolsa cruza a capa, a capa é desenhada por cima.
+- **Medição (faces da capa cruzando a malha do corpo, por quadro):** Khopesh 107 de 115 quadros na capa3, 6 de 115 na capa4 (mesma medida). Adagas 11/126, Chave-Lança 9/115, comum 12/55, lança comum 0/55, passos 2/168, totem 9/36 na capa4 (não medidos na capa3 com este critério). Os que sobram são poucas faces. Contagem em `verificacao_capa` de cada JSON (`cruza_bolsa` é contada à parte).
+- **Regenerar:** `render_senu_3d2d.py -- --paleta v2 --figurino capa4 --golpes` (+ `--conjunto adagas` ou `--lanca`); `--conjunto comum|lanca_comum|totem_*`; `--passos comum|adagas|lanca`. `--rapido` usa Cycles com 1 amostra, para máquina sem placa de vídeo (foi o usado).
+- **Verificado:** ticks, eventos, duração, pivô e número de quadros iguais aos anteriores; `senu_3d2d_v1_test` 2144 verificações, 0 falhas. `senu_3d2d_campanha_test` não foi rodado. Falta avaliação jogando.
+- **Limites:** nado/embarque (`_mar`) e remo seguem com a capa3.
+- Voltar: `qa/senu_3d2d_v1/atlas_capa3_2026-12-30/VOLTAR.txt`. Comparação: `qa/senu_campanha/capa_v4/`.
+
+## Capa v3 (14/12/2026, ainda em uso só em `_mar` e no remo)
 Pedido do Kauã: a capa ainda entrava no personagem em algumas direções e parecia dura nas costas.
 - **Diagnóstico:** a verificação antiga (`erros`) só conferia se a ordem das camadas foi aplicada e por isso dava sempre 0. O critério novo mede (1) vértices da capa dentro de coxas/canelas/braços (cápsulas medidas na malha, `figurino_capa3.penetracao`) e (2) pixels em que a regra por direção contradiz a profundidade real. Na capa2: 124 de 131 quadros com atravessamento (843 vértices nas pernas, 642 nos braços, até 10 cm), pior na corrida/golpes vistos de lado (perna cortando a capa) e de costas (braço/arma pela metade); a capa não puxava no andar e travava no limite do tronco.
 - **`figurino_capa3.py`:** cada osso testa as pernas e abre até ficar fora (o piso entra também como meta da mola: a perna chuta e a capa volta com atraso); balanço lateral e quique pela pélvis e pelo giro real dos ombros; andar puxa a capa; piso suave; topo de cada lado segue o ombro/respiração; dobras verticais pelo passo; vento no corpo; molas com mais atraso e rebote; herança entre clipes (`PRED`).
