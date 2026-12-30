@@ -93,10 +93,10 @@ def pose_clip(scene, rig, clip, u, swing=(0.0, 0.0, 0.0), cape=None):
 
 def cape_mod():
     """Módulo da capa em uso: figurino_capa (cadeia única) ou figurino_capa2 (3 cadeias, mais solta)."""
-    return importlib.import_module("figurino_" + R.FIGURINO if R.FIGURINO in ("capa2", "capa3") else "figurino_capa")
+    return importlib.import_module("figurino_" + R.FIGURINO if R.FIGURINO in ("capa2", "capa3", "capa4") else "figurino_capa")
 
 
-CAPAS = ("capa", "capa2", "capa3")   # capa3: ombros, dobras que abrem e vento no corpo da capa (13/12/2026)
+CAPAS = ("capa", "capa2", "capa3", "capa4")   # capa4: pano que não entra no corpo (30/12/2026); capa3: ombros, dobras que abrem e vento no corpo da capa (13/12/2026)
 
 
 def preparar_capa(scene, rig, clips):
@@ -181,6 +181,15 @@ CAPE_STATS = {}
 def render_cel(scene, rig, clip, u, direction, cape=None):
     R.face(rig, direction)
     pose_clip(scene, rig, clip, u, ribbon_swing(cape), cape)
+    if R.FIGURINO == "capa4":
+        import figurino_capa4 as F4
+        if direction == 0:          # geometria não depende da direção: mede uma vez por quadro
+            geo = F4.cruzamentos(rig)
+            for k, v in geo.items():
+                CAPE_STATS["cruza_" + k] = CAPE_STATS.get("cruza_" + k, 0) + v
+            CAPE_STATS["quadros_cruzando"] = CAPE_STATS.get("quadros_cruzando", 0) + int(sum(v for k, v in geo.items() if k != "bolsa") > 0)
+        CAPE_STATS["quadros"] = CAPE_STATS.get("quadros", 0) + 1
+        return compor_real(scene, F4.bolsa_embaixo(rig))
     if R.FIGURINO == "capa3":
         import figurino_capa3 as F3
         img, stats = compor_profundidade(camadas_brutas(scene, direction), direction)
@@ -559,6 +568,42 @@ def camadas_brutas(scene, direction=0):
     return raw
 
 
+def compor_real(scene, bolsa_embaixo=False):
+    """Capa v4: quem está na frente vem da profundidade real, pixel a pixel, em qualquer direção.
+
+    O contorno de 1 px entre capa e corpo (como nas capas anteriores) fica do lado de quem está atrás.
+    """
+    import figurino_capa4 as F4
+    raw = {}
+    for layer in ("corpo", "capa", "corpo_visivel", "capa_visivel"):
+        F4.set_layer(layer)
+        raw[layer] = R.render_rgba(scene, SCRATCH)
+    if bolsa_embaixo:
+        F4.set_layer("capa_visivel", sem_bolsa=True)
+        sem = R.render_rgba(scene, SCRATCH)
+        raw["corpo_visivel"][(sem[..., 3] >= 0.5) & (raw["capa_visivel"][..., 3] < 0.5)] = 0.0
+        raw["capa_visivel"] = sem
+    F4.set_layer("tudo")
+    corpo, capa, vc, vk = (raw[k][..., 3] >= 0.5 for k in ("corpo", "capa", "corpo_visivel", "capa_visivel"))
+    vk &= ~vc
+    junto = np.where(vk[..., None], raw["capa"], raw["corpo"])
+    junto[..., 3] = (vc | vk).astype(np.float32)
+    out = R.pixel_pass(junto)
+    gola = vc & (out[..., 1] > out[..., 0] * 1.2)      # a gola é da mesma cor da capa: sem risco entre as duas
+    # frente = pixels visíveis de uma camada que tapam a outra; o anel cai na camada tapada
+    for frente, atras, cheia in ((vc & ~gola, vk, capa), (vk, vc & ~gola, corpo)):
+        anel = _grow(frente & cheia, atras) & atras & ~frente
+        cor = np.zeros_like(out[..., :3])
+        n = np.zeros(anel.shape, np.float32)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            m = np.roll(frente & cheia, (dy, dx), (0, 1))
+            cor += np.roll(out[..., :3], (dy, dx), (0, 1)) * m[..., None]
+            n += m
+        borda = np.round((R.OUTLINE + cor / np.maximum(n, 1)[..., None] * 0.18) * 24) / 24
+        out[anel, :3] = borda[anel]
+    return out
+
+
 def _grow(mask, limit):
     g = mask.copy()
     g[1:] |= mask[:-1]; g[:-1] |= mask[1:]; g[:, 1:] |= mask[:, :-1]; g[:, :-1] |= mask[:, 1:]
@@ -909,6 +954,9 @@ def main():
         scene, rig = R.reset_scene(fig or "capa2")
         equip_lanca(rig)
         ligar_golpes(rig, argv)
+        if "--rapido" in argv:
+            import passos_3d2d
+            passos_3d2d.rapido(scene)
         build_all(scene, rig)
         import efeitos_porteiro as EP
         EP.build_senu_trails(sys.modules[__name__], scene, rig)
@@ -917,6 +965,9 @@ def main():
     if CONJUNTO:
         equip_conjunto(rig)
     ligar_golpes(rig, argv)
+    if "--rapido" in argv:
+        import passos_3d2d
+        passos_3d2d.rapido(scene)      # Cycles, para máquina sem placa de vídeo
     if "--preview" in argv:
         names = argv[argv.index("--preview") + 1].split(",")
         dirs = [int(v) for v in argv[argv.index("--dirs") + 1].split(",")] if "--dirs" in argv else [0, 1, 2]
