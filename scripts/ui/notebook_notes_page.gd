@@ -12,6 +12,9 @@ const COLUMN := 572.0
 const LIST_TOP := 252.0
 const ROW := 70.0
 const BLANK_ROW := 40.0
+## Com muitas entradas, cada linha fica só com o título.
+const TIGHT_ROW := 46.0
+const FOOT := 72.0
 const TOP := 84.0
 const PAGE_BOTTOM := 860.0
 ## Entrelinhas aceitas, da mais folgada à mais justa: a entrada usa a primeira que cabe na página.
@@ -26,6 +29,8 @@ var book: Control
 var selected_id := ""
 ## Entradas liberadas, na ordem do capítulo, e as que eram novas quando a página abriu.
 var entries: Array[Dictionary] = []
+var _blanks := 0
+var _row := ROW
 var _fresh := {}
 var _rows: Dictionary = {}
 var _factor := 1.0
@@ -42,15 +47,17 @@ func configure(owner_book: Control) -> void:
 	var data: Dictionary = book.game.store.data
 	for entry in Notes.ENTRIES:
 		if not Notes.unlocked(entry, data): continue
-		entries.append(entry)
+		entries.append(Notes.written(entry, data))
 		if not Notes.is_read(entry, data): _fresh[entry["id"]] = true
+	_blanks = Notes.blanks(data)
+	if entries.size() * ROW + _blanks * BLANK_ROW + (FOOT if _blanks > 0 else 0.0) > PAGE_BOTTOM - LIST_TOP: _row = TIGHT_ROW
 	for index in range(entries.size()):
 		var entry := entries[index]
 		var id: String = entry["id"]
 		var row := Button.new()
 		row.name = "Note_" + id
 		row.tooltip_text = str(entry["title"])
-		_place(row, Rect2(LEFT_X, LIST_TOP + index * ROW, COLUMN, ROW - 2))
+		_place(row, Rect2(LEFT_X, LIST_TOP + index * _row, COLUMN, _row - 2))
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 			row.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -101,26 +108,27 @@ func _draw() -> void:
 	Ink.page_title(self, _factor, "ANOTAÇÕES", "O que Senu escreveu pelo caminho.", Vector2(LEFT_X, 80), right)
 	Ink.heading(self, _factor, Ink.fitting(self, _factor, [Notes.CHAPTER.to_upper(), Notes.CHAPTER.get_slice(" · ", 0).to_upper()], COLUMN), Vector2(LEFT_X, 208), right, Ink.INK)
 	var y := LIST_TOP
-	for index in range(Notes.ENTRIES.size()):
+	for index in range(entries.size() + _blanks):
 		if index >= entries.size():
 			# As páginas ainda trancadas ocupam uma linha só.
 			draw_rect(Rect2(LEFT_X, y + BLANK_ROW - 2, COLUMN, 2), Color(.55, .42, .26, .30))
 			Ink.text(self, _factor, "· · ·  página ainda em branco", Vector2(LEFT_X + 12, y + 3), Ink.BODY, BLANK)
 			y += BLANK_ROW
 			continue
-		var rect := Rect2(LEFT_X, y, COLUMN, ROW - 2)
-		y += ROW
+		var rect := Rect2(LEFT_X, y, COLUMN, _row - 2)
+		var tight := _row < ROW
+		y += _row
 		var entry := entries[index]
 		var row: Button = _rows[entry["id"]]
 		if entry["id"] == selected_id: Ink.frame(self, rect, INDIGO, Color(INDIGO, .12))
 		elif row.is_hovered() or row.has_focus(): Ink.frame(self, rect, Ink.RULE, Color(.47, .33, .16, .08))
 		else: draw_rect(Rect2(rect.position.x, rect.end.y - 2, rect.size.x, 2), Color(.55, .42, .26, .30))
-		Ink.text(self, _factor, str(entry["numeral"]), Vector2(rect.position.x + 12, rect.position.y + 18), Ink.BODY, Ink.NOTE, true)
-		Ink.text(self, _factor, str(entry["title"]), Vector2(rect.position.x + 84, rect.position.y + 1), Ink.BODY, Ink.INK)
-		Ink.text(self, _factor, str(entry["place"]), Vector2(rect.position.x + 84, rect.position.y + 33), Ink.BODY, PLACE)
+		Ink.text(self, _factor, str(entry["numeral"]), Vector2(rect.position.x + 12, rect.position.y + (5.0 if tight else 18.0)), Ink.BODY, Ink.NOTE, true)
+		Ink.text(self, _factor, str(entry["title"]), Vector2(rect.position.x + 84, rect.position.y + (5.0 if tight else 1.0)), Ink.BODY, Ink.INK)
+		if not tight: Ink.text(self, _factor, str(entry["place"]), Vector2(rect.position.x + 84, rect.position.y + 33), Ink.BODY, PLACE)
 		if _fresh.has(entry["id"]) and entry["id"] != selected_id: Ink.diamond(self, Vector2(rect.end.x - 22, rect.get_center().y), 9, RED)
 	# Com o capítulo completo não há mais páginas a surgir.
-	if entries.size() < Notes.ENTRIES.size():
+	if _blanks > 0:
 		Ink.paragraph(self, _factor, "Novas páginas surgem ao explorar, conversar e vencer guardiões.", Vector2(LEFT_X, y + 8), COLUMN, Ink.BODY, Ink.NOTE, 36)
 	if _entry_scroll != null: Ink.scroll_mark(self, _entry_scroll.get_meta("design_rect"), _entry_scroll)
 
@@ -129,7 +137,7 @@ func _paint_entry(page: Control) -> float:
 	var entry := _entry(selected_id)
 	if entry.is_empty(): return 0.0
 	var numeral := str(entry["numeral"])
-	var numeral_w := Ink.width(page, _factor, numeral, Ink.BODY, true) + 14.0
+	var numeral_w := Ink.width(page, _factor, numeral, Ink.BODY, true) + 14.0 if numeral != "" else 0.0
 	var place := "%s · %s" % [entry["place"], entry["moment"]]
 	# O numeral já está na lista: sai quando o lugar e o momento precisam da linha toda.
 	if numeral_w + Ink.width(page, _factor, place.to_upper(), Ink.BODY) > COLUMN: numeral_w = 0.0

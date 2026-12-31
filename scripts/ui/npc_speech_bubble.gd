@@ -7,6 +7,7 @@ signal finished
 
 const SANS = preload("res://assets/fonts/letra_leitura.tres")
 const SANS_BOLD = preload("res://assets/fonts/letra_titulo.tres")
+const Sisters = preload("res://scripts/world/sisters_link.gd")
 const BACK := Color(.02, .051, .063, .9)
 const EDGE := Color(.91, .788, .549, .38)
 const TEXT := Color("f2e9d3")
@@ -15,7 +16,11 @@ const GOLD := Color("e8c98c")
 const MAX_LINES := 4
 const NPC_IDS := {"HORI": "npc_fisher", "PESCADOR": "npc_fisher", "SABU": "npc_brother", "HOMEM": "npc_brother", "MERIT": "loja_merit", "NAKHT": "loja_nakht", "ADIAM": "loja_adiam", "TAREK": "missao_tarek", "ANKHET": "isle_ankhet", "MULHER": "isle_ankhet"}
 
+## Quem fala no balão com a voz balbuciada das cenas. Os outros continuam só no texto.
+const VOICED := ["TABES", "SEBAT"]
+
 var hud: Control
+var voice: VeilDialogueBabble
 var npc_id := ""
 var pages: Array[Dictionary] = []
 var page_index := 0
@@ -58,7 +63,7 @@ static func paginate(body: String, text_font: Font, font_size: int, width: float
 		var divider := text.find(" — ")
 		if divider > 0 and divider < 24:
 			var prefix := text.substr(0, divider).to_upper()
-			if prefix in ["SENU","PORTEIRO"] or NPC_IDS.has(prefix):
+			if prefix in ["SENU","PORTEIRO"] or prefix in VOICED or NPC_IDS.has(prefix):
 				speaker = prefix
 				text = text.substr(divider + 3)
 		var lines: Array[String] = []
@@ -157,6 +162,13 @@ func _show_page() -> void:
 	body_label.custom_minimum_size.x = clampf(ceilf(widest), minf(170 * _factor, _body_width), _body_width)
 	next_button.text = "E  ·  " + ("Concluir" if page_index == pages.size() - 1 else "Continuar") + ("     %d/%d" % [page_index + 1, pages.size()] if pages.size() > 1 else "")
 	hud.set_meta("speech_page", page_index)
+	if speaker_id in VOICED:
+		if voice == null:
+			voice = VeilDialogueBabble.new()
+			add_child(voice)
+		voice.say(speaker_id, body_label.text)
+	elif voice != null:
+		voice.hush()
 	panel.reset_size()
 	_position_bubble.call_deferred()
 
@@ -165,7 +177,7 @@ func _speaker_name(id: String) -> String:
 	if id == "PESCADOR": return "Pescador"
 	if id == "HOMEM": return "Homem das cordas"
 	if id == "MULHER": return "Guardiã das garças"
-	return id.capitalize() if id == "SENU" or NPC_IDS.has(id) else id
+	return id.capitalize() if id == "SENU" or id in VOICED or NPC_IDS.has(id) else id
 
 func advance() -> void:
 	if page_index + 1 >= pages.size():
@@ -186,6 +198,9 @@ func _actor() -> Node2D:
 	if not is_inside_tree() or not is_instance_valid(hud) or not is_instance_valid(hud.game): return null
 	if speaker_id == "SENU": return hud.game.player
 	if speaker_id=="PORTEIRO":return hud.game.boss
+	if speaker_id in VOICED:
+		var sister := Sisters.sister(hud.game, speaker_id)
+		return sister if sister != null else hud.game.player
 	var target: String = NPC_IDS.get(speaker_id, npc_id)
 	for actor in get_tree().get_nodes_in_group("interactables"):
 		if str(actor.get("item_id")) == target: return actor as Node2D

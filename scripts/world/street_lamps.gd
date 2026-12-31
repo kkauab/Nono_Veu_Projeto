@@ -174,6 +174,11 @@ static func sources(world: Node) -> Array:
 				_light_lantern(node, flame)
 		elif name in FURNACES:
 			lamps.append(_lamp(node.position, 8.0, 170.0, 1.0))
+		elif node.has_meta("night_lamp"):
+			# Outros módulos acendem uma peça assim: [altura, raio, força, tem chama].
+			var light: Array = node.get_meta("night_lamp")
+			lamps.append(_lamp(node.position, light[0], light[1], light[2]))
+			lamps[-1]["halo"] = light[3]
 		elif node is PortInteractable and node.kind == "shrine":
 			lamps.append(_lamp(node.position, 30.0, 96.0, .55))
 	for id in HouseCatalog.HOUSES:

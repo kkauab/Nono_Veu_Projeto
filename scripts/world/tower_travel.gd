@@ -12,13 +12,14 @@ extends RefCounted
 const Layout = preload("res://scripts/world/port_layout.gd")
 const Sea = preload("res://scripts/world/sea.gd")
 const Catacombs = preload("res://scripts/world/catacombs.gd")
+const LifeHouse = preload("res://scripts/world/life_house.gd")
 const CryptEnemy = preload("res://scripts/actors/crypt_enemy.gd")
 const DeathShade = preload("res://scripts/world/death_shade.gd")
 const Scene = preload("res://scripts/ui/tower_travel_scene.gd")
 const Tower = preload("res://scripts/progression/tower_services.gd")
 
 ## Ordem da lista: do santuário para fora, como no mapa.
-const ORDER := ["hub", "market_rest", "caravan_rest", "oracle_rest", "cistern_rest", "s1", "isle_rest", "well_rest", "lament_rest"]
+const ORDER := ["hub", "market_rest", "caravan_rest", "oracle_rest", "cistern_rest", "s1", "isle_rest", "vida_rest", "well_rest", "lament_rest"]
 const LEAVE := .45
 const HOLD := .4
 
@@ -30,6 +31,7 @@ static func destinations(game) -> Array:
 
 ## Lugar da torre, para a descrição do menu.
 static func place_name(id: String) -> String:
+	if id == LifeHouse.Plan.REST: return LifeHouse.Plan.NAME + ", " + str(LifeHouse.Plan.room("vida_colunas")["name"])
 	for room in Catacombs.Plan.ROOMS:
 		if Catacombs.Plan.MARKERS.has(id) and room["rect"].has_point(Vector2i(Catacombs.Plan.MARKERS[id])):
 			return "Catacumbas do Eco, " + str(room["name"])
@@ -38,12 +40,14 @@ static func place_name(id: String) -> String:
 		if entry["id"] == room: return str(entry["name"])
 	return ""
 
-## Distrito da torre no mapa do Porto; as das Catacumbas ficam no limiar.
+## Distrito da torre no mapa do Porto; as das Catacumbas ficam no limiar, a da Casa da Vida no Arquivo.
 static func room_of(id: String) -> String:
+	if id == LifeHouse.Plan.REST: return "archive"
 	if Catacombs.Plan.MARKERS.has(id): return "a02"
 	return Layout.room_at(Layout.iso(tile_of(id)))
 
 static func tile_of(id: String) -> Vector2:
+	if id == LifeHouse.Plan.REST: return LifeHouse.Plan.TEMPLE["door"]
 	if Catacombs.Plan.MARKERS.has(id): return Catacombs.Plan.THRESHOLD["descend"]
 	return Layout.IsleLayout.MARKERS[id] if Layout.IsleLayout.MARKERS.has(id) else Layout.MARKERS[id]
 
@@ -108,7 +112,7 @@ static func _arrive(game, target: PortInteractable) -> void:
 	game._touch_totem_gesture()
 	# Os inimigos já voltaram: ninguém fere Senu enquanto ele não se levanta.
 	player.invulnerability_timer = maxf(player.invulnerability_timer, Scene.FADE_OUT + HOLD + .8)
-	game.current_room = "a02" if Catacombs.inside(game) else Layout.room_at(player.position)
+	game.current_room = "a02" if Catacombs.inside(game) else "archive" if LifeHouse.inside(game) else Layout.room_at(player.position)
 	if Catacombs.inside(game):
 		CryptEnemy._ensure_grid(game.actors)
 	# O barco espera no píer do lado da torre, como ao renascer.

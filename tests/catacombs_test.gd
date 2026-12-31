@@ -14,6 +14,7 @@ const SaveStore = preload("res://scripts/save/save_store.gd")
 const Tower = preload("res://scripts/progression/tower_services.gd")
 const DeathShade = preload("res://scripts/world/death_shade.gd")
 const Journal = preload("res://scripts/ui/quest_journal_book.gd")
+const Puzzles = preload("res://scripts/world/catacombs_puzzles.gd")
 
 const REACH := 43.0
 var checks := 0
@@ -115,12 +116,22 @@ func _test_travel() -> void:
 	var up := _item("cata_subida")
 	_check(down != null and up != null, "A escada existe nos dois lados")
 	_check(Layout.room_at(down.position) == "a02", "A escada fica no limiar de Kauã")
+	# Pivô na quina da frente do buraco; o buraco continua no mesmo lugar da tela.
+	_check(down.position - Catacombs.DESCENT_FRONT == Layout.iso(Plan.THRESHOLD["descend"]), "O buraco da escada não saiu do lugar")
+	_check(Array(down.footprint()).all(func(corner): return corner.y <= 0.0), "A base da escada fica toda atrás do pivô")
+	_check(not down.blocks_ground_point(down.position + Vector2(0, 3)), "Nenhuma parede invisível na frente da escada")
+	var front: Vector2 = down.position + Vector2(0, 13)
+	_check(not world.player.test_move(Transform2D(0, front), Vector2(.1, .1)), "Dá para parar na frente da escada")
 	world.store.data["flags"]["complete"] = true
+	world.player.reset_at(front)
+	await _settle(3)
+	_check(world.nearest == down, "Na frente da escada aparece o aviso de descer")
 	world.player.reset_at(Layout.iso(Plan.THRESHOLD["outside"]))
 	world.player.controls_enabled = true
 	await _settle()
 	_check(not world.player.test_move(world.player.global_transform, Vector2(.1, .1)), "O ponto de saída está livre")
-	world.player.position = down.position + Vector2(30, 24)
+	_check(world.player.position.distance_to(down.position) > REACH, "Quem acaba de subir não está em cima do aviso de descer")
+	world.player.position = front
 	_check(world.activate(down), "E desce às Catacumbas")
 	await create_timer(.9).timeout
 	await _settle()
@@ -164,7 +175,7 @@ func _test_places() -> void:
 ## Nada flutua: a base de cada peça está inteira no piso e encosta na própria sombra.
 func _test_support() -> void:
 	var ground := Plan.tiles()
-	var pieces: Array = world.actors.get_children().filter(func(node): return node is Catacombs.CryptProp)
+	var pieces: Array = world.actors.get_children().filter(func(node): return node is Catacombs.CryptProp and not node.has_meta("life_house"))
 	_check(pieces.size() > 50, "Peças no lugar (%d)" % pieces.size())
 	for piece in pieces:
 		var image: Image = piece.art["image"]
@@ -204,6 +215,10 @@ func _test_support() -> void:
 
 ## Do ponto de chegada, pelo chão real: cada parada fica ao alcance e o corpo passa no caminho.
 func _test_paths() -> void:
+	# Os enigmas resolvidos (catacombs_puzzles_test prova que se resolvem): só a pedra conta aqui.
+	var solved := [Plan.ID_SHADOW_GRATE, Plan.ID_VOICES]
+	world.store.data["collected"].append_array(solved)
+	Puzzles.sync(world)
 	await _settle()
 	var stops := {}
 	for id in ["well_rest", "lament_rest", "lever", "grate", "well", "banquet", "shadow", "voices", "lament", "tombs", "scripture", "veil"] + Plan.NOUS:
@@ -249,6 +264,8 @@ func _test_paths() -> void:
 		var below := Vector2i(x, 18) + Plan.ORIGIN
 		if CryptEnemy._grid_ids.has(above) and CryptEnemy._grid_ids.has(below):
 			grid.connect_points(CryptEnemy._grid_ids[above], CryptEnemy._grid_ids[below])
+	for id in solved: world.store.data["collected"].erase(id)
+	Puzzles.sync(world)
 	_test_walls()
 
 ## Nenhuma parede alta cobre chão: é o que mantém Senu sempre à vista.
@@ -300,7 +317,8 @@ func _test_shortcut() -> void:
 	_check(not Journal.entries_for(data).any(func(entry): return entry["id"] == "main_catacombs"), "Antes do limiar o caderno não fala das Catacumbas")
 	data["flags"]["complete"] = true
 	var quest: Array = Journal.entries_for(data).filter(func(entry): return entry["id"] == "main_catacombs")
-	_check(quest.size() == 1 and quest[0]["steps"][0][1] and not quest[0]["steps"][1][1], "Depois dele, a missão nova marca o atalho")
+	# Etapas: a sombra, o atalho, o lacre, a Tumba (entrega 2).
+	_check(quest.size() == 1 and quest[0]["steps"][1][1] and not quest[0]["steps"][3][1], "Depois dele, a missão nova marca o atalho")
 
 func _test_nous() -> void:
 	var before := int(world.store.data["fragments"])
@@ -378,6 +396,136 @@ func _test_enemies() -> void:
 	_check(world.store.data["checkpoint"] == "well_rest", "A Torre do Poço vira o ponto de volta")
 	_check(_enemy("voz_que_seria") != null and "voz_que_seria" not in world.store.data["defeated"], "A torre renova os mortos daqui")
 	_check(get_nodes_in_group("crypt_enemies").filter(func(enemy): return not enemy.is_queued_for_deletion()).size() == 11, "Sem inimigo em dobro")
+	await _test_keeper()
+	await _test_low_sight()
+	await _test_echo()
+	await _test_echo_over()
+	_test_roles()
+
+## O guardião do Banquete serve pelo lado aberto do triclínio: chega a quem entra sem contornar leitos.
+func _test_keeper() -> void:
+	var keeper := _enemy("conviva_03")
+	_place(Vector2(19.4, 6.6))
+	world.player.invulnerability_timer = 0.0
+	keeper.state = keeper.State.CHASE
+	keeper.set_physics_process(true)
+	var frames := 0
+	while frames < 600 and keeper.state == keeper.State.CHASE:
+		world.player.position = Layout.iso(Plan.at(Vector2(19.4, 6.6)))
+		await physics_frame
+		frames += 1
+	print("KEEPER conviva_03 chegou em %.2f s" % (frames / 60.0))
+	_check(frames < 300, "O guardião do Banquete chega em menos de 5 s (%.1f s)" % (frames / 60.0))
+	keeper.set_physics_process(false)
+	keeper.reset_enemy()
+	world.player.heal_full()
+
+## O eco vem antes: aparece na preparação, onde o golpe vai cair, e some quando ele sai. Os tempos
+## e o dano continuam os de enemy.gd.
+func _test_echo() -> void:
+	for id in ["conviva_01", "voz_que_seria", "voz_que_foi"]:
+		var enemy := _enemy(id)
+		_place(Plan.marker("well_rest_spawn"))
+		await _settle(2)
+		world.player.heal_full()
+		world.player.invulnerability_timer = 0.0
+		var spot: Vector2 = enemy.global_position + Vector2(18, 10)
+		world.player.position = spot
+		enemy.state = enemy.State.CHASE
+		enemy.set_physics_process(true)
+		var windup := 0
+		var echo_frames := 0
+		var echo_after_strike := 0
+		var ahead := true
+		var hurt_at := -1
+		var strike_at := -1
+		var health: int = world.player.health
+		var previous: int = enemy.state
+		for frame in range(240):
+			world.player.position = spot
+			world.player.velocity = Vector2.ZERO
+			await physics_frame
+			if enemy.state == enemy.State.WINDUP and strike_at < 0:
+				windup += 1
+				if enemy.echo_strength() > 0.0:
+					echo_frames += 1
+					var reach: Vector2 = enemy._metric(enemy.echo_point() - enemy.global_position)
+					# O eco fica na direção do golpe e dentro do alcance dele.
+					if reach.length() > enemy._normal_reach + 1.0 or reach.normalized().dot(enemy._attack_direction) < .99: ahead = false
+			if enemy.state == enemy.State.STRIKE and previous == enemy.State.WINDUP and strike_at < 0:
+				strike_at = frame
+				if enemy.echo_strength() > 0.0: echo_after_strike += 1
+			if world.player.health < health and hurt_at < 0: hurt_at = frame
+			previous = enemy.state
+			if strike_at >= 0 and frame > strike_at + 2: break
+		enemy.set_physics_process(false)
+		var expected := roundi(float(enemy._tempo["windup"]) * 60.0)
+		_check(absi(windup - expected) <= 1, "%s: a preparação dura o mesmo com o eco (%d quadros, esperado %d)" % [id, windup, expected])
+		_check(echo_frames >= windup - 2 and ahead, "%s: o eco aparece na preparação, à frente, no alcance (%d de %d quadros)" % [id, echo_frames, windup])
+		_check(strike_at >= 0 and echo_after_strike == 0 and enemy.echo_point() == Vector2.INF, "%s: o eco some quando o golpe sai" % id)
+		_check(hurt_at >= 0 and absi(hurt_at - strike_at) <= 1, "%s: o dano cai no tick do golpe, não no do eco (golpe %d, dano %d)" % [id, strike_at, hurt_at])
+		enemy.reset_enemy()
+	world.player.heal_full()
+
+## Vaso, jarro, entulho e oferenda barram o passo, não o olhar; pilar cega como parede.
+func _test_low_sight() -> void:
+	var drowned := _enemy("afogado_02")
+	_place(Vector2(20.5, 23.2))
+	await _settle(2)
+	_check(not drowned._sees_target(true), "O vaso do Alagado continua barrando o passo em linha reta")
+	_check(drowned._sees_target(), "Mas o afogado enxerga Senu por cima do vaso")
+	drowned.set_physics_process(true)
+	await create_timer(.8).timeout
+	_check(drowned.state != drowned.State.WAIT, "Atrás do vaso baixo, Senu é visto e o afogado acorda")
+	drowned.set_physics_process(false)
+	drowned.reset_enemy()
+	# O pilar djed de (24,6; 21,6) entre os dois.
+	drowned.global_position = Layout.iso(Plan.at(Vector2(24.6, 20.4)))
+	_place(Vector2(24.6, 22.8))
+	await _settle(2)
+	_check(not drowned._sees_target(), "O pilar continua cegando")
+	drowned.reset_enemy()
+	world.player.heal_full()
+
+## Em cima de Senu, no máximo um contorno: o do golpe mais perto de sair. Longe dele, nenhum.
+func _test_echo_over() -> void:
+	var hero: Node2D = world.player
+	_place(Plan.marker("well_rest_spawn"))
+	var pair := [_enemy("conviva_01"), _enemy("voz_que_foi")]
+	for index in range(2):
+		var enemy: Node2D = pair[index]
+		enemy.global_position = hero.global_position + Vector2(-24 + index * 48, 0)
+		enemy.state = enemy.State.WINDUP
+		enemy._windup_length = .8
+		enemy.state_timer = .3 - index * .1
+		enemy._echo_at = hero.global_position + Vector2(4 - index * 8, 2)
+	await _settle(2)
+	var over := hero.get_children().filter(func(child): return child is CryptEnemy.OverSenu)
+	_check(over.size() == 1, "Um só desenho de eco em cima de Senu (%d)" % over.size())
+	_check(pair.all(func(enemy): return enemy.echo_covers(hero)) and over[0].lead == pair[1], "De dois ecos em cima dele, o contorno é o do golpe mais perto de sair")
+	pair[1]._echo_at = hero.global_position + Vector2(60, 0)
+	await _settle(2)
+	_check(over[0].lead == pair[0], "O eco que cai longe não conta")
+	pair[0]._echo_at = hero.global_position + Vector2(-60, 0)
+	await _settle(2)
+	_check(over[0].lead == null, "Longe de Senu, nada em cima dele")
+	for enemy: Node2D in pair:
+		enemy._echo_at = Vector2.INF
+		enemy.reset_enemy()
+
+## Cada papel com a sua cor; os do Porto continuam sem.
+func _test_roles() -> void:
+	var tones := {}
+	for spawn in Plan.ENEMIES:
+		var enemy := _enemy(spawn["id"])
+		var role: String = enemy._role()
+		_check(role != "" and enemy.modulate == CryptEnemy.ROLES[role], "%s tem a cor do papel %s" % [spawn["id"], role])
+		tones[role] = enemy.modulate
+	_check(tones.size() == 5 and not tones.values().has(Color.WHITE), "Cinco papéis, cinco cores, nenhuma igual à do Porto")
+	for enemy in get_nodes_in_group("enemies"):
+		if not enemy.is_in_group("crypt_enemies") and not enemy.is_in_group("erased_enemies"):
+			_check(enemy.modulate == Color.WHITE, "Os inimigos do Porto não mudam de cor: " + enemy.enemy_id)
+			break
 
 func _test_death() -> void:
 	world.store.data["fragments"] = 3
@@ -399,6 +547,40 @@ func _test_death() -> void:
 	world.player.position = Vector2(shade["x"], shade["y"])
 	await _settle(6)
 	_check(int(world.store.data["fragments"]) == 3 and int(world.store.data["coins"]) >= 20, "Tocar a sombra devolve tudo")
+	# Renascer numa torre daqui não mexe em ninguém; renascer no Porto manda os caçadores de volta.
+	await _die_near("afogado_02", false)
+	world.store.data["checkpoint"] = "hub"
+	await _die_near("afogado_02", true)
+	world.store.data["checkpoint"] = "well_rest"
+	_place(Plan.MARKERS["well_rest_spawn"])
+	await _settle()
+
+## Um inimigo acordado, longe do posto e ferido, derruba Senu; `home` diz onde Senu renasce.
+func _die_near(id: String, home: bool) -> void:
+	var hunter := _enemy(id)
+	var post: Vector2 = hunter._spawn_position
+	_place(Vector2(20.6, 22.6))
+	hunter.position = world.player.position + Vector2(22, 8)
+	hunter.state = hunter.State.CHASE
+	hunter.health -= 7
+	var wounded: int = hunter.health
+	var where: Vector2 = hunter.global_position
+	world.player.invulnerability_timer = 0.0
+	world.player.receive_hit(9999, hunter.position)
+	await create_timer(2.0).timeout
+	await _settle()
+	_check(not world.player.dead and Catacombs.inside(world) != home, "Senu renasce %s" % ("no Porto" if home else "na torre de dentro"))
+	if home:
+		_check(hunter.global_position.distance_to(post) < 1.0 and hunter.state == hunter.State.WAIT and hunter.health == wounded, "Renascido no Porto: o caçador volta ao posto, ferido como estava")
+	else:
+		_check(hunter.global_position.distance_to(where) < 1.0, "Renascido numa torre daqui: o caçador fica onde estava")
+	hunter.reset_enemy()
+	world.player.heal_full()
+	# A sombra desta morte não interessa aqui: recolhida na hora.
+	var shade: Variant = world.store.data["shade"]
+	if shade is Dictionary:
+		world.player.position = Vector2(shade["x"], shade["y"])
+		await _settle(6)
 
 func _test_veil() -> void:
 	var slab := _item(Plan.ID_VEIL)
@@ -426,6 +608,46 @@ func _test_veil() -> void:
 	var erased := _enemy("apagado_velado")
 	erased.set_physics_process(false)
 	_check(erased != null and erased.target == world.player and erased.shielded, "Um Apagado guarda o nicho, com escudo")
+	_check(erased.is_in_group("crypt_enemies") and erased.is_in_group("erased_enemies") and erased is CryptEnemy, "O Apagado do nicho é das Catacumbas e continua Apagado")
+	_check(erased.max_health == 110 and erased.modulate == Color(.62, .56, .78), "Com a vida e a sombra violeta dos Apagados da Galeria")
+	var full: int = erased.health
+	erased.receive_hit(30, erased.position + Vector2(10, 0), false)
+	_check(erased.health == full, "Com escudo, o golpe não fere")
+	# Só acorda se enxergar: no chão mais perto dele que fica atrás de rocha, não acorda.
+	var hidden := Vector2.INF
+	var space: PhysicsDirectSpaceState2D = erased.get_world_2d().direct_space_state
+	for tile: Vector2i in Plan.tiles():
+		var at := Layout.iso(Vector2(tile))
+		var near: float = erased._metric(at - erased.global_position).length()
+		if near > CryptEnemy.SIGHT * .9 or not Plan.walkable(Plan.tiles()[tile]) or world.player.test_move(Transform2D(0, at), Vector2(.1, .1)): continue
+		if not space.intersect_ray(PhysicsRayQueryParameters2D.create(erased.global_position, at, 1)).is_empty():
+			if hidden == Vector2.INF or near < erased._metric(hidden - erased.global_position).length(): hidden = at
+	_check(hidden != Vector2.INF, "Há chão perto do nicho escondido pela rocha")
+	if hidden != Vector2.INF:
+		world.player.reset_at(hidden)
+		erased.set_physics_process(true)
+		await create_timer(.6).timeout
+		erased.set_physics_process(false)
+		_check(erased.state == erased.State.WAIT, "Senu perto, atrás da rocha: o Apagado não acorda (%s)" % Layout.unproject(hidden))
+	_place(Vector2(-12.5, -6.0))
+	erased.set_physics_process(true)
+	await create_timer(.6).timeout
+	erased.set_physics_process(false)
+	_check(erased.state != erased.State.WAIT, "Na boca do nicho, à vista, acorda")
+	erased.reset_enemy()
+	# Persegue pela grade daqui (já com as peças do nicho) e volta ao posto quando Senu sobe.
+	var post: Vector2 = erased.global_position
+	erased.state = erased.State.CHASE
+	erased.set_physics_process(true)
+	_place(Vector2(-12.5, -3.0))
+	var gap: float = erased.position.distance_to(world.player.position)
+	await create_timer(2.0).timeout
+	_check(erased.position.distance_to(world.player.position) < gap * .6, "O Apagado sai do nicho atrás de Senu")
+	_check(CryptEnemy._grid != null and not CryptEnemy._grid_ids.has(Vector2i(-14, -9) + Plan.ORIGIN), "A grade refeita conhece o sarcófago do nicho")
+	erased.set_physics_process(false)
+	Catacombs._send_home(world)
+	_check(erased.global_position.distance_to(post) < 1.0 and erased.state == erased.State.WAIT, "Senu saiu: o Apagado volta ao nicho")
+	world.player.heal_full()
 	world.player.position = erased.position + Vector2(0, 30)
 	Gallery.speak(world)
 	_check(not erased.shielded, "O mesmo nome quebra o escudo dele")

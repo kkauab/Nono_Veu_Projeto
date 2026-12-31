@@ -11,6 +11,13 @@ const SOULS := {
 		"key": "G",
 		"description": "Senu pronuncia o nome gravado num cartucho: paredes veladas se abrem e os Apagados perdem o escudo.",
 	},
+	# Fase 6, entrega 2: a sombra que guardava o que Senu perde ao morrer agora obedece (soul_sheut.gd).
+	"sheut": {
+		"name": "Sheut",
+		"title": "Sheut · a Sombra",
+		"key": "V",
+		"description": "Senu solta a própria sombra: ela passa grades e água funda e aciona o mecanismo; o corpo tem 12 s para fazer o mesmo.",
+	},
 }
 
 static func has(data: Dictionary, id: String) -> bool:

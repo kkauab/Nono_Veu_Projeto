@@ -38,6 +38,8 @@ const PASSAGES := [
 	{"rect": Rect2i(-9, 40, 5, 3), "room": "cata_tumba"},
 	{"rect": Rect2i(-5, 5, 5, 3), "room": "cata_nichos"},
 	{"rect": Rect2i(-14, -6, 3, 5), "room": "cata_velado", "secret": true},
+	# O nicho atrás da segunda cabeça, fechado por grade até as duas vozes falarem juntas (entrega 2).
+	{"rect": Rect2i(42, 15, 3, 2), "room": "cata_vozes"},
 ]
 const PASSAGE_COLOR := Color("5d5c60")
 
@@ -45,7 +47,9 @@ const PASSAGE_COLOR := Color("5d5c60")
 const WELL := Rect2i(5, 5, 3, 3)
 
 ## Nível Alagado: pedra seca, fossas fundas (não se atravessam); o resto é água rasa.
-const DRY := [Rect2i(26, 21, 2, 3), Rect2i(14, 22, 2, 3), Rect2i(14, 28, 2, 2), Rect2i(20, 22, 2, 2)]
+## A ilha do afogado no meio da primeira fossa. O tile ao sul dela continua fundo: lá a pedra
+## sobe quando a sombra pisa a placa (catacombs_puzzles.gd).
+const DRY := [Rect2i(26, 21, 2, 3), Rect2i(14, 22, 2, 3), Rect2i(14, 28, 2, 2), Rect2i(20, 22, 2, 2), Rect2i(17, 19, 1, 1)]
 const DEEP := [Rect2i(16, 18, 3, 3), Rect2i(22, 19, 2, 6), Rect2i(18, 25, 2, 4), Rect2i(25, 26, 2, 2)]
 
 ## Galeria dos Nichos: quatro por quatro encontros de 2 × 2 tiles, ligados por estes vãos.
@@ -80,11 +84,60 @@ const SECRET_NOUS := "nous_cata_velado"
 const ID_SHORTCUT := "cata_atalho"
 const ID_VEIL := "cata_parede_velada"
 
+## Entrega 2: os três enigmas do Sheut (catacombs_puzzles.gd). IDs novos em `collected`.
+const ID_SHEUT := "cata_sheut"
+const ID_SHADOW_GRATE := "cata_grade_sombra"
+const ID_DROWNED := "cata_ponte_afogado"
+const ID_OFFERING := "cata_oferenda_afogado"
+const ID_VOICES := "cata_duas_vozes"
+## Migração em memória: quem já tinha chegado à Capela antes do lacre fica com a Tumba aberta.
+const ID_TUMB_FREE := "cata_tumba_livre"
+const ID_E2 := "cata_e2"
+
+## Peças dos enigmas, em coordenadas locais. Grades: pontas a e b, na arte da grade do aqueduto.
+const PUZZLE := {
+	# Câmara da Sombra: um tile mais fundo que no desenho, para o corpo ficar no corredor, longe do pilar.
+	# A alavanca fica junto à parede oeste: no meio do corredor, a tela a punha em cima do pilar do nicho.
+	"shadow_grate": [Vector2(37.5, 12.5), Vector2(40.5, 12.5)], "shadow_lever": Vector2(38.2, 14.2),
+	"shadow_read": Vector2(38.9, 11.85), "rite_stop": Vector2(39, 7.15),
+	# Nível Alagado: a placa ocupa a ilha; o degrau é o tile ao sul dela.
+	"drowned_plate": Vector2(17, 19), "drowned_step": Vector2i(17, 20), "drowned_ashore": Vector2(17, 21.5),
+	# A sombra sem corpo que, antes da pedra subir, cruza a água funda até a ilha e some.
+	"drowned_passer": [Vector2(17.4, 22.3), Vector2(17, 21.4), Vector2(17, 19)],
+	# Salão das Duas Vozes: F no salão, S no nicho atrás da cabeça B. F fica na linha reta entre a
+	# porta norte e a oeste (x + y = 56): quem entra pelo centro ou pela direita e só aperta para a
+	# esquerda pisa nela; pela faixa esquerda (x = 38), passa ao lado.
+	"voice_was": Vector2(35.7, 20.3), "voice_would": Vector2(43.0, 15.5), "voices_floor": Vector2(39.6, 22.4),
+	# Sulcos de cada placa até a sua metade do desenho, só nos eixos do piso (na diagonal da tela um
+	# traço reto vira poste). O de S sai pela grade, corre rente à parede norte, atrás da cabeça B,
+	# e desce pela boca da porta.
+	"groove_was": [Vector2(35.7, 20.72), Vector2(35.7, 22.03), Vector2(37.91, 22.03)],
+	"groove_would": [Vector2(43.0, 15.92), Vector2(43.0, 17.0), Vector2(39.23, 17.0), Vector2(39.23, 20.71)],
+	"voices_head_a": Vector2(35.0, 26.0),
+	"niche_grate": [Vector2(41.5, 16.5), Vector2(44.5, 16.5)], "niche_ashore": Vector2(43.0, 17.6),
+	# Tumba das Irmãs: o lacre no meio da passagem da Capela.
+	"tomb_seal": [Vector2(2.5, 30.5), Vector2(5.5, 30.5)], "tomb_read": Vector2(4.0, 29.75), "tomb_ashore": Vector2(4.0, 28.9),
+}
+const PUZZLE_TEXTS := {
+	"pedestal_after": ["O pedestal sem dono", "Um pedestal baixo, gasto por pés descalços. A sombra pintada na pedra agora tem dono.\n\nQuando Senu se move, ela se move um instante antes."],
+	"rite": ["A sombra se solta", "A lâmpada se acende atrás do pedestal. A sombra de Senu se alonga até a pintura, cabe nela e volta, um passo à frente do corpo."],
+	"shadow_grate": ["Uma grade baixa", "A alavanca está a dois passos, do outro lado. Nenhum braço alcança."],
+	"shadow_grate_sheut": ["Uma grade baixa", "A alavanca está a dois passos, do outro lado. Nenhum braço alcança.\n\nMas a sombra de Senu cabe entre as barras (V)."],
+	"offering": ["A oferenda do afogado", "Debaixo da laje, um vaso lacrado com cera e um punhado de óbolos. No lacre, um nome raspado e, por cima, outro, escrito por mão diferente.\n\nAlguém pagou para que este morto fosse lembrado. Outro alguém pagou para que fosse lembrado com outro nome."],
+	"voices_open": ["As duas bocas", "Agora as duas falam juntas, e a frase é uma só:\n\n«Duas irmãs choravam por quem não tinha ninguém. Uma lembrava o que foi; a outra, o que poderia ter sido. Um dia choraram por um homem que ainda não tinha morrido.»\n\nSenu espera o resto. As bocas dizem só: «Ainda não.»"],
+	# Só na terceira tentativa errada: lembra que as duas querem peso ao mesmo tempo, sem dizer
+	# quem fica e quem vai (isso é a descoberta).
+	"voices_hint": "Uma boca lembra o que foi; a outra espera o que seria. Nenhuma fala sozinha.",
+	"tomb_seal": ["O lacre da Tumba", "Cordas de linho atravessam a passagem e se prendem num lacre de barro. Nele, duas bocas costuradas.\n\nSó falando juntas elas o desfazem."],
+}
+const PUZZLE_LABELS := {"shadow_lever": "Puxar a alavanca", "shadow_read": "Examinar a grade", "offering": "Recolher a oferenda", "tomb_read": "Examinar o lacre"}
+
 ## Inimigos comuns, renovados a cada torre. O do Nicho Velado é um Apagado e não volta.
 const ENEMIES := [
 	{"id": "conviva_01", "tile": Vector2(22.6, 9.4), "archetype": "guard"},
 	{"id": "conviva_02", "tile": Vector2(28.2, 8.6), "archetype": "guard"},
-	{"id": "conviva_03", "tile": Vector2(24.4, 1.4), "archetype": "keeper"},
+	# O guardião serve a mesa pelo lado aberto do triclínio: de lá chega à entrada sem contornar leitos.
+	{"id": "conviva_03", "tile": Vector2(24.0, 8.3), "archetype": "keeper"},
 	{"id": "voz_que_foi", "tile": Vector2(36, 25.2), "archetype": "lancer"},
 	{"id": "voz_que_seria", "tile": Vector2(43, 21.6), "archetype": "runner"},
 	{"id": "afogado_01", "tile": Vector2(24.8, 18.4), "archetype": "guard"},
@@ -162,7 +215,7 @@ const BLOCKS := [
 ## Luz quente no chão: [tile, raio em px].
 const LIGHTS := [
 	[Vector2(3.5, .3), 92.0], [Vector2(.3, 3.6), 92.0], [Vector2(5, -4.3), 74.0], [Vector2(9.6, 2.9), 70.0],
-	[Vector2(20.5, 1.3), 100.0], [Vector2(27.0, 1.3), 100.0], [Vector2(39, 3.0), 118.0],
+	[Vector2(20.5, 1.3), 100.0], [Vector2(27.0, 1.3), 100.0], [Vector2(39, 3.0), 118.0], [Vector2(36.0, 4.0), 70.0],
 	[Vector2(36.6, 17.5), 104.0], [Vector2(33.5, 19.6), 104.0], [Vector2(26.9, 21.0), 84.0], [Vector2(13.9, 28.9), 84.0], [Vector2(14.0, 21.9), 70.0],
 	[Vector2(-.5, 20.2), 92.0], [Vector2(-.5, 25.4), 92.0], [Vector2(6.8, 25.4), 70.0],
 	[Vector2(1.4, 34.6), 112.0], [Vector2(7.0, 34.6), 112.0], [Vector2(-3.5, 47.6), 96.0],
@@ -182,6 +235,10 @@ const TEXTS := {
 	"lament": ["A parede das carpideiras", "Mulheres pintadas em fila, os braços erguidos. Eram pagas para chorar por quem não tinha família, e por isso sabiam o nome de todos.\n\nDuas foram raspadas, lado a lado. A tinta em volta delas é nova."],
 	"tombs": ["Os dois sarcófagos", "Dois sarcófagos iguais, vazios. Nas tampas, o mesmo rosto. Em uma o nome foi escrito da direita para a esquerda; na outra, da esquerda para a direita.\n\nNão há pegadas no pó. Nem as de Senu."],
 	"scripture": ["A Porta das Inscrições", "Uma porta coberta de escrita, do chão à verga. As linhas mudam enquanto Senu lê: alguém ainda está corrigindo o texto.\n\nNão há fechadura. Falta uma palavra."],
+	# Depois das Irmãs do Eco (catacombs_life.gd troca o texto das três peças).
+	"lament_after": ["A parede das carpideiras", "Mulheres pintadas em fila, os braços erguidos. Eram pagas para chorar por quem não tinha família, e por isso sabiam o nome de todos.\n\nDuas figuras, lado a lado. A tinta ainda está úmida."],
+	"tombs_after": ["Os dois sarcófagos", "As tampas estão fechadas. Em uma o nome vai da direita para a esquerda: Tabes. Na outra, da esquerda para a direita: Sebat.\n\nHá pegadas no pó. São as de Senu."],
+	"scripture_after": ["A Porta das Inscrições", "Uma porta coberta de escrita, do chão à verga. Duas linhas pararam de mudar.\n\nAinda falta uma palavra."],
 	"grate": ["Uma grade de bronze", "A tranca está do outro lado. Por entre as barras vem cheiro de incenso e, mais fundo, um choro baixo."],
 	"grate_inside": ["Uma grade de bronze", "Deste lado se vê a tranca: um braço de bronze que desce até a alavanca no chão. Do outro lado, o poço da Rotunda responde a cada passo."],
 	"veil": ["Uma laje sem nome", "Entre tantos nichos, uma laje lisa, sem nome nenhum. Um vento frio passa por baixo dela."],
@@ -195,20 +252,37 @@ static var _solids := {}
 
 
 ## O que Senu procura aqui embaixo, para o caderno de missões.
-static func objective(collected: Array) -> String:
+static func objective(collected: Array, defeated := []) -> String:
+	if sisters_won(defeated):
+		return "As vozes se calaram. A palavra da última porta não está aqui embaixo."
 	if not ID_SHORTCUT in collected:
 		return "Atravesse as Catacumbas e encontre a Capela do Lamento."
+	if not tomb_open(collected, defeated):
+		return "A Tumba das Irmãs está lacrada. Faça as duas vozes falarem juntas."
 	return "Siga as vozes até a Tumba das Irmãs."
 
 
+## As Irmãs do Eco caíram: só a vitória conta, não o Nous que elas deixam.
+static func sisters_won(defeated: Array) -> bool:
+	return "irmas_do_eco" in defeated
+
+
+## O lacre da Tumba está aberto: as duas vozes falaram, o save é de antes do lacre, ou as Irmãs já
+## caíram (quem as venceu com o lacre aberto por engano não fica preso nem trancado fora).
+static func tomb_open(collected: Array, defeated := []) -> bool:
+	return ID_VOICES in collected or ID_TUMB_FREE in collected or sisters_won(defeated)
+
+
 ## A missão do caderno, à parte da travessia do Porto. Aparece depois do limiar.
-static func quest(collected: Array) -> Dictionary:
+static func quest(collected: Array, defeated := []) -> Dictionary:
+	var won := sisters_won(defeated)
 	return {
 		"id": "main_catacombs", "category": "main", "name": "As vozes sob o Porto",
-		"giver": "Descida pelo limiar", "done": false,
-		"objective": objective(collected),
+		"giver": "Descida pelo limiar", "done": won,
+		"objective": objective(collected, defeated),
 		"flavor": "Uma escada desce no escuro do limiar. Lá embaixo, o som dos passos de Senu chega antes dos passos.",
-		"steps": [["Erga a grade da Capela do Lamento", ID_SHORTCUT in collected], ["Siga as vozes até a Tumba das Irmãs", false]],
+		"steps": [["Receba a sombra do pedestal sem dono", ID_SHEUT in collected], ["Erga a grade da Capela do Lamento", ID_SHORTCUT in collected],
+			["Rompa o lacre da Tumba das Irmãs", tomb_open(collected, defeated)], ["Siga as vozes até a Tumba das Irmãs", won]],
 		"reward": "O que as vozes guardam"
 	}
 
@@ -332,12 +406,24 @@ static func room_name(id: String) -> String:
 	return str(room(id).get("name", ""))
 
 
-## O nome que o HUD mostra: `area` fora das Catacumbas; `previous` entre um tile e outro.
+## Um tile do mundo está dentro da própria sala, e não no corredor que leva a ela.
+static func in_room(tile: Vector2, id: String) -> bool:
+	return Rect2i(room(id).get("rect", Rect2i())).has_point(Vector2i(tile.round()) - ORIGIN)
+
+
+## O nome que o HUD mostra: `area` fora das Catacumbas; `previous` entre um tile e outro e nos
+## corredores, até Senu entrar na sala. Quem acaba de descer ainda não tem sala anterior: o
+## patamar da escada já diz o nome da Rotunda.
 static func area_name(tile: Vector2, area: String, previous: String) -> String:
 	if not has_point(tile):
 		return area
-	var here := room_name(room_at(tile))
-	return here if here != "" else (previous if previous != "" else area)
+	var id := room_at(tile)
+	var here := room_name(id)
+	if here == "":
+		return previous if previous != "" else area
+	if not in_room(tile, id) and ROOMS.any(func(entry): return entry["name"] == previous):
+		return previous
+	return here
 
 
 static func sound(id: String) -> String:

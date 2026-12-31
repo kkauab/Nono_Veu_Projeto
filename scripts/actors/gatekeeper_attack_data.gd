@@ -4,17 +4,18 @@ const PATH := "res://resources/bosses/gatekeeper_attacks.json"
 const ISO_Y := .70
 static var _data: Dictionary = {}
 
-static func load_data() -> Dictionary:
-	if not _data.is_empty(): return _data
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+## `path` abre os golpes de outro chefe no mesmo formato; cada arquivo é lido uma vez.
+static func load_data(path := PATH) -> Dictionary:
+	if _data.has(path): return _data[path]
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not parsed is Dictionary or parsed.get("version") != 1:
-		push_error("Invalid Gatekeeper attack JSON")
+		push_error("Invalid attack JSON: " + path)
 		return {}
-	_data = parsed
-	return _data
+	_data[path] = parsed
+	return parsed
 
-static func definition(id: String) -> Dictionary:
-	return load_data().get("attacks", {}).get(id, {})
+static func definition(id: String, path := PATH) -> Dictionary:
+	return load_data(path).get("attacks", {}).get(id, {})
 
 static func contact_time(attack: Dictionary) -> float:
 	var result := 0.0

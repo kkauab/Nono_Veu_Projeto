@@ -31,6 +31,9 @@ const PROFILES := {
 	"vault": {"bed": "crypt", "bed_db": -16.0, "wind_db": -42.0, "sacred": false, "light": Color(.70, .73, .88)},
 	"flooded": {"bed": "water", "bed_db": -17.0, "wind_db": -42.0, "sacred": false, "light": Color(.62, .75, .84)},
 	"tomb": {"bed": "crypt", "bed_db": -21.0, "wind_db": -46.0, "sacred": false, "light": Color(.63, .62, .82)},
+	# Casa da Vida (life_house_layout.gd "sound"): quase só a música; na Ala dos Nomes, a cripta ao longe.
+	"scribes": {"bed": "", "bed_db": -60.0, "wind_db": -36.0, "sacred": false, "light": Color(.98, .93, .84)},
+	"names": {"bed": "crypt", "bed_db": -26.0, "wind_db": -42.0, "sacred": false, "light": Color(.80, .85, 1.0)},
 	"forge": {"bed": "forge", "bed_db": -19.0, "wind_db": -23.0, "sacred": false, "light": Color(1.0, .89, .78)},
 	"bells": {"bed": "chimes", "bed_db": -21.0, "wind_db": -19.0, "sacred": true, "light": Color(1.0, .98, .92)},
 	"observatory": {"bed": "chimes", "bed_db": -30.0, "wind_db": -17.0, "sacred": true, "light": Color(.86, .88, 1.0)},

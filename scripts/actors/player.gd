@@ -7,6 +7,8 @@ signal combat_feedback(text: String, color: Color)
 signal attack_resolved(attacker: Node, result: int)
 ## Um golpe da arma na mão acertou um inimigo (domínio das famílias de armas, fase 3).
 signal enemy_struck(weapon_id: String)
+## Cada golpe ou poder de contato da arma, acerte ou não: para o que se corta sem ser inimigo.
+signal blow_swept(origin: Vector2, reach: float, arc: float, direction: Vector2)
 enum AttackResult { EVADED, HIT, PARRIED, PERFECT_PARRY }
 
 const ISO_Y: float = 0.70
@@ -31,6 +33,7 @@ const Families = preload("res://scripts/progression/weapon_families.gd")
 const Inscriptions = preload("res://scripts/progression/weapon_inscriptions.gd")
 const SkillCatalog = preload("res://scripts/progression/skill_catalog.gd")
 const TreeCombat = preload("res://scripts/progression/tree_combat.gd")
+const Sheut = preload("res://scripts/progression/soul_sheut.gd")
 
 @export var move_speed: float = 80.0
 @export var sprint_multiplier: float = 1.70
@@ -795,6 +798,7 @@ func _apply_attack() -> void:
 
 
 func _damage_nearby(amount: int, reach: float, arc: float, direction: Vector2, stagger: bool) -> void:
+	blow_swept.emit(global_position, reach, arc, direction)
 	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
 		if not enemy is Node2D or not enemy.has_method("receive_hit"):
 			continue
@@ -803,6 +807,8 @@ func _damage_nearby(amount: int, reach: float, arc: float, direction: Vector2, s
 		var radius: float = 11.0
 		if bool(body.get("is_boss")):
 			radius = 18.0
+		elif "hit_radius" in body:
+			radius = float(body.get("hit_radius"))
 		if offset.length() <= reach + radius and (offset.length() < 5.0 or direction.dot(offset.normalized()) >= cos(arc * 0.5)):
 			_damage_enemy(body,amount,stagger,global_position)
 
@@ -818,7 +824,7 @@ func _damage_enemy(body: Node2D,amount: int,stagger: bool,origin: Vector2) -> bo
 		amount = TreeCombat.glyph_scaled(amount, glyph, tree)
 		stagger = TreeCombat.mind_stagger(glyph, body, tree) or stagger
 		_note_affinity(body, glyph)
-	amount = TreeCombat.marked_scaled(amount, body)
+	amount = Sheut.spend_mark(amount, TreeCombat.marked_scaled(amount, body), body)
 	TreeCombat.before_hit(body, _tree_heavy, tree)
 	body.call("receive_hit",amount,origin,stagger)
 	_fx.enemy_hit(body,stagger,bool(body.get("dead")),equipped_weapon().category=="leve")

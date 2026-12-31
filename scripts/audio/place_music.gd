@@ -25,6 +25,10 @@ const ROOM_THEME := {
 }
 const SEA_THEME := "ilhas"
 const ARENA := "b1"
+const CatacombsPlan = preload("res://scripts/world/catacombs_layout.gd")
+const Layout = preload("res://scripts/world/port_layout.gd")
+const Sisters = preload("res://scripts/world/sisters_link.gd")
+const QUIET_VAULTS := ["cata_tumba", "cata_sombra"]
 
 const BASE_DB := -8.0
 const HOUSE_DB := -6.0
@@ -103,6 +107,12 @@ func theme_here() -> String:
 	# A arena fica muda até o Porteiro cair: o silêncio anuncia a luta.
 	if room == ARENA and not bool(game.store.data["flags"]["boss"]):
 		return SILENCE
+	# Nas Catacumbas, a Tumba e a Câmara da Sombra também calam, pelo mesmo motivo. Com as Irmãs
+	# em paz, a Tumba ganha a música da área.
+	if room == "a02":
+		var vault := CatacombsPlan.room_at(Layout.unproject(game.player.position))
+		if vault in QUIET_VAULTS and not (vault == "cata_tumba" and Sisters.won(game)):
+			return SILENCE
 	return str(ROOM_THEME.get(room, SILENCE))
 
 
@@ -110,7 +120,7 @@ func theme_here() -> String:
 func hushed() -> bool:
 	if game.opening_active or game.player == null or game.hud == null:
 		return true
-	if str(game.hud.overlay) == "cena":
+	if str(game.hud.overlay) == "cena" or Sisters.active(game):
 		return true
 	return is_instance_valid(game.boss) and bool(game.boss.get("encounter_active"))
 

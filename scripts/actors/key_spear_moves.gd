@@ -52,6 +52,7 @@ func advance(actor: Node2D,delta: float) -> void:
 	_wave_elapsed+=delta
 	var data:=definition("power")
 	var radius:=float(data["radius"])*minf(1,_wave_elapsed/float(data["wave_seconds"]))
+	if actor.has_signal("blow_swept"):actor.emit_signal("blow_swept",_wave_origin,radius,TAU,Vector2.RIGHT)
 	for enemy in actor.get_tree().get_nodes_in_group("enemies"):
 		if not enemy is Node2D or bool(enemy.get("dead")) or _wave_hits.has(enemy.get_instance_id()):continue
 		var offset: Vector2=actor.call("_metric",enemy.global_position-_wave_origin)

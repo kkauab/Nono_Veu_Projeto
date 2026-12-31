@@ -4,7 +4,10 @@ extends RefCounted
 ## marcada como nova até ser lida (flag "nota_<id>", gravada com o resto do save nas torres).
 ##
 ## Texto: parágrafos simples. {…} marca uma fala citada (tinta de lacre) e ~palavra~ uma palavra
-## riscada. unlock: {} sempre; {"flag": x}; {"any": [flags]}; {"visited": sala}.
+## riscada. unlock: {} sempre; {"flag": x}; {"any": [flags]}; {"visited": sala}; {"collected": id};
+## {"defeated": id}; {"alive": id} enquanto não foi vencido. Um parágrafo também pode ser
+## [regra, texto] e só aparece com a regra cumprida (`written`).
+## loose: folha solta, fora da numeração do capítulo; não conta como página em branco.
 
 const CHAPTER := "Capítulo I · O despertar do discípulo"
 const ENTRIES := [
@@ -58,13 +61,49 @@ const ENTRIES := [
 			"Desci até o limiar das Catacumbas. Lá embaixo, o eco devolve as palavras um pouco erradas, como um copista cansado.",
 			"Iri passou por aqui. Reconheço o jeito dele de alinhar os glifos nas paredes.",
 			"O livro que o homem de bronze me deu ainda tem muitas páginas em branco. Amanhã continuo."]},
+	{"id": "casa_da_vida", "numeral": "IX", "title": "O outro registro", "place": "Casa da Vida", "moment": "Sala do Registro",
+		"unlock": {"collected": "vida_registro"},
+		"text": [
+			[{"alive": "vida_arquivista"}, "Achei meu nome inteiro."],
+			[{"defeated": "vida_arquivista"}, "Achei meu nome inteiro. {“Escreve o que eu não pude.”}"],
+			"Se este registro é o verdadeiro, quem precisou do outro?"]},
+	{"id": "estelas", "numeral": "", "title": "Nomes na pedra", "place": "Arquivo dos Nomes Velados", "moment": "folha solta", "loose": true,
+		"unlock": {"any": ["vida_estela_1", "vida_estela_2", "vida_estela_3", "vida_estela_4", "vida_estela_5"]},
+		"text": [
+			"Copio as estelas como estão, para não confiar só na memória.",
+			[{"flag": "vida_estela_1"}, "{“Neferu, padeira. O cais acordava com o cheiro do seu forno.”}"],
+			[{"flag": "vida_estela_2"}, "{“Senbi, remador. Levou todos à outra margem e voltou sozinho.”}"],
+			[{"flag": "vida_estela_3"}, "{“Iahmes, ferreiro. Nenhum barco seu perdeu um cravo.”}"],
+			[{"flag": "vida_estela_4"}, "{“Taheret, tecelã. Fez uma vela inteira, sem emenda.”}"],
+			[{"flag": "vida_estela_5"}, "Numa delas rasparam o começo: {“…, das marés. Contou sete cheias antes de contar nomes.”}"],
+			[{"flag": "vida_khaemu"}, "O nome que faltava ao Registro é Khaemu, escriba das marés."]]},
+	{"id": "pagina_iri", "numeral": "", "title": "A página de Iri", "place": "Nicho Selado", "moment": "folha solta", "loose": true,
+		"unlock": {"collected": "vida_nicho_diario"},
+		"text": [
+			"Uma folha do diário de Iri, dobrada sobre a mesa. A letra é dele.",
+			"{“O escriba me mostrou a sala de baixo. Disse que um nome guardado por uma só pessoa já está meio perdido. Perguntei como se guarda melhor. Ele riu e me deu água para a tinta.”}"]},
 ]
 
 static func unlocked(entry: Dictionary, data: Dictionary) -> bool:
-	var rule: Dictionary = entry.get("unlock", {})
+	return _met(entry.get("unlock", {}), data)
+
+## A entrada como está escrita agora: só os parágrafos cuja regra já se cumpriu.
+static func written(entry: Dictionary, data: Dictionary) -> Dictionary:
+	var result := entry.duplicate()
+	result["text"] = entry["text"].filter(func(part): return part is String or _met(part[0], data)).map(func(part): return part if part is String else part[1])
+	return result
+
+## Quantas páginas do capítulo ainda não foram escritas.
+static func blanks(data: Dictionary) -> int:
+	return ENTRIES.filter(func(entry): return not entry.has("loose") and not unlocked(entry, data)).size()
+
+static func _met(rule: Dictionary, data: Dictionary) -> bool:
 	var flags: Dictionary = data.get("flags", {})
 	if rule.has("flag"): return bool(flags.get(rule["flag"], false))
 	if rule.has("visited"): return rule["visited"] in data.get("visited", [])
+	if rule.has("collected"): return rule["collected"] in data.get("collected", [])
+	if rule.has("defeated"): return rule["defeated"] in data.get("defeated", [])
+	if rule.has("alive"): return rule["alive"] not in data.get("defeated", [])
 	if rule.has("any"):
 		for flag in rule["any"]:
 			if bool(flags.get(flag, false)): return true

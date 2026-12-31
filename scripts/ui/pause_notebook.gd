@@ -394,15 +394,18 @@ func _draw_settings() -> void:
 	var r_right := RIGHT_X + COLUMN
 	Ink.heading(self, _ui_scale, "Controles · movimento", Vector2(RIGHT_X, TOP), r_right, Ink.INK if page == "controls" or _hot("NotebookControls") else Ink.NOTE)
 	var y := TOP + 42.0
+	# Com a segunda alma (o Sheut, 29/12/2026) a página não cabe: as linhas se aproximam 3 px.
+	var souls := _soul_keys()
+	var row := KEY_ROW - (3.0 if souls.size() > 1 else 0.0)
 	for entry in MOVEMENT:
 		_key_row(entry[0], entry[1], y, r_right)
-		y += KEY_ROW
+		y += row
 	y += 6.0
 	Ink.heading(self, _ui_scale, "Combate", Vector2(RIGHT_X, y), r_right, Ink.INK)
 	y += 42.0
-	for entry in COMBAT + _soul_keys():
+	for entry in COMBAT + souls:
 		_key_row(entry[0], entry[1], y, r_right)
-		y += KEY_ROW
+		y += row
 	y += 4.0 + Ink.paragraph(self, _ui_scale, "O mouse mira: esquerdo ataca, direito apara. Setas também andam. * Aprenda essa Emanação antes.", Vector2(RIGHT_X, y + 4), COLUMN, Ink.BODY, Ink.NOTE, 36)
 	set_meta("controls_bottom", y)
 

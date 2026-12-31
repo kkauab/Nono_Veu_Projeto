@@ -28,6 +28,8 @@ const CornerNotice = preload("res://scripts/ui/corner_notice.gd")
 const InteractionPrompt = preload("res://scripts/ui/interaction_prompt.gd")
 const SeaNames = preload("res://scripts/world/sea_names.gd")
 const CatacombsPlan = preload("res://scripts/world/catacombs_layout.gd")
+const LifeHousePlan = preload("res://scripts/world/life_house_layout.gd")
+const Sisters = preload("res://scripts/world/sisters_link.gd")
 var game: Node2D
 var overlay := ""
 var message := ""
@@ -344,6 +346,7 @@ func _ask_new_journey() -> void:
 func _anchored_place() -> String:
 	var tower := str(game.store.data["checkpoint"]) + "_spawn"
 	if CatacombsPlan.MARKERS.has(tower): return CatacombsPlan.room_name(CatacombsPlan.room_at(CatacombsPlan.marker(tower)))
+	if LifeHousePlan.MARKERS.has(tower): return LifeHousePlan.room(LifeHousePlan.room_at(LifeHousePlan.marker(tower)))["name"]
 	var marker: Variant = Layout.MARKERS.get({"hub": "hub_spawn"}.get(game.store.data["checkpoint"], game.store.data["checkpoint"]))
 	if not marker is Vector2: return ""
 	var id := Layout.room_at(Layout.iso(marker))
@@ -604,14 +607,19 @@ func _draw_gameplay() -> void:
 		var active: Variant=game.boss.get("encounter_active")
 		if active==true or (active==null and hero.position.distance_to(game.boss.position)<240):
 			_draw_boss_bar(float(game.boss.health) / maxf(1, game.boss.max_health), game.boss.get("phase") == 2)
+	if overlay == "" and Sisters.active(game):
+		# As Irmãs não passam por game.boss: a barra lê a verdadeira.
+		var sister := Sisters.boss(game)
+		if sister != null and sister.get("struck") != false and float(sister.get("health")) > 0:
+			_draw_boss_bar(float(sister.get("health")) / maxf(1, float(sister.get("max_health"))), sister.get("half") == 2, "Irmãs do Eco", _bar_alpha)
 
 ## Nome do chefe e uma barra fina, sem caixa. Na segunda fase a barra fica cor de brasa.
-func _draw_boss_bar(health: float, desperate: bool) -> void:
-	_soft_text("O Porteiro Sem Nome", Vector2(480, 430), 40, CornerNotice.LIGHT, .5)
+func _draw_boss_bar(health: float, desperate: bool, title := "O Porteiro Sem Nome", alpha := 1.0) -> void:
+	_soft_text(title, Vector2(480, 430), 40, Color(CornerNotice.LIGHT, alpha), .5)
 	var track := Rect2(240, 440, 480, 6)
-	for ring in [4.0, 2.5, 1.0]: _pill(track.grow(ring), Color(CornerNotice.SHADE, .22))
-	_pill(track, Color(CornerNotice.SHADE, .8))
-	if health > 0: _pill(Rect2(track.position, Vector2(maxf(track.size.y, track.size.x * clampf(health, 0, 1)), track.size.y)), Color("d0603a") if desperate else CornerNotice.AMOUNT)
+	for ring in [4.0, 2.5, 1.0]: _pill(track.grow(ring), Color(CornerNotice.SHADE, .22 * alpha))
+	_pill(track, Color(CornerNotice.SHADE, .8 * alpha))
+	if health > 0: _pill(Rect2(track.position, Vector2(maxf(track.size.y, track.size.x * clampf(health, 0, 1)), track.size.y)), Color(Color("d0603a") if desperate else CornerNotice.AMOUNT, alpha))
 
 func _pill(rect: Rect2, color: Color) -> void:
 	var shape := StyleBoxFlat.new()
@@ -947,6 +955,28 @@ var _weapon_time := 0.0
 var _ready_flash := 0.0
 var _power_cooling := false
 
+## A barra das Irmãs clareia com um sinal ou Senu por baixo, e volta um instante depois.
+const BAR_FAINT := .3
+const BAR_AREAS := [Rect2(236, 436, 488, 14), Rect2(405, 410, 150, 26)]
+var _bar_alpha := 1.0
+var _bar_hold := 0.0
+
+func _tick_bar(delta: float) -> void:
+	_bar_hold = .35 if _under_bar() else maxf(0, _bar_hold - delta)
+	_bar_alpha = move_toward(_bar_alpha, BAR_FAINT if _bar_hold > 0 else 1.0, delta * (6.0 if _bar_hold > 0 else 2.5))
+
+func _under_bar() -> bool:
+	if not game.has_method("world_to_ui"): return false
+	var sister := Sisters.boss(game)
+	var signs: Variant = sister.get("signs") if sister != null else null
+	var corner: Vector2 = game.world_to_ui(Vector2.ZERO)
+	var zoom: Vector2 = game.world_to_ui(Vector2.ONE) - corner
+	var senu := Rect2(game.player.global_position + Vector2(-14, -60), Vector2(28, 64))
+	for area: Rect2 in BAR_AREAS:
+		var world := Rect2((_offset + area.position * _factor - corner) / zoom, area.size * _factor / zoom)
+		if world.intersects(senu) or (is_instance_valid(signs) and signs.touches(world)): return true
+	return false
+
 func _tick_hud(delta: float) -> void:
 	if game == null or not is_instance_valid(game.player) or game.get("store") == null: return
 	if overlay in ["intro", "new_journey"]: return
@@ -969,6 +999,10 @@ func _tick_hud(delta: float) -> void:
 	if area != _area_last:
 		_area_last = area
 		_area_time = 4.0
+	# O título da sala sai de cena assim que as Irmãs começam: a entrada delas não divide a tela.
+	if Sisters.active(game):
+		_area_time = maxf(0, minf(_area_time, 1.0) - delta * 2.0)
+		_tick_bar(delta)
 	var weapon = hero.equipped_weapon()
 	if weapon != null and Families.display_name(game.store.data, weapon) != _weapon_last:
 		_weapon_last = Families.display_name(game.store.data, weapon)
@@ -987,6 +1021,7 @@ func _area_name() -> String:
 	var house_id := str(game.get("inside_house"))
 	if HouseCatalog.HOUSES.has(house_id): area = HouseCatalog.HOUSES[house_id]["name"]
 	area = CatacombsPlan.area_name(PortLayout.unproject(game.player.global_position), area, _area_last) if is_instance_valid(game.get("player")) else area
+	area = LifeHousePlan.area_name(PortLayout.unproject(game.player.global_position), area, _area_last) if is_instance_valid(game.get("player")) else area
 	if game.get("at_sea") == true or bool(game.get_meta("swimming", false)): area = SeaNames.at(game.player.global_position, _area_last)
 	return area
 

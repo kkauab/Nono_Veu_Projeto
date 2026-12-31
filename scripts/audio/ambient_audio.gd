@@ -15,6 +15,7 @@ const Sfx = preload("res://scripts/audio/sfx.gd")
 const Layout = preload("res://scripts/world/port_layout.gd")
 const Profiles = preload("res://scripts/audio/ambient_profiles.gd")
 const CatacombsPlan = preload("res://scripts/world/catacombs_layout.gd")
+const LifeHousePlan = preload("res://scripts/world/life_house_layout.gd")
 
 const WIND_STREAM: AudioStream = preload("res://assets/audio/ambient/harbor_wind_loop.wav")
 const SANCTUARY_STREAM: AudioStream = preload("res://assets/audio/ambient/sanctuary_drone_loop.wav")
@@ -148,6 +149,8 @@ func location() -> String:
 		if CatacombsPlan.has_point(tile):
 			var vault := CatacombsPlan.room_at(tile)
 			return CatacombsPlan.sound(vault) if vault != "" else (current_profile if current_profile != "" else "vault")
+		if LifeHousePlan.has_point(tile):
+			return LifeHousePlan.sound(tile)
 	var room: Variant = game.get("current_room") if game != null else null
 	if room == null and is_instance_valid(_hero):
 		room = sector_at(_hero.global_position)

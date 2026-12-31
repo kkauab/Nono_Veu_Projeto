@@ -81,7 +81,7 @@ static func entries_for(data: Dictionary) -> Array[Dictionary]:
 		"steps": main_steps, "reward": "Passagem às Catacumbas"
 	}]
 	# Fase 6: a descida é outra missão (docs/CATACUMBAS.md).
-	if finished: result.append(CatacombsPlan.quest(data.get("collected", [])))
+	if finished: result.append(CatacombsPlan.quest(data.get("collected", []), data.get("defeated", [])))
 	for raw in Quests.entries(data):
 		var entry: Dictionary = raw.duplicate(true)
 		entry["id"] = "fisher"

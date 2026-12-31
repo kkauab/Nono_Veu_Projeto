@@ -7,7 +7,13 @@ signal syllable_played(speaker: String, expression: String, category: String, st
 
 const Banks = preload("res://scripts/audio/dialogue_babble_banks.gd")
 ## Quem não tem sílabas próprias empresta as de outro, num tom diferente: banco e altura.
-const BORROWED := {"PORTEIRO": ["PESCADOR", .74], "ECO": ["SENU", .8]}
+const BORROWED := {"PORTEIRO": ["PESCADOR", .74], "ECO": ["SENU", .8], "TABES": ["SENU", 1.2], "SEBAT": ["SENU", 1.38]}
+## O tom de quem fala sem retrato (`say`).
+const MOOD := {"TABES": "sad", "SEBAT": "concerned"}
+## Fala sem retrato: segundos entre sílabas, quantas letras vale cada uma e o teto por página.
+const SAY_BEAT := Vector2(.12, .17)
+const SAY_LETTERS := 3.6
+const SAY_MAX := 26
 const VOICES := 3
 const PITCH_SPREAD := .05
 const EMPHASIS_CHANCE := .3
@@ -26,6 +32,8 @@ var _last_remaining := 0.0
 var _last_stream: AudioStream
 var _ended := false
 var _rng := RandomNumberGenerator.new()
+## O que falta dizer em `say`: quem, quantas sílabas, a espera até a próxima e se é pergunta.
+var _said := {}
 
 func _ready() -> void:
 	if AudioServer.get_bus_index(BUS) < 0:
@@ -40,8 +48,30 @@ func _ready() -> void:
 		add_child(player)
 		_players.append(player)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	listen()
+	if not _said.is_empty():
+		_tick_say(delta)
+
+## Uma fala sem VeilPortraitDialogue: as Irmãs do Eco, no balão ou nas legendas da luta.
+func say(speaker: String, text: String) -> void:
+	_rng.seed = hash(speaker + "\n" + text)
+	_said = {"speaker": speaker, "left": clampi(roundi(text.length() / SAY_LETTERS), 2, SAY_MAX), "wait": .05, "question": text.strip_edges().ends_with("?")}
+
+func hush() -> void:
+	_said = {}
+
+func _tick_say(delta: float) -> void:
+	_said["wait"] -= delta
+	if _said["wait"] > 0.0: return
+	_said["wait"] = _rng.randf_range(SAY_BEAT.x, SAY_BEAT.y)
+	_said["left"] -= 1
+	var speaker: String = _said["speaker"]
+	var category := "emphasis" if _rng.randf() < EMPHASIS_CHANCE * .5 else "passage"
+	if _said["left"] <= 0:
+		category = "end_question" if _said["question"] else "end_statement"
+		_said = {}
+	_play(speaker, str(MOOD.get(speaker, "neutral")), category)
 
 ## Reads the dialogue state once; tests call it right after the dialogue tick.
 func listen() -> void:
@@ -65,14 +95,17 @@ func listen() -> void:
 	_last_mouth = mouth
 
 func _speak(speaker: String, expression: String, mouth: int) -> void:
-	var bank: Dictionary = (Banks.BANKS.get(BORROWED.get(speaker,[speaker])[0],{}) as Dictionary).get(expression,{})
-	if bank.is_empty(): return
 	var category := "passage"
 	if dialogue.delivery_remaining <= ENDING_WINDOW:
 		category = "end_question" if dialogue.full_text.strip_edges().ends_with("?") else "end_statement"
 		_ended = true
 	elif mouth == 2 and _rng.randf() < EMPHASIS_CHANCE:
 		category = "emphasis"
+	_play(speaker,expression,category)
+
+func _play(speaker: String, expression: String, category: String) -> void:
+	var bank: Dictionary = (Banks.BANKS.get(BORROWED.get(speaker,[speaker])[0],{}) as Dictionary).get(expression,{})
+	if bank.is_empty(): return
 	# Never the same syllable twice in a row.
 	var choices: Array = (bank[category] as Array).filter(func(stream): return stream != _last_stream)
 	var stream: AudioStream = choices[_rng.randi_range(0,choices.size()-1)]

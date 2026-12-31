@@ -111,6 +111,7 @@ func _ready() -> void:
 	add_child(gatekeeper_encounter)
 	gatekeeper_encounter.setup(self)
 	DeathShade.build(self)
+	Sheut.install(self)
 	if get_tree().has_meta("nono_autostart"):
 		get_tree().remove_meta("nono_autostart")
 		start_journey()
@@ -231,6 +232,8 @@ func _build_objects() -> void:
 	NamesGallery.build(self)
 	# Fase 6: Catacumbas do Eco, abaixo do limiar (módulo próprio; docs/CATACUMBAS.md).
 	Catacombs.build(self)
+	# Casa da Vida, atrás da porta do templo do Arquivo (módulo próprio; docs/CASA_DA_VIDA.md).
+	LifeHouse.build(self)
 	LoadingVeil.step(.84)
 	# Dia e noite: antes da vida, que precisa desviar dos postes novos (docs/DIA_E_NOITE.md).
 	DayNight.build(self)
@@ -302,7 +305,8 @@ func _physics_process(_delta: float) -> void:
 	# Dentro de uma casa, Layout.room_at responderia "p1" para qualquer tile; o setor
 	# continua sendo o distrito da porta, já visitado.
 	# Nas Catacumbas também: o distrito delas é o limiar (a02).
-	var room := "a02" if Catacombs.inside(self) else (current_room if Houses.inside(self) or NamesGallery.inside(self) else Layout.room_at(player.position))
+	# E na Casa da Vida: o distrito é o Arquivo.
+	var room := "a02" if Catacombs.inside(self) else "archive" if LifeHouse.inside(self) else (current_room if Houses.inside(self) or NamesGallery.inside(self) else Layout.room_at(player.position))
 	if room != current_room or room not in store.data["visited"]:
 		current_room = room
 		if room not in store.data["visited"]:
@@ -313,15 +317,17 @@ func _physics_process(_delta: float) -> void:
 			store.data["flags"]["complete"] = true
 			_save()
 			if gatekeeper_encounter == null or not gatekeeper_encounter.open_threshold(): hud.show_dialog("O eco se abre", "O Porteiro caiu. Além deste limiar, as vozes das Catacumbas esperam por Senu.\n\nUma escada se abre no chão do limiar. Ao norte, uma galeria estreita sobe na direção do santuário.")
+	# Com a sombra solta, o E e o aviso de interação são dela (soul_sheut.gd).
+	if Sheut.capturing(self): return
 	nearest = null
-	var distance := 43.0
+	var distance := INF
 	for item in get_tree().get_nodes_in_group("interactables"):
 		item.highlighted = false
 		if not item.active:
 			continue
 		var candidate: float = player.position.distance_to(item.position)
-		if candidate < distance:
-			distance = candidate
+		if candidate < 43.0 and candidate - item.priority < distance:
+			distance = candidate - item.priority
 			nearest = item
 	if nearest != null:
 		nearest.highlighted = true
@@ -423,6 +429,7 @@ func _senu_gesture(kind: String) -> void:
 		player.play_gesture("interagir", .55)
 
 func _rest_at_shrine(item: PortInteractable) -> bool:
+	if Sheut.refuses(self): return false
 	if _enemy_renewal_pending or Time.get_ticks_msec() < _tower_closed_until or (house_busy and not tower_travelling):
 		return false
 	var previous_checkpoint: String = store.data["checkpoint"]
@@ -701,12 +708,14 @@ func count_kill() -> void:
 		hud.toast("Visão do véu · +%d Nous" % tree_nous, Color("e8d6a0"), 2.5)
 
 func _on_player_died() -> void:
+	Sheut.on_death(self)
 	respawning = true
 	DeathShade.on_death(self)
 	hud.toast("A memória persiste. Retorne à última palavra.", Color("dfb5b0"), 2)
 	await get_tree().create_timer(1.5).timeout
 	player.reset_at(Layout.iso(checkpoints[store.data["checkpoint"]]))
 	Sea.respawn(self)
+	Catacombs.respawned(self)
 	var camera: Camera2D = player.get_node("IsometricCamera")
 	camera.reset_smoothing()
 	respawning = false
@@ -733,6 +742,7 @@ func _persist_progress() -> bool:
 	return success
 
 func objective() -> String:
+	if LifeHouse.inside(self): return LifeHouse.objective(self)
 	return Catacombs.objective(self) if Catacombs.inside(self) else port_objective()
 
 ## O da travessia do Porto, esteja Senu onde estiver.
@@ -909,6 +919,7 @@ var house_busy := false
 
 ## Posição de Senu no mapa do HUD: dentro de uma casa, a porta de fora.
 func map_position() -> Vector2:
+	if LifeHouse.inside(self): return LifeHouse.map_position()
 	return Catacombs.map_position() if Catacombs.inside(self) else Houses.map_position(self)
 
 # Lojas e bálsamo (Gustavo, 27/10/2026): regras em scripts/economy/shop_catalog.gd.
@@ -984,6 +995,8 @@ var tower_anchored_this_session := false
 const TreeCombat = preload("res://scripts/progression/tree_combat.gd")
 const NamesGallery = preload("res://scripts/world/names_gallery.gd")
 const Catacombs = preload("res://scripts/world/catacombs.gd")
+const LifeHouse = preload("res://scripts/world/life_house.gd")
+const Sheut = preload("res://scripts/progression/soul_sheut.gd")
 var _tree_kills := 0
 var _tower_closed_until := 0
 var _tower_modes: Array = []

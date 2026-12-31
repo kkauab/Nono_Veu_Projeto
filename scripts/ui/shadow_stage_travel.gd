@@ -20,6 +20,7 @@ const LAND := .5
 const PLACES := {
 	"hub": "santuario", "market_rest": "mercado", "caravan_rest": "caravanas", "oracle_rest": "observatorio",
 	"cistern_rest": "cisterna", "s1": "cais", "isle_rest": "ilha", "well_rest": "catacumbas", "lament_rest": "catacumbas",
+	"vida_rest": "santuario",
 }
 
 var from_tower := "hub"

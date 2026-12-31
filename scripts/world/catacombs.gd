@@ -13,9 +13,11 @@ const Bairros3D = preload("res://scripts/world/bairros_3d.gd")
 const Houses = preload("res://scripts/world/houses.gd")
 const Souls = preload("res://scripts/progression/soul_abilities.gd")
 const CryptEnemy = preload("res://scripts/actors/crypt_enemy.gd")
-const ErasedEnemy = preload("res://scripts/actors/erased_enemy.gd")
+const CryptErased = preload("res://scripts/actors/crypt_erased.gd")
 const Sfx = preload("res://scripts/audio/sfx.gd")
 const DeathShade = preload("res://scripts/world/death_shade.gd")
+const Puzzles = preload("res://scripts/world/catacombs_puzzles.gd")
+const Sheut = preload("res://scripts/progression/soul_sheut.gd")
 const SCRIPT_PATH := "res://scripts/world/catacombs.gd"
 
 const FADE := .3
@@ -26,6 +28,9 @@ const GOLD := Color("dcc28c")
 const VIOLET := Color("8a7fb8")
 ## Baixa o bastante para Senu, atrás dela, mostrar do peito para cima.
 const MAZE_HEIGHT := 20
+## A escada do limiar tem o pivô na quina da frente do buraco, como toda base pintada; o desenho
+## continua no mesmo lugar da tela, deslocado por esta medida a partir de THRESHOLD["descend"].
+const DESCENT_FRONT := Vector2(-28, 40)
 
 
 ## Escada, alavanca, grade, laje velada e pontos de leitura. O kind é o das peças de módulo
@@ -39,7 +44,22 @@ class CryptFixture extends PortInteractable:
 		kind = "isle_altar"
 		if piece == "veil":
 			add_to_group("veiled_walls")
+		elif piece == "lever":
+			# A sombra vinda da Rotunda passa a grade e puxa o atalho (catacombs_puzzles.gd).
+			add_to_group(Sheut.TARGETS)
 		super._ready()
+
+	func sheut_kind() -> String:
+		return "lever"
+
+	func promise_open(game) -> bool:
+		return Puzzles.shortcut_open(game)
+
+	func promise_kept(game) -> bool:
+		return Plan.ID_SHORTCUT in game.store.data["collected"]
+
+	func promise_undo(game) -> void:
+		Puzzles.shortcut_undo(game)
 
 	func extra_activate(game) -> bool:
 		return handler != null and handler.activate(game, self)
@@ -51,7 +71,11 @@ class CryptFixture extends PortInteractable:
 	func footprint() -> PackedVector2Array:
 		match piece:
 			"descend":
-				return PackedVector2Array([Vector2(-22, -9), Vector2(24, 14), Vector2(-28, 40), Vector2(-74, 17)])
+				# O buraco inteiro, atrás do pivô (a quina da frente).
+				var hole := PackedVector2Array()
+				for corner in [Vector2(-22, -9), Vector2(24, 14), Vector2(-28, 40), Vector2(-74, 17)]:
+					hole.append(corner - DESCENT_FRONT)
+				return hole
 			"lever":
 				return PackedVector2Array([Vector2(-14, -7), Vector2(0, -14), Vector2(12, -7), Vector2(0, 0)])
 		return PackedVector2Array()
@@ -83,6 +107,7 @@ class CryptFixture extends PortInteractable:
 
 	## A escada do limiar: desce na direção de quem olha, e os degraus somem no escuro.
 	func _draw_descent() -> void:
+		draw_set_transform(-DESCENT_FRONT)
 		var side := Vector2(23, 11.5)
 		var along := Vector2(-52, 26)
 		var hole := PackedVector2Array([-side, side, side + along, -side + along])
@@ -100,6 +125,7 @@ class CryptFixture extends PortInteractable:
 					draw_colored_polygon(part, Color("04080b").lerp(shape[1], light))
 		var breath := .10 + .05 * sin(time * 1.3)
 		draw_colored_polygon(hole, Color(VIOLET, breath))
+		draw_set_transform(Vector2.ZERO)
 
 
 ## Desenho preso à parede ou ao chão, abaixo dos atores: escada de chegada, porta e laje.
@@ -275,9 +301,11 @@ class CryptProp extends Node2D:
 				offset.x = -offset.x
 			if _hero.global_position.y < global_position.y:
 				var image: Image = art["image"]
-				var pixel := Vector2i(offset.round()) + (art["pivot"] as Vector2i) - Vector2i(0, 20)
-				if Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a > .5:
-					_target = .45
+				# O peito ou os pés atrás da peça: a cabeça das Duas Vozes escondia as pernas no caminho do nicho.
+				for lift in [20, 6]:
+					var pixel := Vector2i(offset.round()) + (art["pivot"] as Vector2i) - Vector2i(0, lift)
+					if Rect2i(Vector2i.ZERO, image.get_size()).has_point(pixel) and image.get_pixelv(pixel).a > .5:
+						_target = .45
 		if not is_equal_approx(modulate.a, _target) and not Bairros3D.Ticker.fading.has(self):
 			Bairros3D.Ticker.fading.append(self)
 
@@ -475,11 +503,14 @@ static func build(game) -> void:
 		game._add_item(id, "nous", Plan.marker(id), "Recolher Fragmento de Nous")
 	for id in MARKS:
 		_fixture(game, handler, "cata_" + id, id, Plan.marker(id), Plan.LABELS[id])
-	_fixture(game, handler, "cata_descida", "descend", Plan.THRESHOLD["descend"], "Descer às Catacumbas").destination = Plan.marker("arrival")
+	var descent := _fixture(game, handler, "cata_descida", "descend", Plan.THRESHOLD["descend"], "Descer às Catacumbas")
+	descent.destination = Plan.marker("arrival")
+	descent.position += DESCENT_FRONT
 	_fixture(game, handler, "cata_subida", "ascend", Plan.marker("ascend"), "Subir ao limiar").destination = Plan.THRESHOLD["outside"]
 	_wall_piece(game, "ascend", Vector2(4.5, -7.5))
 	_wall_piece(game, "scripture", Vector2(-9.5, 41))
 	_build_shortcut(game, handler)
+	Puzzles.build(game)  # entrega 2: os enigmas do Sheut
 	if ground.revealed:
 		_furnish_secret(game)
 	else:
@@ -488,6 +519,8 @@ static func build(game) -> void:
 	for spawn in Plan.ENEMIES:
 		_spawn(game, spawn)
 	_bind_hero.call_deferred(game, [ground, voices])
+	load("res://scripts/world/sisters_encounter.gd").build(game)  # o chefe da Tumba
+	load("res://scripts/world/catacombs_life.gd").build(game)  # vida: pegadas, gota, poço, bichos
 
 
 ## Senu nasce depois das peças: quem o observa ou persegue recebe a referência no quadro seguinte.
@@ -520,6 +553,7 @@ static func _free_shade(game) -> void:
 		shade.position = Layout.iso(Plan.SHADE_WAITS["door"])
 	elif not Plan.tiles(_has(game, Plan.ID_VEIL)).has(Vector2i(tile.round())):
 		shade.position = Layout.iso(Plan.at(Plan.SHADE_WAITS["slab"]))
+	Puzzles.free_shade(game)
 
 
 static func _build_maze(game) -> void:
@@ -626,7 +660,9 @@ static func _furnish_secret(game) -> void:
 	for prop in Plan.SECRET_PROPS:
 		_prop(game, prop)
 	game._add_item(Plan.SECRET_NOUS, "nous", Plan.marker(Plan.SECRET_NOUS), "Recolher o Nous escondido")
-	_connect_enemy(game, ErasedEnemy.new(), Plan.ERASED, "keeper")
+	_connect_enemy(game, CryptErased.new(), Plan.ERASED, "keeper")
+	# As peças do nicho entram na grade dos passos na próxima perseguição.
+	CryptEnemy._grid = null
 
 
 static func _spawn(game, spawn: Dictionary) -> void:
@@ -652,6 +688,9 @@ static func renew(game, present: Dictionary) -> void:
 	for spawn in Plan.ENEMIES:
 		if not present.has(spawn["id"]):
 			_spawn(game, spawn)
+	var sisters: Node = load("res://scripts/world/sisters_encounter.gd").node(game)
+	if sisters != null:
+		sisters.renew()
 
 
 # ---------------------------------------------------------------- estado
@@ -666,7 +705,7 @@ static func map_position() -> Vector2:
 
 
 static func objective(game) -> String:
-	return Plan.objective(game.store.data["collected"])
+	return Plan.objective(game.store.data["collected"], game.store.data["defeated"])
 
 
 static func _has(game, id: String) -> bool:
@@ -705,6 +744,8 @@ static func activate(game, item) -> bool:
 				var inner: Array = Plan.TEXTS["grate_inside"]
 				game.hud.show_dialog(inner[0], inner[1])
 				return true
+	if Puzzles.reads(game, item):
+		return true
 	if not Plan.TEXTS.has(item.piece):
 		return false
 	game.hud.show_dialog(Plan.TEXTS[item.piece][0], Plan.TEXTS[item.piece][1])
@@ -716,6 +757,9 @@ static func open_veil(game) -> bool:
 	if not game.store.collect(Plan.ID_VEIL, 0):
 		return false
 	for item in game.get_tree().get_nodes_in_group("veiled_walls"):
+		# O grupo também guarda a parede do Nicho da Casa da Vida.
+		if not item is CryptFixture:
+			continue
 		item.active = false
 		item.queue_free()
 	var slab: Variant = game.get_meta("catacombs_slab")
@@ -724,6 +768,7 @@ static func open_veil(game) -> bool:
 	var ground: Node2D = game.get_meta("catacombs_ground")
 	ground.revealed = true
 	ground.rebuild()
+	Puzzles.refresh_ground(game)
 	_furnish_secret(game)
 	_sound(game.player, "door_open")
 	game.hud.toast("A laje sem nome se abriu", NOTE, 4)
@@ -732,7 +777,7 @@ static func open_veil(game) -> bool:
 
 ## Escurece, muda Senu de lugar e clareia, como as portas das casas.
 static func travel(game, to: Vector2) -> bool:
-	if game.house_busy or game.respawning:
+	if game.house_busy or game.respawning or Sheut.refuses(game):
 		return false
 	game.house_busy = true
 	game.player.controls_enabled = false
@@ -761,6 +806,16 @@ static func arrive(game, to: Vector2) -> void:
 	if inside(game):
 		CryptEnemy._ensure_grid(game.actors)
 		return
+	_send_home(game)
+
+
+## Senu renasceu: numa torre daqui, nada muda; lá fora, quem o perseguia volta ao posto.
+static func respawned(game) -> void:
+	if not inside(game):
+		_send_home(game)
+
+
+static func _send_home(game) -> void:
 	for enemy in game.get_tree().get_nodes_in_group("crypt_enemies"):
 		enemy.go_home()
 

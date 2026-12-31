@@ -9,6 +9,7 @@ const SHADER = preload("res://assets/shaders/night_light.gdshader")
 const Houses = preload("res://scripts/world/houses.gd")
 const NamesGallery = preload("res://scripts/world/names_gallery.gd")
 const Catacombs = preload("res://scripts/world/catacombs.gd")
+const LifeHouse = preload("res://scripts/world/life_house.gd")
 ## Igual a MAX_LAMPS no shader.
 const MAX_LAMPS := 48
 const VIEW := Vector2(760, 480)
@@ -45,9 +46,9 @@ func _ready() -> void:
 	add_child(halos)
 
 
-## Sob o céu? Dentro de casa, na galeria e nas Catacumbas a hora não muda a luz.
+## Sob o céu? Dentro de casa, na galeria, nas Catacumbas e na Casa da Vida a hora não muda a luz.
 func outdoors() -> bool:
-	return not (Houses.inside(game) or NamesGallery.inside(game) or Catacombs.inside(game))
+	return not (Houses.inside(game) or NamesGallery.inside(game) or Catacombs.inside(game) or LifeHouse.inside(game))
 
 
 func _process(delta: float) -> void:
@@ -86,7 +87,7 @@ func _process(delta: float) -> void:
 		var flicker := 1.0 + .05 * sin(_time * 5.3 + lamp["phase"]) + .035 * sin(_time * 11.9 + lamp["phase"] * 2.3)
 		data[index] = Vector4(lamp["at"].x, lamp["at"].y, lamp["radius"] * (1.0 + (flicker - 1.0) * .4), power * flicker)
 		heights[index] = lamp["height"]
-		if power > 0.0:
+		if power > 0.0 and lamp.get("halo", true):
 			flames.append([lamp["at"] - Vector2(0, lamp["height"]), power * flicker])
 	_material.set_shader_parameter("lamps", data)
 	_material.set_shader_parameter("heights", heights)

@@ -15,10 +15,13 @@ const MAX_WIDTH := 600.0
 const OFFSET := Vector2(62, -54)
 ## Área livre dos outros elementos do HUD.
 const SAFE := Rect2(64, 392, 1792, 432)
+## A de uma peça que escolhe o lugar do convite (prompt_place): sobe até o título da área.
+const SAFE_CHOSEN := Rect2(64, 212, 1792, 640)
 const APPEAR := .16
 const GOLD := Color("e8c98c")
 
 var hud: Control
+var key := "E"
 var _target: Node2D
 var _caption := ""
 var _age := 0.0
@@ -60,11 +63,26 @@ func layout() -> Dictionary:
 	var row := roundf(px * LEADING)
 	var box := Vector2((KEY + GAP) * f + widest, maxf(KEY * f, row * lines.size()))
 	var screen: Vector2 = hud.game.call("world_to_ui", _target.global_position) if hud.game.has_method("world_to_ui") else _target.get_global_transform_with_canvas().origin
-	var at: Vector2 = ((screen - hud._offset) / maxf(.01, hud._factor) * 2.0 + OFFSET) * f
+	var foot: Vector2 = (screen - hud._offset) / maxf(.01, hud._factor) * 2.0 * f
+	var at := foot + OFFSET * f
+	var chosen: Variant = _chosen(foot, Rect2(at, box), f)
+	if chosen != null:
+		return {"f": f, "px": px, "row": row, "lines": lines, "rect": Rect2(chosen.round(), box)}
 	var limit := Rect2(SAFE.position * f, SAFE.size * f)
 	at.x = clampf(at.x, limit.position.x, maxf(limit.position.x, limit.end.x - box.x))
 	at.y = clampf(at.y, limit.position.y, maxf(limit.position.y, limit.end.y - box.y))
 	return {"f": f, "px": px, "row": row, "lines": lines, "rect": Rect2(at.round(), box)}
+
+## O lugar que a própria peça escolhe, para não tapar o que se precisa ver, ou null. Ela faz as
+## contas em pixels do mundo; aqui se passa da janela para o mundo e de volta.
+func _chosen(foot: Vector2, usual: Rect2, f: float) -> Variant:
+	if not _target.has_method("prompt_place") or not hud.game.has_method("world_to_ui"): return null
+	var step: Vector2 = hud.game.world_to_ui(_target.global_position + Vector2(64, 0)) - hud.game.world_to_ui(_target.global_position)
+	var zoom := step.x / 64.0 / maxf(.01, hud._factor) * 2.0 * f
+	if zoom <= 0.0: return null
+	var from := func(area: Rect2) -> Rect2: return Rect2(_target.global_position + (area.position - foot) / zoom, area.size / zoom)
+	var place: Variant = _target.prompt_place(from.call(usual), from.call(Rect2(SAFE_CHOSEN.position * f, SAFE_CHOSEN.size * f)))
+	return null if place == null else foot + (place - _target.global_position) * zoom
 
 func _draw() -> void:
 	_drawn = false
@@ -98,6 +116,6 @@ func _draw_key(box: Rect2, f: float, alpha: float) -> void:
 	cap.shadow_size = roundi(5 * f)
 	draw_style_box(cap, box)
 	var px := maxi(1, roundi(KEY_TEXT * f))
-	var wide := FACE.get_string_size("E", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var wide := FACE.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var at := box.position + Vector2((box.size.x - wide) * .5, (box.size.y - FACE.get_height(px)) * .5 + FACE.get_ascent(px))
-	draw_string(FACE, at.round(), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(GOLD, alpha))
+	draw_string(FACE, at.round(), key, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(GOLD, alpha))

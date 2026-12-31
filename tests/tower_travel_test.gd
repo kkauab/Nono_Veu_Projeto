@@ -156,11 +156,11 @@ func _world() -> void:
 	# Todas as torres: chão livre, câmera e setor certos.
 	world.store.data["flags"]["boss"] = true
 	world.store.data["towers"] = SaveStore.CHECKPOINTS.duplicate()
-	for id in ["isle_rest", "well_rest", "lament_rest", "s1", "cistern_rest", "caravan_rest", "market_rest", "oracle_rest"]:
+	for id in ["isle_rest", "vida_rest", "well_rest", "lament_rest", "s1", "cistern_rest", "caravan_rest", "market_rest", "oracle_rest"]:
 		world._tower_closed_until = 0
 		_check(world.activate(_near(world)), "Medita antes de ir a " + id)
 		await _seconds(.1)
-		_check(_panel(world) != null and Travel.destinations(world).size() == 8, "Oito destinos")
+		_check(_panel(world) != null and Travel.destinations(world).size() == 9, "Nove destinos")
 		await _go(world, id)
 		await _skip(world)
 		_check(world.store.data["checkpoint"] == id and player.controls_enabled and player.position.distance_to(_item(world, id).position) < 70.0, "Chegou a " + id)

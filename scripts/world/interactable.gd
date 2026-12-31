@@ -10,6 +10,8 @@ var label := ""
 var active := true
 var opened := false
 var highlighted := false
+## Quantos pixels mais perto a peça parece quando disputa o E com outra. O alcance não muda.
+var priority := 0.0
 var perceived := false
 var time := 0.0
 var puzzle_value := 0

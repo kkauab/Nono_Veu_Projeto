@@ -20,12 +20,22 @@ const GOLD := Color("c9a25a")
 const VIOLET := Color("8a7fb8")
 const PLASTER := Color("a59a84")
 const OCHRE := Color("9a5a3c")
+const SHADOW_INK := Color(.06, .06, .10, .74)
 ## Borda de cada lado do tile, no sentido horário do losango.
 const EDGES := {Vector2i(1, 0): [Vector2(32, 0), Vector2(0, 16)], Vector2i(0, 1): [Vector2(0, 16), Vector2(-32, 0)],
 	Vector2i(-1, 0): [Vector2(-32, 0), Vector2(0, -16)], Vector2i(0, -1): [Vector2(0, -16), Vector2(32, 0)]}
 
 var revealed := false
 var hero: Node2D
+## Relógio do fogo: a chama de cada braseiro e a poça de luz dele leem o mesmo tempo.
+var clock := 0.0
+## A Tumba na luta das Irmãs: altura das chamas dela e brilho do Selo no chão, de 0 a 1. Mude por
+## `dim_flames` e `glow_seal`, que chegam lá aos poucos. As duas carpideiras repintadas: `repaint`.
+var tomb_fire := 1.0
+var seal_glow := 0.0
+var repainted := false
+var _fire_goal := Vector2(1.0, 1.0)
+var _seal_goal := Vector2(0.0, 1.0)
 ## Chão pisável e fundo (água funda, poço), pelos tiles do mundo.
 var tiles := {}
 ## O chão mais a rocha do labirinto: até onde vai a sala, para as paredes.
@@ -39,6 +49,54 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_to_group("catacombs_ground")
 	rebuild()
+
+
+func _process(delta: float) -> void:
+	clock += delta
+	tomb_fire = move_toward(tomb_fire, _fire_goal.x, _fire_goal.y * delta)
+	seal_glow = move_toward(seal_glow, _seal_goal.x, _seal_goal.y * delta)
+
+
+func dim_flames(level: float, seconds := 1.0) -> void:
+	level = clampf(level, 0.0, 1.0)
+	_fire_goal = Vector2(level, absf(level - tomb_fire) / maxf(.01, seconds))
+
+
+func glow_seal(level: float, seconds := .8) -> void:
+	level = clampf(level, 0.0, 1.0)
+	_seal_goal = Vector2(level, absf(level - seal_glow) / maxf(.01, seconds))
+
+
+## Depois das Irmãs, as duas figuras raspadas da Capela aparecem pintadas.
+func repaint(done: bool) -> void:
+	if repainted == done:
+		return
+	repainted = done
+	var chunk := get_node_or_null("Sala_cata_lamento")
+	if chunk != null:
+		chunk.queue_redraw()
+
+
+## Quanto arde um fogo com este `stir`: só o ar parado da Tumba obedece a `dim_flames`.
+func fire_level(stir: float) -> float:
+	return tomb_fire if stir < 1.0 else 1.0
+
+
+## O fôlego de um fogo, de 0 a 1: ondas lentas e uma mais curta, sem saltos. `seed` separa os fogos
+## (vem do tile do braseiro) e `quick` pesa a onda curta: a chama usa toda, a poça só um pouco.
+static func fire(seed: float, time: float, quick := 1.0) -> float:
+	var slow := sin(time * 1.3 + seed) * .5 + sin(time * 2.9 + seed * 2.7) * .3
+	var fast := sin(time * 7.1 + seed * 5.3) * .2 * quick
+	return clampf(.5 + (slow + fast) * .5, 0.0, 1.0)
+
+
+static func fire_seed(tile: Vector2) -> float:
+	return fposmod(tile.x * 1.37 + tile.y * 2.11, TAU)
+
+
+## Quanto o fogo de um tile se mexe: na Tumba o ar não corre e as chamas ficam quase paradas.
+static func fire_stir(tile: Vector2) -> float:
+	return .25 if Plan.room_at(Plan.at(tile)) == "cata_tumba" else 1.0
 
 
 ## Refaz chão, paredes e colisão; chamado de novo quando o Nicho Velado se abre.
@@ -125,7 +183,18 @@ func _build_lights() -> void:
 		pool.position = Port.iso(Plan.at(light[0]))
 		pool.radius = light[1]
 		pool.shapes = _lit_shapes(light[0], pool.position)
+		pool.ground = self
+		pool.seed = fire_seed(light[0])
+		pool.stir = fire_stir(light[0])
 		add_child(pool)
+	for seal in Plan.SEALS:
+		if Plan.room_at(Plan.at(seal[0])) == "cata_tumba":
+			var glow := SealGlow.new()
+			glow.name = "SeloAceso"
+			glow.position = Port.iso(Plan.at(seal[0])).round()
+			glow.radius = seal[1]
+			glow.ground = self
+			add_child(glow)
 
 
 ## Até onde uma lâmpada alcança: a sala dela com as paredes do fundo e o chão das vizinhas.
@@ -212,6 +281,11 @@ class RoomChunk extends Node2D:
 		var room := Plan.room(room_id)
 		style = str(room["wall"])
 		tone = Color(room["color"]).darkened(.08)
+		if style in PaintedLife.STYLES:
+			var painted := PaintedLife.new()
+			painted.name = "Pintura"
+			painted.chunk = self
+			add_child(painted)
 
 	func _draw() -> void:
 		for tile: Vector2i in coordinates:
@@ -445,22 +519,15 @@ class RoomChunk extends Node2D:
 			"garland":
 				_plate(a, b, 0, 1, 0, 13, Color("6b382e").darkened(dim))
 				draw_line(_at(a, b, 0, 14), _at(a, b, 1, 14), GOLD.darkened(.2 + dim), 1)
-				var rope := PackedVector2Array()
-				for step in range(9):
-					var u := step / 8.0
-					rope.append(_at(a, b, u, 46 - sin(u * PI) * 10))
-				_path(rope, Color("5f7d4e").darkened(dim), 3)
-				for step in [2, 4, 6]:
-					_spot(rope[step] + Vector2(-1, -1), Vector2(2, 2), Color("b8604a").darkened(dim))
-				draw_line(rope[0], rope[0] + Vector2(0, 9), Color("b8604a").darkened(dim), 2)
+				_lotus_frieze(a, b, tile, dim)
 				_plate(a, b, 0, 1, 52, 57, Color("2b4449").darkened(dim))
 			"shadows":
-				# Sombras pintadas, sem dono. Uma em cada três ergue o braço.
-				var ink := Color(.06, .06, .10, .74)
+				# Sombras pintadas, sem dono. Uma em cada três ergue o braço. A cabeça e o gesto
+				# ficam em PaintedLife: elas olham para onde Senu vai.
+				var ink := SHADOW_INK
 				var tall := 34.0 + number % 3 * 3
 				_plate(a, b, .3, .7, 3, tall - 13, ink)
 				_plate(a, b, .22, .78, tall - 17, tall - 9, ink)
-				_disc(_at(a, b, .5, tall - 4), 4.5, ink)
 				if number % 3 == 0:
 					draw_line(_at(a, b, .74, tall - 12), _at(a, b, .95, tall + 4), ink, 3)
 				draw_line(_at(a, b, 0, 53), _at(a, b, 1, 53), VIOLET.darkened(.1 + dim), 1)
@@ -478,7 +545,10 @@ class RoomChunk extends Node2D:
 			"mourners":
 				_plate(a, b, 0, 1, 8, 52, Color(OCHRE.darkened(.25 + dim), .42))
 				if _scraped(tile):
-					_scrape(a, b)
+					if ground.repainted:
+						_sister(a, b, tile.y - Plan.ORIGIN.y == 22, dim)
+					else:
+						_scrape(a, b)
 				else:
 					_mourner(a, b, dim)
 				draw_line(_at(a, b, 0, 52), _at(a, b, 1, 52), GOLD.darkened(.15 + dim), 1)
@@ -531,13 +601,35 @@ class RoomChunk extends Node2D:
 		for h in [44.0, 56.0]:
 			draw_line(_at(a, b, 0, h), _at(a, b, 1, h), GOLD.darkened(.25 + dim), 1)
 
+	## Friso de lótus e botões, como nas tumbas tebanas: flor aberta e botão alternados numa faixa
+	## clara entre dois filetes, de um tile para o outro sem emenda.
+	func _lotus_frieze(a: Vector2, b: Vector2, tile: Vector2i, dim: float) -> void:
+		_plate(a, b, 0, 1, 36, 50, Color("c2b089").darkened(.18 + dim))
+		var sepal := Color("4f7a58").darkened(dim)
+		var petal := Color("3f6f9a").darkened(dim)
+		var stem := Color("4f7a58").darkened(.15 + dim)
+		for index in range(3):
+			var u := (index + .5) / 3.0
+			draw_line(_at(a, b, u, 37), _at(a, b, u, 41), stem, 1)
+			if (index + tile.x + tile.y) % 2 == 0:
+				# Flor aberta: cálice verde e três pétalas azuis em leque.
+				_quad(PackedVector2Array([_at(a, b, u - .05, 44), _at(a, b, u, 41), _at(a, b, u + .05, 44), _at(a, b, u, 45)]), sepal)
+				for lean in [-.09, 0.0, .09]:
+					_quad(PackedVector2Array([_at(a, b, u + lean * .4 - .025, 44), _at(a, b, u + lean * .4 + .025, 44),
+						_at(a, b, u + lean + .012, 49 - absf(lean) * 14), _at(a, b, u + lean - .012, 49 - absf(lean) * 14)]), petal)
+			else:
+				# Botão fechado.
+				_quad(PackedVector2Array([_at(a, b, u - .035, 42), _at(a, b, u + .035, 42), _at(a, b, u + .012, 47), _at(a, b, u - .012, 47)]), sepal)
+				_spot(_at(a, b, u, 47).round() - Vector2(0, 1), Vector2(1, 1), petal)
+		for h in [36.0, 50.0]:
+			draw_line(_at(a, b, 0, h), _at(a, b, 1, h), GOLD.darkened(.2 + dim), 1)
+
 	## Uma carpideira de braços erguidos.
 	func _mourner(a: Vector2, b: Vector2, dim: float) -> void:
 		var robe := Color("cbbfa5").darkened(dim)
 		var skin := Color("8a5a3e").darkened(dim)
+		# Os braços balançam em PaintedLife.
 		_quad(PackedVector2Array([_at(a, b, .28, 10), _at(a, b, .72, 10), _at(a, b, .6, 32), _at(a, b, .4, 32)]), robe)
-		draw_line(_at(a, b, .42, 31), _at(a, b, .24, 45), skin, 2)
-		draw_line(_at(a, b, .58, 31), _at(a, b, .76, 45), skin, 2)
 		_disc(_at(a, b, .5, 37), 3.5, Color("1d1a1c"))
 		_spot(_at(a, b, .5, 37).round() + Vector2(-1, 0), Vector2(3, 3), skin)
 
@@ -554,19 +646,242 @@ class RoomChunk extends Node2D:
 		var frame := PackedVector2Array([_at(a, b, .13, 8), _at(a, b, .87, 8), _at(a, b, .87, 50), _at(a, b, .13, 50), _at(a, b, .13, 8)])
 		_path(frame, Color("d98a55"), 1)
 
+	## As duas de volta, de mãos dadas na quina entre os tiles: o braço de fora erguido como o das
+	## outras, o de dentro baixado. O mesmo rosto; uma em ouro velho, a outra em violeta.
+	func _sister(a: Vector2, b: Vector2, violet: bool, dim: float) -> void:
+		var robe := (Color("a596dc") if violet else Color("e2b85c")).darkened(dim * .35)
+		var skin := Color("a56c49").darkened(dim * .35)
+		var inner := 1.0 if violet else -1.0
+		_plate(a, b, .16 if violet else 0.0, 1.0 if violet else .84, 9, 50, Color("7a4a36").darkened(dim * .5))
+		_quad(PackedVector2Array([_at(a, b, .26, 10), _at(a, b, .74, 10), _at(a, b, .6, 32), _at(a, b, .4, 32)]), robe)
+		draw_line(_at(a, b, .5, 11), _at(a, b, .5, 24), robe.darkened(.28), 1)
+		_plate(a, b, .41, .59, 24, 26, robe.lightened(.4))
+		draw_line(_at(a, b, .5 - inner * .08, 31), _at(a, b, .5 - inner * .27, 46), skin, 2)
+		draw_line(_at(a, b, .5 + inner * .08, 30), _at(a, b, .5 + inner * .5, 21), skin, 2)
+		_disc(_at(a, b, .5, 37), 4.0, Color("1d1a1c"))
+		_spot(_at(a, b, .5, 37).round() + Vector2(-1, -1), Vector2(3, 4), skin)
+
+
+## O que se mexe nas paredes pintadas de uma sala, por cima do desenho parado dela: as carpideiras
+## balançam os braços fora de compasso e param com Senu perto; as sombras da Câmara viram a cabeça
+## para onde Senu vai (meio segundo à frente) e, com ele parado, uma ensaia o golpe da khopesh;
+## as estrelas da Tumba cintilam; nos nichos, um pano de linho balança e um amuleto brilha; no
+## Salão das Duas Vozes, cada onda pintada solta um eco que corre para fora, uma voz de cada vez.
+class PaintedLife extends Node2D:
+	const STYLES := ["mourners", "shadows", "tomb", "loculi", "voices"]
+	const STEP := 1.0 / 12.0
+	const LINEN := Color("b9ad8c")
+	const SKIN := Color("8a5a3e")
+	var chunk: Node2D
+	var _figures: Array = []
+	var _center := Vector2.ZERO
+	var _time := 0.0
+	var _tick := 0.0
+	var _last := Vector2.INF
+	var _velocity := Vector2.ZERO
+	var _ahead := Vector2.ZERO
+	var _still := 0.0
+	var _gesture_wait := 1.5
+
+	## Retângulo em quadrilátero: sai no mesmo lote das linhas (draw_rect abriria outro a cada troca).
+	func _box(area: Rect2, color: Color) -> void:
+		var corners := PackedVector2Array([area.position, area.position + Vector2(area.size.x, 0), area.end, area.position + Vector2(0, area.size.y)])
+		draw_primitive(corners, PackedColorArray([color, color, color, color]), PackedVector2Array())
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var count := 0
+		for wall in chunk.walls:
+			if not wall["full"]:
+				continue
+			var a: Vector2 = wall["a"]
+			var b: Vector2 = wall["b"]
+			var tile: Vector2i = wall["tile"]
+			var number := posmod(tile.x * 7 + tile.y * 13, 97)
+			var dim := .25 if wall["left"] else 0.0
+			var base := {"a": a, "b": b, "dim": dim, "number": number, "phase": fposmod(number * 2.39, TAU)}
+			_center += a.lerp(b, .5)
+			count += 1
+			match chunk.style:
+				"mourners":
+					var local := tile - Plan.ORIGIN
+					if not (local.x == -1 and local.y in [21, 22]):
+						base.merge({"kind": "mourner", "speed": .75 + posmod(number, 7) * .07, "clock": number * .37})
+						_figures.append(base)
+				"voices":
+					# Tiles vizinhos em contratempo: as duas vozes se alternam ao longo da parede.
+					base.merge({"kind": "voice", "warm": (tile.x + tile.y) % 2 == 0})
+					_figures.append(base)
+				"shadows":
+					base.merge({"kind": "shadow", "tall": 34.0 + number % 3 * 3, "look": 0.0, "lift": 0.0, "gesture": -1.0, "raised": number % 3 == 0})
+					_figures.append(base)
+				"tomb":
+					for star in range(4):
+						if posmod(number + star * 3, 4) == 0:
+							var spot := {"kind": "star", "at": a.lerp(b, .14 + star * .24) + Vector2(0, -(38 + posmod(number * (star + 3), 16))), "speed": .7 + star * .23}
+							_figures.append(base.merged(spot))
+				"loculi":
+					for niche in [[7.0, 24.0, number], [32.0, 49.0, number * 3 + 1]]:
+						var state := posmod(niche[2], 5)
+						var extra := {"low": niche[0], "high": niche[1], "phase": fposmod(niche[2] * 1.7, TAU)}
+						if state in [3, 4] and posmod(niche[2], 3) == 0:
+							extra["kind"] = "linen"
+							extra["u"] = .7 if state == 3 else .3
+							_figures.append(base.merged(extra))
+						elif state == 2 and posmod(niche[2], 2) == 0:
+							extra["kind"] = "glint"
+							_figures.append(base.merged(extra))
+		_center /= maxf(1.0, count)
+
+	func _process(delta: float) -> void:
+		var hero: Node2D = chunk.ground.hero
+		if _figures.is_empty() or not is_instance_valid(hero) or hero.global_position.distance_to(global_position + _center) > 900.0:
+			_last = Vector2.INF
+			return
+		_time += delta
+		var at := hero.global_position
+		if _last.x != INF and delta > 0.0:
+			_velocity = _velocity.lerp((at - _last) / delta, clampf(delta * 6.0, 0.0, 1.0))
+		_last = at
+		_ahead = at + _velocity * .5
+		_still = _still + delta if _velocity.length() < 12.0 else 0.0
+		var attacking := float(hero.get("attack_timer")) > 0.0
+		if chunk.style == "shadows":
+			_gesture_wait -= delta
+			if _gesture_wait <= 0.0 and _still > 1.0:
+				_gesture_wait = randf_range(2.6, 4.2)
+				var idle := _figures.filter(func(figure: Dictionary) -> bool: return not figure["raised"] and figure["gesture"] < 0.0)
+				if not idle.is_empty():
+					idle.pick_random()["gesture"] = 0.0
+		for figure in _figures:
+			var spot: Vector2 = global_position + (figure["a"] as Vector2).lerp(figure["b"], .5)
+			match figure["kind"]:
+				"mourner":
+					# Param quando Senu chega perto, no meio do gesto.
+					var calm := smoothstep(70.0, 140.0, spot.distance_to(at))
+					figure["clock"] += delta * calm
+				"shadow":
+					var aim := clampf((_ahead.x - spot.x) / 90.0, -1.0, 1.0)
+					figure["look"] = move_toward(figure["look"], aim, delta * 3.0)
+					if figure["gesture"] >= 0.0:
+						figure["gesture"] += delta
+						# Sobe, segura e desce; o golpe de Senu desfaz o ensaio.
+						var g: float = figure["gesture"]
+						figure["lift"] = smoothstep(0.0, .7, g) * (1.0 - smoothstep(1.6, 2.3, g))
+						if g > 2.3 or attacking:
+							figure["gesture"] = -1.0
+					else:
+						figure["lift"] = move_toward(figure["lift"], 0.0, delta * 3.0)
+		_tick -= delta
+		if _tick <= 0.0:
+			_tick = STEP
+			queue_redraw()
+
+	func _at(a: Vector2, b: Vector2, u: float, h: float) -> Vector2:
+		return a.lerp(b, u) + Vector2(0, -h)
+
+	func _disc(center: Vector2, radius: float, color: Color) -> void:
+		var edge := PackedVector2Array()
+		for side in range(8):
+			edge.append(center + Vector2.from_angle((side + .5) * TAU / 8.0) * radius)
+		# Em quadriláteros, como em RoomChunk: polígono custaria uma chamada por cabeça.
+		for index in range(1, 7, 2):
+			draw_primitive(PackedVector2Array([edge[0], edge[index], edge[index + 1], edge[index + 2]]), PackedColorArray([color, color, color, color]), PackedVector2Array())
+
+	func _draw() -> void:
+		for figure in _figures:
+			var a: Vector2 = figure["a"]
+			var b: Vector2 = figure["b"]
+			var dim: float = figure["dim"]
+			match figure["kind"]:
+				"mourner":
+					var t: float = figure["clock"] * figure["speed"]
+					var skin := SKIN.darkened(dim)
+					# Cada braço no seu tempo: fora de compasso entre si e entre as figuras.
+					for arm in [[.42, .24, sin(t + figure["phase"]) * .3], [.58, .76, -sin(t * 1.17 + figure["phase"] + 2.1) * .3]]:
+						var shoulder := _at(a, b, arm[0], 31)
+						var hand := shoulder + (_at(a, b, arm[1], 45) - shoulder).rotated(arm[2])
+						draw_line(shoulder.round(), hand.round(), skin, 2)
+					_disc(_at(a, b, .5, 37), 3.5, Color("1d1a1c").darkened(dim * .5))
+					_box(Rect2(_at(a, b, .5, 37).round() + Vector2(-1, 0), Vector2(3, 3)), skin)
+				"shadow":
+					var tall: float = figure["tall"]
+					var look: float = figure["look"]
+					var head := _at(a, b, .5 + look * .09, tall - 4)
+					_disc(head, 4.5, SHADOW_INK)
+					if absf(look) > .35:
+						# O perfil: nariz e queixo para o lado em que olha.
+						_box(Rect2(head.round() + Vector2(4 if look > 0.0 else -6, -1), Vector2(2, 2)), SHADOW_INK)
+					var lift: float = figure["lift"]
+					if lift > .04:
+						var shoulder := _at(a, b, .72, tall - 12)
+						var hand := shoulder.lerp(_at(a, b, .97, tall + 2), lift) + Vector2(0, 7.0 * (1.0 - lift))
+						draw_line(shoulder.round(), hand.round(), SHADOW_INK, 3)
+						if lift > .5:
+							# A khopesh: a lâmina se curva para trás a partir da mão.
+							var blade := PackedVector2Array([hand, hand + Vector2(3, -4), hand + Vector2(7, -5), hand + Vector2(9, -3)])
+							for index in range(3):
+								draw_line(blade[index].round(), blade[index + 1].round(), Color(SHADOW_INK, SHADOW_INK.a * (lift - .5) * 2.0), 2 if index == 0 else 1)
+				"voice":
+					var wave := fposmod(_time * .45 + (0.0 if figure["warm"] else .5), 1.0)
+					var reach := 5.0 + wave * 18.0
+					var tone := (Color("e0a066") if figure["warm"] else Color("86c4c8")).darkened(dim)
+					var echo := PackedVector2Array()
+					for step in range(13):
+						var angle := step * PI / 12.0
+						echo.append(_at(a, b, clampf(.5 + cos(angle) * reach / 40.0, 0, 1), 18 + sin(angle) * reach * 1.25).round())
+					for index in range(12):
+						draw_line(echo[index], echo[index + 1], Color(tone, .75 * sin(wave * PI)), 1)
+				"star":
+					var shine := pow(maxf(0.0, sin(_time * figure["speed"] + figure["phase"])), 6.0)
+					if shine < .05:
+						continue
+					var at: Vector2 = (figure["at"] as Vector2).round()
+					var tone := Color("fff1c4").darkened(dim)
+					_box(Rect2(at, Vector2.ONE), Color(tone, shine))
+					for arm in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+						_box(Rect2(at + arm, Vector2.ONE), Color(tone, shine * .45))
+				"linen":
+					# Um pano de linho pendurado na boca do nicho: a corrente de ar o balança.
+					var top := _at(a, b, figure["u"], figure["high"] - 1).round()
+					var tone := LINEN.darkened(.2 + dim)
+					for row in range(9):
+						var sway := roundf(sin(_time * 1.3 + figure["phase"] - row * .35) * row / 8.0 * 2.0)
+						_box(Rect2(top + Vector2(sway, row), Vector2(2, 1)), tone if row % 3 else tone.darkened(.25))
+				"glint":
+					# Um amuleto esquecido no nicho aberto pega a luz de tempos em tempos.
+					var at := _at(a, b, .68, figure["low"] + 3).round()
+					var flash := pow(maxf(0.0, sin(_time * .9 + figure["phase"])), 10.0)
+					_box(Rect2(at, Vector2(2, 1)), GOLD.darkened(.25 + dim - flash * .4))
+					if flash > .08:
+						for arm in [Vector2(2, 0), Vector2(-1, 0), Vector2(0, -1), Vector2(1, -1), Vector2(0, 1)]:
+							_box(Rect2(at + arm, Vector2.ONE), Color(1.0, .92, .66, flash * .7))
+
 
 ## Luz quente no chão, em anéis: soma cor ao piso e às paredes, não aos atores.
 class LightPool extends Node2D:
 	const RINGS := 7
 	const SIDES := 32
+	## A luz respira com a chama: mais forte quando ela sobe, sem piscar (só as ondas lentas).
+	const BREATH := Vector2(.70, 1.22)
 	var radius := 90.0
 	var shapes: Array[PackedVector2Array] = []
+	var ground: Node2D
+	var seed := 0.0
+	var stir := 1.0
 
 	func _ready() -> void:
 		z_index = 1
 		var additive := CanvasItemMaterial.new()
 		additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		material = additive
+
+	## Só o tom muda, sem redesenhar os anéis.
+	func _process(_delta: float) -> void:
+		if ground == null or not is_instance_valid(ground.hero) or ground.hero.global_position.distance_to(global_position) > 1100.0:
+			return
+		var breath: float = lerpf(BREATH.x, BREATH.y, .5 + (ground.fire(seed, ground.clock, .6) - .5) * stir) * lerpf(.3, 1.0, ground.fire_level(stir))
+		modulate = Color(breath, breath, breath)
 
 	func _draw() -> void:
 		var tone := Color(.95, .50, .18, .036)
@@ -586,12 +901,127 @@ class LightPool extends Node2D:
 						draw_primitive(PackedVector2Array([lit[corners[index]], lit[corners[index + 1]], lit[corners[index + 2]]]), warm, PackedVector2Array())
 
 
+## O Selo da Tumba aceso, por cima do traço apagado que a sala desenha: o mesmo desenho em luz
+## somada. A força é `ground.seal_glow`; só o tom muda, sem redesenhar.
+class SealGlow extends Node2D:
+	const GOLD_LIGHT := Color("e8c06a")
+	const VIOLET_LIGHT := Color("9a86e0")
+	var ground: Node2D
+	var radius := 168.0
+
+	func _ready() -> void:
+		z_index = 1
+		visible = false
+		var additive := CanvasItemMaterial.new()
+		additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = additive
+
+	func _process(_delta: float) -> void:
+		visible = ground.seal_glow > .004
+		if visible:
+			var breath: float = ground.seal_glow * (.94 + .06 * sin(ground.clock * 1.6))
+			modulate = Color(breath, breath, breath)
+
+	func _draw() -> void:
+		draw_set_transform(Vector2.ZERO, 0, Vector2(1, .5))
+		for band in [[radius, 12.0, .10], [radius, 6.0, .22], [radius, 2.0, .95], [radius - 9.0, 1.0, .7]]:
+			draw_arc(Vector2.ZERO, band[0], 0, TAU, 64, Color(GOLD_LIGHT, band[2]), band[1])
+		for point in range(16):
+			var from := Vector2.from_angle(point * TAU / 16.0) * radius * (.62 if point % 2 == 0 else .3)
+			var to := Vector2.from_angle((point + 1) * TAU / 16.0) * radius * (.62 if point % 2 == 1 else .3)
+			draw_line(from, to, Color(VIOLET_LIGHT, .2), 5)
+			draw_line(from, to, Color(VIOLET_LIGHT, .9), 1)
+		draw_set_transform(Vector2.ZERO)
+
+
+## A chama de um braseiro ou lâmpada, filha da peça (sai na mesma ordem por profundidade dela).
+## Em pixels, a 10 quadros por segundo como fogo desenhado à mão: a altura segue `fire`, a mesma
+## conta da poça de luz; as línguas balançam e de vez em quando uma fagulha sobe.
+class Flame extends Node2D:
+	const STEP := .1
+	var ground: Node2D
+	var seed := 0.0
+	## Largura da base e altura mínima, em px.
+	var size := Vector2(7, 7)
+	## 1 solta; menos, mais parada (fire_stir).
+	var stir := 1.0
+	var _frame := -1
+	var _halo: Node2D
+
+	## Retângulo em quadrilátero: sai no mesmo lote das linhas (draw_rect abriria outro a cada troca).
+	func _box(area: Rect2, color: Color) -> void:
+		var corners := PackedVector2Array([area.position, area.position + Vector2(area.size.x, 0), area.end, area.position + Vector2(0, area.size.y)])
+		draw_primitive(corners, PackedColorArray([color, color, color, color]), PackedVector2Array())
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		# O ar em volta da chama clareia e escurece com ela: luz somada, atrás da chama.
+		_halo = Node2D.new()
+		_halo.name = "Halo"
+		_halo.show_behind_parent = true
+		var additive := CanvasItemMaterial.new()
+		additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_halo.material = additive
+		_halo.draw.connect(_draw_halo)
+		add_child(_halo)
+
+	func _process(_delta: float) -> void:
+		if not is_instance_valid(ground.hero) or ground.hero.global_position.distance_to(global_position) > 1000.0:
+			return
+		var frame := int(ground.clock / STEP)
+		if frame != _frame:
+			_frame = frame
+			queue_redraw()
+			_halo.queue_redraw()
+
+	## Anéis de luz em degraus (sem degradê liso, como pixel): o raio e a força seguem o fôlego
+	## lento do fogo, o mesmo da poça no chão, para não piscar.
+	func _draw_halo() -> void:
+		var breath: float = .5 + (ground.fire(seed, _frame * STEP, .6) - .5) * stir
+		# No ar parado (stir < 1) o halo não cresce nem encolhe; só a força varia um pouco.
+		var level: float = ground.fire_level(stir)
+		var reach := size.x * (3.15 + (breath - .5) * 1.1 * (1.0 if stir >= 1.0 else 0.0)) * lerpf(.6, 1.0, level)
+		var center := Vector2(0, -size.y * .6)
+		for ring in range(4):
+			var radius := roundf(reach * (1.0 - ring * .22))
+			var tone := Color(.95, .48, .16, (.045 + breath * .035) * lerpf(.4, 1.0, level))
+			var edge := PackedVector2Array()
+			for side in range(16):
+				edge.append((center + Vector2.from_angle(side * TAU / 16.0) * radius).round())
+			for index in range(1, 15, 2):
+				_halo.draw_primitive(PackedVector2Array([edge[0], edge[index], edge[index + 1], edge[mini(index + 2, 15)]]), PackedColorArray([tone, tone, tone, tone]), PackedVector2Array())
+
+	func _draw() -> void:
+		var time := _frame * STEP
+		var lift: float = .5 + (ground.fire(seed, time) - .5) * stir
+		# Baixa (dim_flames), a chama encolhe até uma brasa rente ao bojo.
+		var tall := maxi(2, int((size.y + roundf(lift * size.y * .55)) * lerpf(.3, 1.0, ground.fire_level(stir))))
+		var dark := Color(.70, .20, .07)
+		var mid := Color(1.0, .55, .12)
+		var core := Color(1.0, .84, .36)
+		for row in range(tall):
+			var t := float(row) / tall
+			var width := maxi(1, roundi(size.x * (1.0 - pow(t, .85))))
+			# A língua se curva mais em cima; a base fica presa ao bojo.
+			var sway := roundi(sin(time * 9.0 + seed * 3.0 - row * .7) * t * 1.6 * stir)
+			var left := sway - width / 2
+			_box(Rect2(left, -row - 1, width, 1), dark if t > .72 else mid)
+			if width > 2 and t < .62:
+				_box(Rect2(left + 1, -row - 1, width - 2, 1), core if t < .42 else mid)
+		# Fagulha: sobe um pixel por quadro em um a cada três ciclos, mais fraca no alto.
+		var cycle := posmod(_frame + roundi(seed * 10.0), 24)
+		if cycle < 8 and posmod(int((_frame + roundi(seed * 10.0)) / 24.0), 3) == 0:
+			var spark := Vector2(roundi(sin(seed + cycle * .8) * 2.0), -tall - 2 - cycle * 2)
+			_box(Rect2(spark, Vector2.ONE), Color(1.0, .74, .34, .9 * (1.0 - cycle / 8.0)))
+
+
 ## O que se move na água: brilhos lentos e os anéis de quem anda nela. Só trabalha com Senu perto.
 class Water extends Node2D:
 	const STEP := .12
 	const RIPPLE_LIFE := .9
 	var ground: Node2D
 	var _wet: Array[Vector2i] = []
+	var _deep: Array[Vector2i] = []
 	var _center := Vector2.ZERO
 	var _clock := 0.0
 	var _tick := 0.0
@@ -605,6 +1035,8 @@ class Water extends Node2D:
 			if ground.tiles[tile]["kind"] in ["shallow", "deep"]:
 				_wet.append(tile)
 				_center += Port.iso(Vector2(tile))
+			if ground.tiles[tile]["kind"] == "deep":
+				_deep.append(tile)
 		_center /= maxf(1.0, _wet.size())
 
 	func _process(delta: float) -> void:
@@ -640,6 +1072,10 @@ class Water extends Node2D:
 			if Sfx.has_bank("water_plop"):
 				Sfx.play(self, "water_plop", at, -9.0)
 
+	func _mist(area: Rect2, color: Color) -> void:
+		var corners := PackedVector2Array([area.position, area.position + Vector2(area.size.x, 0), area.end, area.position + Vector2(0, area.size.y)])
+		draw_primitive(corners, PackedColorArray([color, color, color, color]), PackedVector2Array())
+
 	func _draw() -> void:
 		for tile in _wet:
 			var center := Port.iso(Vector2(tile))
@@ -649,6 +1085,15 @@ class Water extends Node2D:
 				continue
 			var at := (center + Vector2((phase - .5) * 26.0, (posmod(tile.x * 3 + tile.y * 7, 5) - 2) * 3.0)).round()
 			draw_line(at, at + Vector2(5 + roundf(wave * 5), 0), Color(.60, .84, .84, .14 + wave * .16), 1)
+		# Névoa baixa sobre a água funda: fiapos que vagueiam devagar e respiram, nunca somem de vez.
+		for tile in _deep:
+			var seed := posmod(tile.x * 7 + tile.y * 13, 29) / 29.0
+			var drift := Vector2(sin(_clock * .23 + seed * TAU) * 10.0, cos(_clock * .17 + seed * 5.0) * 2.0)
+			var at := (Port.iso(Vector2(tile)) + drift + Vector2(0, -3)).round()
+			var breath := .35 + .65 * (.5 + .5 * sin(_clock * .45 + seed * TAU))
+			for band in range(3):
+				var width: int = [30, 22, 12][band]
+				_mist(Rect2(at + Vector2(-width / 2 + band * 2, -band * 2), Vector2(width, 2)), Color(.74, .86, .88, (.09 + band * .04) * breath))
 		for ripple in _ripples:
 			var t: float = ripple["age"] / RIPPLE_LIFE
 			draw_set_transform(ripple["at"], 0, Vector2(1, .5))

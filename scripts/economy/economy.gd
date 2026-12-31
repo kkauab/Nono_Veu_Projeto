@@ -16,7 +16,8 @@ const REWARDS := {
 	"keeper": {"xp": 16, "coins": [6, 10]},
 	"vulto": {"xp": 16, "coins": [5, 8]},
 	"chacal": {"xp": 7, "coins": [1, 3]},
-	"boss": {"xp": 120, "coins": [55, 65]}
+	"boss": {"xp": 120, "coins": [55, 65]},
+	"irmas": {"xp": 120, "coins": [60, 60]}
 }
 const HEALTH_PER_LEVEL := 5
 ## Um ponto de dano a cada dois níveis.

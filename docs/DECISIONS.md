@@ -185,3 +185,30 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 - Esperar na torre: duas vezes; depois, só 1 hora de verdade após a última, mesmo com o jogo fechado (Kauã, 28/12/2026).
 - Moradores: até 0h há gente na rua; depois, cada um vai para o seu lugar de dormir. Quem dá missão ou barco (Hori, Sabu, Ankhet) não sai do posto. Detalhes em `docs/DIA_E_NOITE.md`.
 - Criaturas da noite: só o Vulto Sem Rosto e o Chacal de Cinza (Kauã, 28/12/2026). Não entram no save; vencidas, voltam só na noite seguinte. Luz enfraquece o Vulto.
+
+## Sheut, a Sombra (mecânica), 29/12/2026 (Gustavo)
+- Tecla V (`soul_shadow`); no gamepad futuro, o botão Y. A sombra que guarda o que Senu perde ao morrer e a do Sheut são a mesma na história: agora ela obedece. Nada é renomeado.
+- A sombra só aciona peças do grupo `sheut_targets`; o efeito vale na hora e o corpo tem 12 s para repetir. Falhar devolve Senu ao ponto de partida e não tira vida. Uma promessa por vez; a torre (e, quando ligada, a escada do limiar) recusa enquanto ela estiver aberta. Nada da promessa grava: a peça registra o ID pelo caminho normal quando o corpo cumpre.
+- O controle volta ao corpo no instante em que a fase da sombra termina; o traço de volta da sombra (0,25 s) é só desenho.
+- Em combate a sombra só marca, e só para quem venceu as Irmãs do Eco (ver a seção delas).
+
+## As Irmãs do Eco (entrega 3), 29/12/2026 (Gustavo)
+- Tabes diz o que foi (ouro velho); Sebat, o que poderia ter sido (violeta). É o mesmo nome lido nos dois sentidos, e assim está nas duas tampas.
+- A luta é em silêncio: só choro, pano e passos. A música só volta à Tumba com a vitória.
+- V na luta, e perto de inimigo acordado para quem as venceu, lança a sombra para onde o golpe sairia (a marca da mira, ou o olhar de Senu sem mouse): não fere, prende por 3 s, e o próximo golpe do corpo rende +50%. Não soma com o Eclipse da árvore; vale a maior.
+- A vitória é `irmas_do_eco` em `defeated`; o Nous dela, `nous_cata_irmas`. Capela, tampas, textos, pegadas, música e missão leem isso. A vitória também mantém o lacre da Tumba aberto, mesmo sem as Duas Vozes. Fora isso só se grava `sheut_prendeu_irma` em `flags`, que aposenta o aviso do V.
+- HUD, música, balão e mundo perguntam pela luta em `sisters_link.gd`, nunca em `game.boss`, que é do Porteiro.
+- A cor do aviso diz a defesa, nas três dungeons: **dourado se apara; violeta não, só se desvia.** O violeta leva também traço duplo. Quem ataca se lê pelo corpo e pela posição; a magia de Senu é azul. Cor e aparo saem do mesmo campo `parry` (`scripts/core/defense_tones.gd`). Porteiro e inimigos do Porto ainda não seguem a regra.
+- Só o sinal preenchido fere; contorno é aviso do eco. A verdadeira tem sombra e pegadas; no preparo do golpe fica "meio eco" (translúcida, contorno da cor dela, metade do dano) e, do contato em diante ou presa pela sombra, sólida. O eco é sempre translúcido e nunca recebe dano nem marca. Entre o golpe dela e o do eco há pelo menos 0,75 s, para a esquiva recarregar. Números em `resources/bosses/echo_sisters_attacks.json`.
+- Morrer, sair da Tumba ou meditar refaz o encontro inteiro; a entrada longa acontece uma vez por jornada (`cata_irmas_vistas`) e as falas da troca, uma vez por sessão.
+
+## Catacumbas, enigmas do Sheut (entrega 2), 29/12/2026 (Gustavo)
+- A Tumba das Irmãs fica lacrada até as Duas Vozes (`cata_duas_vozes`). Saves anteriores ao lacre: na carga, `cata_e2` entra em `collected`; se o save já tinha o atalho ou parava na Torre do Lamento, entra também `cata_tumba_livre` (Tumba aberta). Só vai ao disco na torre seguinte.
+- O atalho da Capela pode ser aberto pela sombra vinda da Rotunda (a grade do atalho está em `sheut_bars`).
+- A grade da Câmara da Sombra abre à mão pelo lado sul para sempre: saves que já passaram dela nunca ficam presos.
+- Sombra da morte atrás de peça fechada (ilha, nicho, Tumba lacrada) muda só a figura de lugar ao carregar; o registro fica igual.
+
+## Casa da Vida, 30/12/2026 (Gustavo)
+- As portas não gravam estado próprio: cada uma lê `DOORS[].needs` do save e só `LifeHouse.sync_doors` abre ou fecha. IDs e condições em `docs/CASA_DA_VIDA.md`.
+- Sombra da morte atrás de porta fechada: só a figura muda de lugar, como nas Catacumbas.
+- O objetivo da Casa lê as mesmas condições das portas e só promete o que já existe no mundo (`LifeHouse.awake`); nunca usa texto de "em construção".

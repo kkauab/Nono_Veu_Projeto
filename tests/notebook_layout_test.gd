@@ -26,9 +26,10 @@ func _run() -> void:
 	world.store.data["weapons"] = ["e01_khopesh_discipulo", "l01_adagas_reverso"]
 	for room in Layout.ROOMS: world.store.data["visited"].append(room["id"])
 	# Todas as anotações do Senu liberadas, para medir cada página.
-	for flag in ["opening_seen", "shortcut", "seal_bells", "boss", "complete"]: world.store.data["flags"][flag] = true
+	for flag in ["opening_seen", "shortcut", "seal_bells", "boss", "complete", "vida_estela_1", "vida_estela_2", "vida_estela_3", "vida_estela_4", "vida_estela_5", "vida_khaemu"]: world.store.data["flags"][flag] = true
 	for id in Shop.ITEMS: Shop.grant(world.store.data, id)
-	world.store.data["collected"].append_array(["quest_mirra", "quest_tenaz", "quest_escala", "fisher_knot", "isle_net"])
+	world.store.data["collected"].append_array(["quest_mirra", "quest_tenaz", "quest_escala", "fisher_knot", "isle_net", "vida_registro", "vida_nicho_diario"])
+	world.store.data["defeated"].append("vida_arquivista")
 	# "--largura=1920" roda só um tamanho, para dividir a suíte em processos paralelos.
 	var only := 0
 	for argument in OS.get_cmdline_user_args():
