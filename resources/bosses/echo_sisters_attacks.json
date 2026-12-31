@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "health": 2700,
+  "swap_health": 1350,
+  "speed": [52, 60],
+  "gap": [0.60, 0.40],
+  "echo_delay": 0.80,
+  "echo_lead": 0.70,
+  "lesson_lead": 1.20,
+  "second_pause": 1.20,
+  "half_there": 0.50,
+  "firm": 1.4,
+  "share": 0.33,
+  "lock": 0.55,
+  "order": ["linho", "cortejo", "po", "pranto", "coro", "nome"],
+  "ranges": {"near": 62, "mid": 130},
+  "attacks": {
+    "linho": {
+      "seconds": [0.79, 0.12, 0.34], "contact_pose": 1, "phase": 1, "active": 0.12, "recovery": [1.90, 1.05],
+      "damage": 24, "echo_damage": 13, "parry": "stagger", "cooldown": 0, "place": 42,
+      "weights": {"near": 3, "mid": 1, "far": 1},
+      "shape": {"kind": "arc", "reach": 62, "degrees": 150}
+    },
+    "cortejo": {
+      "seconds": [0.92, 0.15, 0.35], "contact_pose": 1, "phase": 1, "active": 0.15, "recovery": [1.95, 1.10],
+      "damage": 28, "echo_damage": 15, "parry": "perfect_stagger", "cooldown": 0, "place": 78, "beyond": [72, 110], "ahead": [[-0.6, 1.3], [0.25, 1.2]], "width": [15, 21],
+      "weights": {"near": 1, "mid": 3, "far": 2},
+      "shape": {"kind": "line", "reach": 120, "width": 14}
+    },
+    "po": {
+      "seconds": [1.04, 0.12, 0.34], "contact_pose": 1, "phase": 1, "active": 0.12, "recovery": [1.90, 1.05],
+      "damage": 28, "echo_damage": 15, "parry": "dodge", "cooldown": 0, "place": 84, "radius": [30, 44],
+      "weights": {"near": 1, "mid": 2, "far": 2},
+      "shape": {"kind": "disc", "radius": 30}
+    },
+    "pranto": {
+      "seconds": [1.21, 0.80], "contact_pose": 1, "phase": 1, "active": 0.80, "recovery": [3.00, 1.80],
+      "damage": 22, "echo_damage": 12, "parry": "dodge", "cooldown": 8, "place": 70, "echo_delay": 1.25,
+      "weights": {"near": 2, "mid": 1, "far": 1},
+      "shape": {"kind": "ring", "reach": 130, "width": 12, "wave_seconds": 0.80}
+    },
+    "coro": {
+      "seconds": [0.96, 2.04], "contact_pose": 1, "phase": 2, "active": 0.12, "recovery": [1.10, 1.10],
+      "damage": 20, "echo_damage": 0, "parry": "normal", "cooldown": 10, "place": 40,
+      "beats": [0, 0.79, 1.58], "turns": [0, 120, 240], "signal": 0.35,
+      "weights": {"near": 2, "mid": 1, "far": 0},
+      "shape": {"kind": "arc", "reach": 62, "degrees": 120}
+    },
+    "nome": {
+      "seconds": [1.00, 1.79], "contact_pose": 1, "phase": 2, "active": 0.12, "recovery": [1.10, 1.10],
+      "damage": 26, "echo_damage": 0, "parry": "dodge", "cooldown": 12, "place": 80,
+      "beats": [0, 0.33, 0.66, 0.99, 1.32], "spacing": 44, "signal": 0.14,
+      "weights": {"near": 1, "mid": 2, "far": 2},
+      "shape": {"kind": "disc", "radius": 30}
+    }
+  }
+}
