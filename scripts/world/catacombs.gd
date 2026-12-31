@@ -524,7 +524,8 @@ static func _free_shade(game) -> void:
 
 static func _build_maze(game) -> void:
 	var solids := Plan.maze_solids()
-	var tone := Color(Plan.room("cata_nichos")["color"])
+	# Com o chão pintado, a rocha do labirinto acompanha a cor da pintura.
+	var tone := Color("6d6675") if Ground.Painted.on() else Color(Plan.room("cata_nichos")["color"])
 	for tile: Vector2i in solids:
 		var cube := Block.new()
 		cube.height = MAZE_HEIGHT

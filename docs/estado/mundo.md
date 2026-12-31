@@ -3,7 +3,7 @@
 Texto movido sem alteração do `docs/STATUS.md` em 30/12/2026. O resumo atual fica em [STATUS.md](../STATUS.md). Ao mudar algo desta área, atualize o trecho aqui, sem criar diário.
 
 - Porto dos Esquecidos: 33 setores, atalhos, três puzzles de selos, Porteiro Sem Nome em duas fases e o limiar das Catacumbas.
-- **Catacumbas do Eco, entrega 1 (25/12, Gustavo):** segundo mapa jogável, sem chefe; escada no limiar, nove salas, torres do Poço e do Lamento, atalho, 11 inimigos e um Apagado, 4 Nous e 1 secreto (Ren); `catacombs*.gd`, `docs/CATACUMBAS.md`, teste `catacombs_test`. Faltam o Sheut e os enigmas, as Irmãs do Eco, a arte própria e a página do mapa.
+- **Catacumbas do Eco, entrega 1 (25/12, Gustavo):** segundo mapa jogável, sem chefe; escada no limiar, nove salas, torres do Poço e do Lamento, atalho, 11 inimigos e um Apagado, 4 Nous e 1 secreto (Ren); `catacombs*.gd`, `docs/CATACUMBAS.md`, teste `catacombs_test`. Chão e paredes pintados no estilo do Porto em 31/12 (`catacumbas_pintadas.gd`, teste `catacumbas_pintadas_test`, volta com `--catacumbas-antigas`). Faltam o Sheut e os enigmas, as Irmãs do Eco, som próprio e a página do mapa.
 - Terra firme ao norte (22/12), só visual e fechada, como no mapa do caderno: `scripts/world/continente_norte.gd`, volta com `--norte-antigo`; `docs/CONTINENTE_NORTE.md`, teste `continente_norte_test`.
 - Viajantes a pé e de camelo nas três estradas (23/12, ligados), `viajantes_norte.gd`, teste `viajantes_norte_test`, volta com `--sem-viajantes`.
 - Perto das três saídas do norte a câmera sobe até 120 px (`camera_norte.gd`; volta com `--camera-fixa`), sem mudar `player.gd` nem `port_demo.gd`.

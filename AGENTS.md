@@ -12,6 +12,7 @@
 - `art/pixelorama/`: fontes `.pxo`; `assets/`: exports; `tools/`: produção/importação; `tests/`: verificações. Não regenere fontes artísticas apagando edições manuais.
 
 ## Regras
+- História, lugares, personagens e mapas seguem o que já está escrito em `docs/`. Não crie nada disso do zero sem pedido explícito de Kauã ou Gustavo; o que faltar vira pergunta, não invenção.
 - Use os sprites reais do jogo, pixels nítidos e identidade egípcia/hermética. Preserve pivôs nos pés, bases, colisões e profundidade; não substitua Senu por uma ilustração incompatível.
 - Só torres gravam a jornada; sair/fechar não salva. Preserve IDs e compatibilidade dos saves.
 - Testes que carregam o mundo usam `-- --qa` e arquivos próprios em `user://qa/`; nunca o progresso real. Rode verificações pertinentes à alteração e relate limites sem declarar testes não executados.

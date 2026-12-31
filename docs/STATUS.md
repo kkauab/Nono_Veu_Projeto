@@ -1,5 +1,5 @@
 # Estado atual — O Nono Véu
-Atualizado em 2026-12-30; base principal neste computador: `D:\Nono_Veu`; Gustavo usa `A:\nono veu`.
+Atualizado em 2026-12-31; base principal neste computador: `D:\Nono_Veu`; Gustavo usa `A:\nono veu`.
 Este arquivo é só o resumo: até 40 linhas de no máximo 300 caracteres. Os detalhes ficam em `docs/estado/`; abra apenas o da área em que for mexer e registre o detalhe novo lá.
 
 ## Onde está cada detalhe
@@ -14,7 +14,7 @@ Este arquivo é só o resumo: até 40 linhas de no máximo 300 caracteres. Os de
 ## Funciona hoje
 - Tela inicial "o véu", abertura em teatro de sombras, HUD compacto e caderno com inventário, mapa, missões e ficha do Senu.
 - Porto com 33 setores, três puzzles de selos, nove interiores, missões, comércio, barco e ilhas; terra firme ao norte só visual.
-- Catacumbas do Eco, entrega 1 (Gustavo): segundo mapa jogável, sem chefe.
+- Catacumbas do Eco, entrega 1 (Gustavo): segundo mapa jogável, sem chefe; chão e paredes pintados no estilo do Porto (31/12).
 - Senu com Khopesh, Adagas e Chave-Lança; famílias de armas, inscrições e mira nova.
 - Porteiro com luta nova em duas fases (28/12).
 - Só torres gravam a jornada; a morte grava apenas `fragments`, `coins` e `shade`. Viagem entre torres já meditadas e árvore de 73 nós em tela própria.

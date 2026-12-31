@@ -9,6 +9,7 @@ extends Node2D
 const Port = preload("res://scripts/world/port_layout.gd")
 const Plan = preload("res://scripts/world/catacombs_layout.gd")
 const Sfx = preload("res://scripts/audio/sfx.gd")
+const Painted = preload("res://scripts/world/catacumbas_pintadas.gd")
 
 const WALL := 60.0
 const COURSE := 10.0
@@ -26,6 +27,8 @@ const EDGES := {Vector2i(1, 0): [Vector2(32, 0), Vector2(0, 16)], Vector2i(0, 1)
 
 var revealed := false
 var hero: Node2D
+## Chão e paredes vêm da pintura (catacumbas_pintadas.gd); as salas só guardam os dados delas.
+var painted := false
 ## Chão pisável e fundo (água funda, poço), pelos tiles do mundo.
 var tiles := {}
 ## O chão mais a rocha do labirinto: até onde vai a sala, para as paredes.
@@ -51,6 +54,11 @@ func rebuild() -> void:
 	for tile in Plan.maze_solids():
 		_filled[tile] = {"room": "cata_nichos", "kind": "rock", "theme": "crypt", "color": Plan.room("cata_nichos")["color"]}
 	_build_collision()
+	painted = Painted.on()
+	if painted:
+		var art := Painted.new()
+		art.revealed = revealed
+		add_child(art)
 	_build_chunks()
 	_build_lights()
 	queue_redraw()
@@ -214,6 +222,8 @@ class RoomChunk extends Node2D:
 		tone = Color(room["color"]).darkened(.08)
 
 	func _draw() -> void:
+		if ground.painted:
+			return
 		for tile: Vector2i in coordinates:
 			_floor(tile)
 		for tile: Vector2i in coordinates:

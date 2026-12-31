@@ -72,12 +72,13 @@ A participação de Iri continua ambígua: nada aqui confirma quem escreveu o no
 1. **Mapa jogável, sem chefe** — nove salas, duas torres, atalho, inimigos, Nous, som e as peças de cripta que Kauã já fez. *(aplicada em 25/12/2026)*
 2. **Sheut e enigmas** — Câmara da Sombra, Salão das Duas Vozes, um uso no Nível Alagado.
 3. **As Irmãs do Eco** — chefe, Nous da Tumba, glifo ou relíquia de recompensa.
-4. **Arte própria, som e página do mapa no caderno.**
+4. **Arte própria, som e página do mapa no caderno.** *(chão e paredes pintados em 31/12/2026; faltam som próprio e página do mapa)*
 
 ## Como está montado
 
 - `scripts/world/catacombs_layout.gd`: só dados. Salas, passagens, labirinto, água, inimigos e textos de lugar, em coordenadas locais somadas a `ORIGIN` (660, 0), longe do Porto e dos interiores.
 - `scripts/world/catacombs_ground.gd`: desenha piso, paredes com nichos, água e poço, e monta a colisão. Parede do fundo baixa sozinha, em degraus, onde esconderia um chão.
+- `scripts/world/catacumbas_pintadas.gd`: chão e paredes pintados, em blocos de 1024 px de `assets/world/catacumbas_v1`, feitos por `tools/catacumbas_pintadas/pintar.py` a partir do layout. O Nicho Velado tem blocos próprios, que só entram com a laje aberta. `--catacumbas-antigas` volta ao desenho em código. Teste: `tests/catacumbas_pintadas_test.gd`.
 - `scripts/world/catacombs.gd`: monta tudo, viagens pela escada, alavanca, parede velada, textos e renovação dos inimigos.
 - `scripts/actors/crypt_enemy.gd`: os inimigos de sempre, com navegação própria deste chão; só acordam se enxergarem Senu.
 - **Apoio no chão:** a peça desce até o ponto mais baixo dela tocar o canto da frente da base, e a lâmina da água cobre os últimos pixels de quem está no Nível Alagado.

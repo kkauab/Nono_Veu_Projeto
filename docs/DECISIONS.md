@@ -106,6 +106,8 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 - A Galeria dos Nomes Apagados é uma sala montada como os interiores (house_interior.gd), fora da grade do Porto e fora do catálogo das casas; liga-se ao Arquivo por uma parede velada. O mapa e o Arquivo do Gustavo não mudam: só peças novas do módulo `names_gallery.gd`. Os Apagados perseguem em linha reta (a sala não está na navegação dos tiles) e, vencidos, não voltam ao meditar.
 
 ## Catacumbas do Eco — fase 6, desenho de 25/12/2026 (Gustavo)
+- **Nada de história do zero (31/12/2026, Kauã):** lugares, personagens e enredo partem do que já está escrito; o que faltar é perguntado antes. Kauã confirmou no mesmo dia os oito mapas por véu planetário e as Catacumbas como segundo mapa. Uma proposta de "Porto invertido" foi recusada.
+- **Chão e paredes pintados (31/12/2026):** as nove salas, sem mudar planta, colisão nem textos, ganham pintura no estilo do Porto (`catacumbas_pintadas.gd`, arte em `assets/world/catacumbas_v1`). Mudou uma sala em `catacombs_layout.gd`, rodar `tools/catacumbas_pintadas/pintar.py`. Volta com `--catacumbas-antigas`.
 - Segundo mapa, sob o véu de Mercúrio, em quatro entregas: mapa sem chefe (aplicada), Sheut e enigmas, as Irmãs do Eco, arte própria e página do mapa. Desenho completo em [CATACUMBAS.md](CATACUMBAS.md).
 - A ideia do lugar: aqui o eco vem **antes**. A mecânica do Sheut é a promessa da sombra (a sombra faz, o corpo cumpre depois); se não ficar boa na mão, vira a sombra que repete, sobre a mesma gravação.
 - Chefe: as duas Irmãs juntas, com uma só barra de vida; uma é eco e trocam de papel na metade. Nada ali confirma a culpa de Iri.
