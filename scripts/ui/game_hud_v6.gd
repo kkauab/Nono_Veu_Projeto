@@ -363,6 +363,8 @@ func open_veil(then: Callable, to_black := false) -> void:
 	_after_veil = then
 	var focused := get_viewport().gui_get_focus_owner()
 	if focused != null: focused.release_focus()
+	for option in find_children("*", "Button", true, false):
+		if option is TitleMenuButton: option.retire()
 	for child in get_children():
 		if child is TitleMenuButton or child is NewJourneyPopup:
 			child.process_mode = Node.PROCESS_MODE_DISABLED
