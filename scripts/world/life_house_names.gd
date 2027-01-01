@@ -505,14 +505,14 @@ func _fit(coffin: int) -> bool:
 	return true
 
 
-## O nome não é deste morto. É aqui que a entrega 3 acorda o Escriba; por enquanto só se ouve um
-## cálamo riscar e parar no meio.
+## O nome não é deste morto: um cálamo risca, para no meio, e o Escriba se levanta junto à mesa.
 func on_wrong_name(_which: String, coffin: int) -> void:
 	puzzles.play_sound("batente", sockets[coffin].position, -8.0, .8)
 	_reed.position = Kit.at_tile(Rules.TABLE)
 	_reed.play()
 	_reed_left = REED_CUT
 	game.hud.toast(WRONG_NAME, PAPER, 4.5)
+	load("res://scripts/world/life_house.gd").wake_scribe(game, Plan.at(Rules.TABLE))
 
 
 ## Uma claridade branca que sobe do encaixe e se apaga.

@@ -463,7 +463,7 @@ func _save_enemy_cycle() -> bool:
 	for spawn in Layout.ENEMY_SPAWNS:
 		if not spawn.get("boss", false):
 			ordinary_ids[spawn["id"]] = true
-	for id in Catacombs.Plan.enemy_ids():
+	for id in Catacombs.Plan.enemy_ids() + LifeHouse.Plan.enemy_ids():
 		ordinary_ids[id] = true
 	store.data["defeated"] = previous.filter(func(id): return not ordinary_ids.has(id))
 	if _persist_progress():
@@ -487,6 +487,7 @@ func _renew_enemies() -> void:
 		if not present.has(spawn["id"]):
 			_spawn_enemy(spawn["id"], spawn["tile"], spawn.get("boss", false), spawn.get("archetype", "guard"))
 	Catacombs.renew(self, present)
+	LifeHouse.renew(self, present)
 	_enemy_renewal_pending = false
 
 func seals_found() -> int:
@@ -716,6 +717,7 @@ func _on_player_died() -> void:
 	player.reset_at(Layout.iso(checkpoints[store.data["checkpoint"]]))
 	Sea.respawn(self)
 	Catacombs.respawned(self)
+	LifeHouse.respawned(self)
 	var camera: Camera2D = player.get_node("IsometricCamera")
 	camera.reset_smoothing()
 	respawning = false

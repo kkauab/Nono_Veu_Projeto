@@ -34,11 +34,17 @@ const AFFINITY := {
 	"lancer": {"weak": "thoth", "resist": "apep"},
 	"guard": {"weak": "apep", "resist": "hapi"},
 	"boss": {"weak": "thoth", "resist": "sekhmet"},
+	"escriba": {"weak": "hapi", "resist": "thoth"},
+	"vigia": {"weak": "apep", "resist": "sekhmet"},
+	"selos": {"weak": "sekhmet", "resist": "thoth"},
+	"arquivista": {"weak": "sekhmet", "resist": "thoth"},
 }
 ## As criaturas da noite só têm fraqueza: o Vulto teme o fogo, e a água apaga o Chacal.
 const NIGHT_WEAK := {"vulto": "sekhmet", "chacal": "hapi"}
 const NIGHT_FOES := {"vulto": "vultos", "chacal": "chacais de cinza"}
 const FOES := {"keeper": "guardiões", "runner": "errantes", "lancer": "lanceiros", "guard": "guardas", "boss": "o Porteiro"}
+## Os da Casa da Vida ficam numa frase à parte, só com a fraqueza; o Arquivista não se anuncia.
+const HOUSE_FOES := {"escriba": "escribas", "vigia": "estátuas do vigia", "selos": "guardiões dos selos"}
 const WEAK := 1.5
 const RESIST := .65
 const INSCRIBE_COST := 80
@@ -80,7 +86,7 @@ static func known_list(data: Dictionary) -> Array[String]:
 static func matchup(glyph: String) -> String:
 	var weak: Array[String] = []
 	var strong: Array[String] = []
-	for kind in AFFINITY:
+	for kind in FOES:
 		if AFFINITY[kind]["weak"] == glyph: weak.append(FOES[kind])
 		if AFFINITY[kind]["resist"] == glyph: strong.append(FOES[kind])
 	return "fracos: %s · resistem: %s" % [", ".join(weak), ", ".join(strong)]
@@ -91,6 +97,8 @@ static func describe(glyph: String) -> String:
 	var text := "%s %s." % [GLYPHS[glyph]["effect"], pairs.left(1).to_upper() + pairs.substr(1)]
 	for kind in NIGHT_WEAK:
 		if NIGHT_WEAK[kind] == glyph: text += " À noite, %s também." % NIGHT_FOES[kind]
+	for kind in HOUSE_FOES:
+		if AFFINITY[kind]["weak"] == glyph: text += " Na Casa da Vida, %s." % HOUSE_FOES[kind]
 	return text
 
 # ---------------------------------------------------------------- armas

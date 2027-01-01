@@ -346,14 +346,18 @@ func _part_table() -> void:
 		_check(await _reach(Rules.COFFINS[index]["at"], "vida_pertences_%d" % index), "Olha os pertences %d" % index)
 		_check(world.hud.dialog_body == Names.THINGS[index], "E lê a frase deles")
 		await _close()
-	# O erro: a placa volta, soa o cálamo, nada mais acontece.
+	# O erro: a placa volta, soa o cálamo e um Escriba acorda.
 	var tide := _plaque("khaemu")
 	_check(await _take(tide) and names.held == tide, "Pega a de Khaemu")
 	_check(await _reach(Rules.COFFINS[0]["socket"], "vida_encaixe_0"), "E a leva ao remador")
 	_check(names.held == -1 and names._on_table(tide) and not names.fitted[0] and world.hud.message == Names.WRONG_NAME, "Errada, volta à mesa com a fala do desenho")
 	_check(names._reed.playing, "O cálamo risca")
 	await create_timer(.8).timeout
-	_check(not names._reed.playing and get_nodes_in_group("enemies").all(func(enemy): return not Plan.has_point(Layout.unproject(enemy.position))), "E se cala; ninguém acorda ainda")
+	_check(not names._reed.playing, "E se cala")
+	var woken := get_nodes_in_group("enemies").filter(func(enemy): return enemy.enemy_id == Plan.WOKEN)
+	_check(woken.size() == 1, "Um Escriba acorda junto à mesa")
+	# A luta com ele está em life_house_scribe_test.gd.
+	for enemy in woken: enemy.queue_free()
 	# Sair da ala com uma na mão.
 	_check(await _take(0) and await _walk(Vector2i(9, 10)) and names.held == -1 and names._on_table(0), "Fora da ala, a plaquinha volta à mesa")
 
@@ -480,8 +484,18 @@ func _work(kind: String, index: int) -> void:
 	_check(done and names.state != before, "%s %d responde ao E" % [kind, index])
 
 
+## O Salão antes de o Arquivista existir: a porta só se abre para quem está lá.
+func _without_archivist() -> void:
+	for enemy in get_nodes_in_group("life_house_enemies"):
+		if enemy.enemy_id == "vida_arquivista": enemy.queue_free()
+	await process_frame
+	await process_frame
+	LifeHouse.sync_doors(world)
+
+
 func _part_hall() -> void:
 	await _reopen(session_dir + "/salao.json")
+	await _without_archivist()
 	_open_registry()
 	for id in ["vida_khaemu", "vida_nomes"]: world.store.data["flags"][id] = true
 	world.store.collect("vida_registro", 0)
@@ -505,6 +519,8 @@ func _part_hall() -> void:
 	for turn in range(2):
 		if turn == 1:
 			await _reopen(path)
+			_check(_open_door("salao"), "Reaberto num save de hoje: o Arquivista já está lá, e a porta se abre")
+			await _without_archivist()
 			_check(names.solved and names.scroll.picture == "registro_aberto" and not _open_door("salao"), "Reaberto: resolvido, e a porta ainda espera")
 		_place(Vector2(28, 1))
 		var someone := PortInteractable.new()

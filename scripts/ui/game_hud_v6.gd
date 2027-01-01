@@ -29,6 +29,7 @@ const InteractionPrompt = preload("res://scripts/ui/interaction_prompt.gd")
 const SeaNames = preload("res://scripts/world/sea_names.gd")
 const CatacombsPlan = preload("res://scripts/world/catacombs_layout.gd")
 const LifeHousePlan = preload("res://scripts/world/life_house_layout.gd")
+const ArchivistFight = preload("res://scripts/world/archivist_encounter.gd")
 const Sisters = preload("res://scripts/world/sisters_link.gd")
 var game: Node2D
 var overlay := ""
@@ -614,6 +615,10 @@ func _draw_gameplay() -> void:
 		var sister := Sisters.boss(game)
 		if sister != null and sister.get("struck") != false and float(sister.get("health")) > 0:
 			_draw_boss_bar(float(sister.get("health")) / maxf(1, float(sister.get("max_health"))), sister.get("half") == 2, "Irmãs do Eco", _bar_alpha)
+	if overlay == "":
+		var archivist := ArchivistFight.fighting(game)
+		if archivist != null:
+			_draw_boss_bar(float(archivist.health) / archivist.max_health, archivist.health <= archivist.HALF, "O Arquivista")
 
 ## Nome do chefe e uma barra fina, sem caixa. Na segunda fase a barra fica cor de brasa.
 func _draw_boss_bar(health: float, desperate: bool, title := "O Porteiro Sem Nome", alpha := 1.0) -> void:

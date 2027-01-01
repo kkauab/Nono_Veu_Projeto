@@ -212,3 +212,8 @@ Consolidação em 2026-10-29. Registra escolhas duradouras; andamento fica em [S
 - As portas não gravam estado próprio: cada uma lê `DOORS[].needs` do save e só `LifeHouse.sync_doors` abre ou fecha. IDs e condições em `docs/CASA_DA_VIDA.md`.
 - Sombra da morte atrás de porta fechada: só a figura muda de lugar, como nas Catacumbas.
 - O objetivo da Casa lê as mesmas condições das portas e só promete o que já existe no mundo (`LifeHouse.awake`); nunca usa texto de "em construção".
+
+## Inimigos da Casa da Vida, 01/01/2027 (Kauã)
+- Inimigo da Casa não mexe em `enemy.gd`: estende `life_house_enemy.gd` e guarda os seus tempos em `enemy_tempo.gd`.
+- O Arquivista não é `is_boss` (herdaria a tabela do Porteiro). HUD e mundo perguntam pela luta em `archivist_encounter.gd`.
+- Estando no mundo, mas no escuro, ele não está no grupo `enemies`: quem procurar por ele usa `life_house_enemies`.

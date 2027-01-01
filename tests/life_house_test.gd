@@ -354,7 +354,7 @@ func _test_travel() -> void:
 	_check(Layout.room_at(world.map_position()) == "archive", "No mapa, Senu fica na porta do templo")
 	_check(world.hud.call("_area_name") == "Casa da Vida", "O HUD diz: " + str(world.hud.call("_area_name")))
 	_check(world.objective() == LifeHouse.objective(world) and world.objective() == "Encontre as placas do Registro nas alas da Luz, das Estantes e dos Nomes.", "O objetivo pede as três placas: " + world.objective())
-	_check(get_nodes_in_group("enemies").all(func(enemy): return not Plan.has_point(Layout.unproject(enemy.global_position))), "Sem inimigos nesta entrega")
+	_check(get_nodes_in_group("enemies").filter(func(enemy): return Plan.has_point(Layout.unproject(enemy.global_position))).all(func(enemy): return Plan.ENEMY_PLACES.any(func(place): return place["id"] == enemy.enemy_id) and enemy.state == enemy.State.WAIT), "Os inimigos da Casa esperam nos seus lugares")
 	_place(Plan.MARKERS["exit"] + Vector2(.5, 0))
 	await _settle()
 	_check(world.nearest == leave, "Na entrada aparece o aviso de voltar")
@@ -592,9 +592,13 @@ func _test_open() -> void:
 		await _settle(2)
 		_check(_door(entry["id"]).opened and not world.get_meta("life_house_doors")[entry["id"]]["item"].active, "A condição do save abre: " + entry["id"])
 		_check(not world.player.test_move(Transform2D(0, _at(entry["front"])), _across(entry)), "O corpo passa: " + entry["id"])
+	# Quem está no posto não é parede.
+	for enemy in get_nodes_in_group("life_house_enemies"): enemy.collision_layer = 0
+	await _settle(2)
 	var walked := _walked()
 	_check(walked.keys().all(func(tile): return Plan.tiles().has(tile)), "Ninguém sai do chão")
-	_check(walked.size() > Plan.tiles().size() * .9, "A Casa inteira se percorre (%d de %d tiles)" % [walked.size(), Plan.tiles().size()])
+	# Os três espelhos do Salão (archivist_encounter.gd) ocupam um tile cada.
+	_check(walked.size() + 3 > Plan.tiles().size() * .9, "A Casa inteira se percorre (%d de %d tiles)" % [walked.size(), Plan.tiles().size()])
 	var stops := {"torre": Plan.MARKERS["vida_rest"], "saída": Plan.MARKERS["exit"]}
 	for id in Plan.READINGS: stops[id] = Plan.READINGS[id][0]
 	for place in Plan.ENEMY_PLACES: stops[place["id"]] = place["tile"]
@@ -628,7 +632,7 @@ func _test_save() -> void:
 	_check(LifeHouse.inside(world) and world.current_room == "archive", "Reaberto, Senu desperta na Casa da Vida")
 	_check(world.player.position.distance_to(_at(Plan.MARKERS["vida_rest_spawn"])) < 20.0 and _free(world.player.position), "Ao lado da torre")
 	_check(world.hud.call("_area_name") == "Sala das Colunas", "Na Sala das Colunas")
-	_check(["luz", "estantes", "nicho", "registro"].all(func(id): return _door(id).opened) and not _door("camara").opened and not _door("salao").opened, "As portas voltam como foram gravadas")
+	_check(["luz", "estantes", "nicho", "registro", "salao"].all(func(id): return _door(id).opened) and not _door("camara").opened, "As portas voltam como foram gravadas")
 	_check(int(world.store.data["version"]) == 1, "O save continua na versão 1")
 
 
