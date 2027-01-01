@@ -1,7 +1,17 @@
 # Casa da Vida: projeto para construir
 
-> **Aprovada pelo Gustavo em 30/12/2026 (atalho pela mesma porta, Cálamo leve, página do Nicho de Iri). Entrega 1 pronta em 30/12; entregas 2 e 4 em 31/12; faltam a 3 e a 5.** Primeira das três dungeons opcionais do plano "Três dungeons para o Porto" (PDF do Gustavo).
+> **Aprovada pelo Gustavo em 30/12/2026 (atalho pela mesma porta, Cálamo leve, página do Nicho de Iri). Entrega 1 pronta em 30/12; entregas 2 e 4 em 31/12; entrega 3 e a luta do Arquivista em 01/01/2027. Faltam o Cálamo e o atalho da Câmara (resto da 5).** Primeira das três dungeons opcionais do plano "Três dungeons para o Porto" (PDF do Gustavo).
 > O Registro e a segunda parte das Estantes foram conferidos por duas contas independentes. Tempos de luta e equilíbrio são estimativa: nada foi jogado.
+
+## Entrega 3 e a luta do Arquivista (01/01/2027, Kauã)
+
+- **Código:** base em `life_house_enemy.gd` (grade própria, olhar tapado por coluna e estante, folha 3D+2D); um arquivo por inimigo: `life_house_scribe.gd`, `life_house_watcher.gd`, `life_house_sealer.gd` e `archivist.gd`. O que eles lançam: `ink_sign.gd`, `ground_seal.gd`, `falling_name.gd`, `ink_shroud.gd`. A luta do Salão é de `archivist_encounter.gd`. `enemy.gd` não mudou.
+- **Arte:** `assets/sprites/casa_vida_personagens_v1/`, feita em `tools/blender/casa_vida_personagens_v1/` (ver o LEIAME de lá). Os tempos dos clipes são os de `enemy_tempo.gd` e, no Arquivista, os de `archivist.gd`; os testes conferem.
+- **Save:** só `defeated`. Os comuns voltam quando Senu medita; `vida_arquivista` fica vencido para sempre. O Escriba que um nome errado acorda (`vida_escriba_nomes`) some ao meditar, morrer ou sair.
+- **Sair da Casa:** os inimigos voltam ao posto com a vida que tinham.
+- **Arquivista:** 600 de vida (com 420 o robô de teste vencia em 55 s; com 600, em 78 s). Fora da luz sai do grupo `enemies`, e o golpe passa por ele; o jogo diz isso uma vez. Golpe forte não o atordoa, só o sinal devolvido. A porta não se tranca: sair do Salão por 1,2 s, morrer ou recarregar refaz a luta inteira. Vencido, os três espelhos ficam acesos e a Câmara abre.
+- **Falta (entrega 5):** Cálamo, Tinta viva e atalho. A Câmara abre, mas ainda está vazia.
+- **Testes:** `life_house_scribe_test`, `life_house_guards_test`, `archivist_test`. Para ver ou medir uma luta jogada sozinha: `life_house_scribe_capture` e `life_house_foes_capture`.
 
 ## Entrega 4: Ala dos Nomes, estelas, Registro e Nicho (31/12/2026)
 
@@ -17,7 +27,7 @@
 - **Estelas do pátio:** ganham o E de um morador parado em cima delas (`PortInteractable.priority`).
 - **Sheut (V):** a sombra encosta na porta do Registro e na do Salão e para; não as abre, e o corpo não sai do lugar.
 - **Código comum:** quem está no caminho de uma estante (`in_way`) e a sombra da morte debaixo de uma peça (`free_shade`) têm uma versão só, em `life_house_puzzles.gd`.
-- **Gancho da entrega 3:** `on_wrong_name(nome, sarcófago)`. Por enquanto só o cálamo risca e para.
+- **Gancho da entrega 3:** `on_wrong_name(nome, sarcófago)`: o cálamo risca e um Escriba acorda na ala, um de cada vez.
 - **Porta do Salão:** pede `vida_registro` e também `vida_arquivista` no mundo (um nó em `interactables` ou inimigo com esse id) ou em `defeated`. Quando ele existir, ela se abre sozinha em cerca de 1 s, inclusive em saves de hoje.
 - **Ajuste ao desenho:** a leitura do canto do escriba, no Nicho, foi para (21.2, 20.7), para não disputar o E com a página de Iri.
 
@@ -271,19 +281,19 @@ l5   .  .  .  .  .  .  Ia .
 - O sinal precisa de `receive_hit` e `dead`, repassando ao lançador. Sem isso, o nó “Verdade” da árvore não devolve dano.
 - Violeta usa `allow_parry=false`.
 
-**Arquivista (420 de vida)**
+**Arquivista (600 de vida)**
 
 | Golpe | Sinal | Números |
 |---|---|---|
 | Chuva de nomes | violeta, sombra no chão | 5 placas, aviso 0,90 s, raio 20 px, 18 |
 | Apagar a luz | dourado, voa a um espelho aceso | 1,4 s de voo, 18 se atingir Senu; aparado, abre 2,0 s |
-| Página em branco (≤210) | violeta | raio 80 px, aviso 1,1 s, 28, Q apagado 4 s |
+| Página em branco (≤300) | violeta | raio 80 px, aviso 1,1 s, 28, Q apagado 4 s |
 
 - **Espelhos:** (38,0), (48,0) e (43,11), apagados no início. E acende.
 - **Poças de luz:** centros (40,3), (46,3) e (43,8), raio de 2,5 tiles.
 - **Fora da luz:** ele não leva dano e sai do grupo `enemies`, para a mira não o denunciar.
 - **Colunas:** (39,4), (47,4), (39,9) e (47,9).
-- **Dúvida:** 420 pode ser pouco. Se a luta medida durar menos de 60 s, subir para 600.
+- **Vida:** era 420, com a regra de subir para 600 se a luta medida durasse menos de 60 s. Durou 55 s.
 
 **Afinidades:** `weapon_inscriptions.gd` precisa de `escriba`, `vigia` e `arquivista`. Não marcar `is_boss` no Arquivista, pois ele herdaria a tabela “boss”.
 

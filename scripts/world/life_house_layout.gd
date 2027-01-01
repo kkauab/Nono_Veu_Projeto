@@ -193,12 +193,16 @@ const PROPS := [
 ]
 const FIRES := {"sinos_braseiro_b": 5.0, "cata_lampada": 3.0}
 
-## Os lugares dos inimigos da entrega 3: nada nasce daqui ainda.
+## Os inimigos comuns da Casa e onde cada um espera (life_house.gd, ENEMIES). O Arquivista é de
+## archivist_encounter.gd.
 const ENEMY_PLACES := [
-	{"id": "vida_escriba_01", "tile": Vector2(14, 1)}, {"id": "vida_escriba_02", "tile": Vector2(18, -6)},
-	{"id": "vida_vigia_01", "tile": Vector2(4, -15)}, {"id": "vida_vigia_02", "tile": Vector2(13, 24)},
-	{"id": "vida_selos_01", "tile": Vector2(6, 21)},
+	{"id": "vida_escriba_01", "kind": "escriba", "tile": Vector2(14, 1)}, {"id": "vida_escriba_02", "kind": "escriba", "tile": Vector2(18, -6)},
+	{"id": "vida_vigia_01", "kind": "vigia", "tile": Vector2(4, -15)}, {"id": "vida_vigia_02", "kind": "vigia", "tile": Vector2(13, 24)},
+	{"id": "vida_selos_01", "kind": "selos", "tile": Vector2(6, 21)},
 ]
+
+## O Escriba que um nome errado acorda na Ala dos Nomes.
+const WOKEN := "vida_escriba_nomes"
 
 ## Quem está no mundo agora, entre os que as portas pedem em "world" (LifeHouse.sync_doors
 ## atualiza): a do Salão não se abre para uma sala vazia. Quem já foi vencido também conta.
@@ -210,6 +214,11 @@ static var _walls := {}
 
 static func at(tile: Vector2) -> Vector2:
 	return tile + Vector2(ORIGIN)
+
+
+## Os inimigos que toda torre renova.
+static func enemy_ids() -> Array:
+	return ENEMY_PLACES.map(func(place): return place["id"]) + [WOKEN]
 
 
 static func marker(id: String) -> Vector2:

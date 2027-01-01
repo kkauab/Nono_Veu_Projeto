@@ -23,6 +23,14 @@ const Souls = preload("res://scripts/progression/soul_abilities.gd")
 const DeathShade = preload("res://scripts/world/death_shade.gd")
 const Sheut = preload("res://scripts/progression/soul_sheut.gd")
 
+const HouseEnemy = preload("res://scripts/actors/life_house_enemy.gd")
+const InkSign = preload("res://scripts/actors/ink_sign.gd")
+## Tipo em Plan.ENEMY_PLACES → corpo.
+const ENEMIES := {"escriba": preload("res://scripts/actors/life_house_scribe.gd"), "vigia": preload("res://scripts/actors/life_house_watcher.gd"),
+	"selos": preload("res://scripts/actors/life_house_sealer.gd")}
+const GroundSeal = preload("res://scripts/actors/ground_seal.gd")
+const Archivist = preload("res://scripts/world/archivist_encounter.gd")
+
 const FADE := .3
 ## Folga somada à invulnerabilidade na travessia e tirada inteira quando a tela clareia.
 const SHELTER := 30.0
@@ -239,6 +247,9 @@ static func build(game) -> void:
 	Life.build(game, ground)
 	Puzzles.build(game)
 	Names.build(game)
+	for place in Plan.ENEMY_PLACES:
+		_spawn(game, place)
+	Archivist.build(game)
 	sync_doors(game)
 	_bind_hero.call_deferred(game)
 
@@ -250,6 +261,8 @@ static func _bind_hero(game) -> void:
 	var ground: Node2D = game.get_meta("life_house_ground")
 	ground.hero = game.player
 	ground.game = game
+	for enemy in game.get_tree().get_nodes_in_group(HouseEnemy.GROUP):
+		enemy.target = game.player
 	# Os inimigos também nascem depois: só agora se sabe se há alguém no Salão.
 	sync_doors(game)
 	# A morte vai ao disco na hora; as portas abertas, só numa torre. Quem recarrega sem ter
@@ -309,6 +322,78 @@ static func map_position() -> Vector2:
 	return Layout.iso(Plan.TEMPLE["door"])
 
 
+# ---------------------------------------------------------------- inimigos
+
+static func _spawn(game, place: Dictionary) -> Node2D:
+	if place["id"] in game.store.data["defeated"]:
+		return null
+	return _body(game, place["id"], place["kind"], Plan.at(place["tile"]))
+
+
+static func _body(game, id: String, kind: String, tile: Vector2) -> Node2D:
+	var enemy: VeilEnemy = ENEMIES[kind].new()
+	enemy.enemy_id = id
+	enemy.target = game.player
+	enemy.position = Layout.iso(tile)
+	# O saque antes do registro, como em port_demo._spawn_enemy.
+	enemy.defeated.connect(Callable(game, "_drop_loot").bind(enemy))
+	enemy.defeated.connect(Callable(game, "_on_enemy_defeated"))
+	game.actors.add_child(enemy)
+	return enemy
+
+
+## Um nome errado na Ala dos Nomes acorda um Escriba junto à mesa. Só um de cada vez.
+static func wake_scribe(game, tile: Vector2) -> Node2D:
+	for enemy in game.get_tree().get_nodes_in_group(HouseEnemy.GROUP):
+		if enemy.enemy_id == Plan.WOKEN and not enemy.dead:
+			return null
+	HouseEnemy._ensure_grid(game.actors)
+	# Em pé no chão livre mais perto dali, nunca em cima de Senu.
+	var place := tile
+	var best := INF
+	for spot: Vector2i in HouseEnemy._grid_ids:
+		var far: float = Vector2(spot).distance_to(tile)
+		if far < best and Layout.iso(Vector2(spot)).distance_to(game.player.position) > 70.0:
+			best = far
+			place = Vector2(spot)
+	var scribe := _body(game, Plan.WOKEN, "escriba", place)
+	scribe.awaken()
+	return scribe
+
+
+## Uma torre renovou os inimigos: repõe os vencidos daqui. O acordado volta a dormir.
+static func renew(game, present: Dictionary) -> void:
+	_clear_signs(game)
+	Archivist.of(game).reset()
+	for enemy in game.get_tree().get_nodes_in_group(HouseEnemy.GROUP):
+		if enemy.enemy_id == Plan.WOKEN:
+			enemy.queue_free()
+	for place in Plan.ENEMY_PLACES:
+		if not present.has(place["id"]):
+			_spawn(game, place)
+
+
+## Senu renasceu: fora da Casa, ou na torre dela, ninguém o espera fora do posto.
+static func respawned(game) -> void:
+	_send_home(game)
+
+
+static func _send_home(game) -> void:
+	_clear_signs(game)
+	Archivist.of(game).reset()
+	for enemy in game.get_tree().get_nodes_in_group(HouseEnemy.GROUP):
+		if enemy.enemy_id == Plan.WOKEN:
+			enemy.queue_free()
+		else:
+			enemy.go_home()
+
+
+static func _clear_signs(game) -> void:
+	for group in [InkSign.GROUP, GroundSeal.GROUP]:
+		for one in game.get_tree().get_nodes_in_group(group):
+			one.queue_free()
+
+
 # ---------------------------------------------------------------- portas
 
 ## O caminho único: põe cada porta como o save manda. Seguro de chamar a qualquer hora.
@@ -355,7 +440,9 @@ static func awake(game) -> bool:
 
 static func _in_world(game, left: Array) -> bool:
 	return game.get_tree().get_nodes_in_group("interactables").any(func(item): return item.item_id in left) \
-		or game.get_tree().get_nodes_in_group("enemies").any(func(enemy): return str(enemy.get("enemy_id")) in left)
+		or game.get_tree().get_nodes_in_group("enemies").any(func(enemy): return str(enemy.get("enemy_id")) in left) \
+		# No escuro o Arquivista sai do grupo dos inimigos.
+		or game.get_tree().get_nodes_in_group(HouseEnemy.GROUP).any(func(enemy): return enemy.enemy_id in left)
 
 
 ## O Ren diante da parede do Nicho: o nome dito derruba o reboco.
@@ -419,8 +506,12 @@ static func arrive(game, to: Vector2) -> void:
 	game.player.position = Layout.iso(to)
 	game.current_room = "archive"
 	(game.player.get_node("IsometricCamera") as Camera2D).reset_smoothing()
-	if not inside(game):
+	if inside(game):
+		# Com a tela ainda escura, para a primeira perseguição não travar um quadro.
+		HouseEnemy._ensure_grid(game.actors)
+	else:
 		_clear_door(game)
+		_send_home(game)
 
 
 ## Quem perseguia Senu quando ele entrou ficou parado diante da porta: volta ao posto antes de a

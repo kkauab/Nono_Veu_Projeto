@@ -277,6 +277,8 @@ func _check_population(owner: Node2D, include_boss: bool, context: String) -> vo
 		if enemy.is_in_group("erased_enemies"): continue
 		# Os das Catacumbas renascem, mas a tabela deles é outra (catacombs_test).
 		if enemy.is_in_group("crypt_enemies"): continue
+		# Os da Casa da Vida também (life_house_scribe_test, life_house_guards_test).
+		if enemy.is_in_group("life_house_enemies"): continue
 		if seen.has(enemy.enemy_id) or enemy.dead or enemy.is_queued_for_deletion(): valid = false
 		seen[enemy.enemy_id] = true
 	for spawn in regular_spawns:

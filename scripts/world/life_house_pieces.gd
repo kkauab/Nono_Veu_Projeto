@@ -67,6 +67,13 @@ class Kit extends RefCounted:
 	static func box(half: Vector2) -> PackedVector2Array:
 		return PackedVector2Array([flat(-half), flat(Vector2(half.x, -half.y)), flat(half), flat(Vector2(-half.x, half.y))])
 
+	## Um círculo no chão, de raio em tiles.
+	static func flat_circle(radius: float, steps := 40) -> PackedVector2Array:
+		var points := PackedVector2Array()
+		for step in steps:
+			points.append(flat(Vector2.from_angle(TAU * step / steps) * radius))
+		return points
+
 	static func diamond(radius: float) -> PackedVector2Array:
 		return PackedVector2Array([Vector2(0, -16) * radius * 2, Vector2(32, 0) * radius * 2, Vector2(0, 16) * radius * 2, Vector2(-32, 0) * radius * 2])
 

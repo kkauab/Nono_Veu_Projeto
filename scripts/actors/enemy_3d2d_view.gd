@@ -10,6 +10,9 @@ const KINDS := ["guard", "runner", "lancer", "keeper"]
 ## Criaturas da noite: folha própria, com uma segunda imagem só do que brilha.
 const NIGHT_DIR := "res://assets/sprites/noite_v1/"
 const NIGHT_KINDS := ["vulto", "chacal"]
+## Casa da Vida (life_house_enemy.gd).
+const HOUSE_DIR := "res://assets/sprites/casa_vida_personagens_v1/"
+const HOUSE_KINDS := ["escriba", "vigia", "selos", "arquivista"]
 const WALK_STRIDE := 40.0   ## px de chão por ciclo do clipe walk (1,0 s)
 ## Quanto o desenho sobe do pivô, que o render põe no centro dos pés. Subir pela perna mais aberta
 ## do repouso (6 a 8 px, como antes) deixava parado de frente e correndo de lado acima da sombra.
@@ -20,7 +23,7 @@ static var _glows: Dictionary = {}
 
 static func sheet(kind: String):
 	if not _sheets.has(kind):
-		var path: String = (NIGHT_DIR if kind in NIGHT_KINDS else DIR) + kind
+		var path: String = (NIGHT_DIR if kind in NIGHT_KINDS else HOUSE_DIR if kind in HOUSE_KINDS else DIR) + kind
 		if not ResourceLoader.exists(path + ".png") or not FileAccess.file_exists(path + ".json"):
 			_sheets[kind] = null
 		else:

@@ -19,6 +19,11 @@ const TEMPO := {
 	"vulto": {"windup": .40, "strike": .16, "recover": .52, "speed": 86.0, "combo": 1, "combo_windup": .30, "lunge": 95.0, "lunge_time": .12, "track": .50},
 	"chacal": {"windup": .46, "strike": .14, "recover": .55, "speed": 116.0, "lunge": 270.0, "lunge_time": .17, "retreat": 78.0, "track": .45},
 	"keeper": {"windup": .55, "strike": .22, "recover": .48, "speed": 52.0, "track": .35},
+	# Casa da Vida (life_house_scribe.gd): `strike` são os três sinais, um a cada 0,70 s.
+	"escriba": {"windup": .40, "strike": 1.56, "recover": .90, "speed": 70.0, "track": 1.0},
+	# life_house_watcher.gd: encara 1,20 s + aviso de 0,55 s; `strike` é o raio.
+	"vigia": {"windup": 1.75, "strike": .18, "recover": 1.10, "speed": 46.0, "track": 1.0},
+	"selos": {"windup": .80, "strike": .30, "recover": .90, "speed": 52.0, "track": 1.0},
 }
 ## Ritmo antigo (v9), para comparar: `-- --ritmo-antigo` na linha de comando.
 const ANTES := {
