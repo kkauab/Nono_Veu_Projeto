@@ -112,6 +112,9 @@ func _valid(value: Variant) -> bool:
 	# Fase 5: almas recuperadas (o Ren), opcional.
 	if value.has("souls") and not SoulAbilities.valid(value["souls"]):
 		return false
+	# Veste escolhida, opcional (scripts/progression/senu_skins.gd).
+	if value.has("skin") and not SenuSkins.valid(value["skin"]):
+		return false
 	# Dia e noite: dia e hora da última torre, opcional.
 	if value.has("clock") and not ClockState.valid(value["clock"]):
 		return false
@@ -214,6 +217,7 @@ func purchase(skill_id: String) -> bool:
 const TowerServices = preload("res://scripts/progression/tower_services.gd")
 const WeaponFamilies = preload("res://scripts/progression/weapon_families.gd")
 const WeaponInscriptions = preload("res://scripts/progression/weapon_inscriptions.gd")
+const SenuSkins = preload("res://scripts/progression/senu_skins.gd")
 ## Única exceção à regra das torres: a morte e a coleta da sombra mudam no disco só estes campos.
 const SHADE_FIELDS := ["fragments", "coins", "shade"]
 

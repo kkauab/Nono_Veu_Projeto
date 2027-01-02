@@ -21,6 +21,7 @@ const RIBBONS := {
 	"notes": Color("4a4f6a"),      # anil das anotações do Senu
 	"tree": Color("46496e"),       # índigo
 	"inventory": Color("7d4a2c"),  # ferrugem
+	"skins": Color("59405f"),      # púrpura das vestes
 	"settings": Color("5b5248"),   # terra
 	"exit": Color("6e2e26"),       # lacre
 }

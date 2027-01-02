@@ -1,4 +1,4 @@
-"""Senu 3D+2D remando no barco (14/12/2026).
+"""Senu 3D+2D remando no barco (14/12/2026; capa v4, pés dentro do casco e cabeça erguida em 01/01/2027).
 
 Senu sentado de costas para a proa (como o remador do barco antigo), dois remos 3D presos aos toletes do casco,
 16 direções do barco (as mesmas do casco `boat_v4`). Clipes:
@@ -7,7 +7,7 @@ Senu sentado de costas para a proa (como o remador do barco antigo), dois remos 
 
 Camadas por quadro, montadas no jogo nesta ordem (scripts/world/senu_remo_view.gd):
   1. fundo do casco (camada 1 de art/pixelorama/sea_v4/boat_v4.pxo, sem Senu nem remos);
-  2. "base": Senu (capa v3 composta por profundidade) + remos, com o corpo recortado pelo fundo do casco;
+  2. "base": Senu (capa v4, profundidade real) + remos, com o corpo recortado pelo fundo do casco;
   3. borda próxima do casco (camada 4 do .pxo);
   4. "fora": trecho externo do remo do lado da câmera, que passa por cima da borda.
 O casco continua sendo a arte do Pixelorama; só Senu e remos são novos. Os toletes e o assento caem nos mesmos
@@ -27,6 +27,8 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 HULL_PXO = "art/pixelorama/sea_v4/boat_v4.pxo"
+# Casco com textura que o jogo desenha (casco.py --textura): é por ele que Senu é recortado.
+HULL_TEX = "qa/objetos_3d/casco_v3"
 HULL_CELL, HULL_PIVOT = (128, 96), (64, 64)
 TILE, PIVOT = (128, 112), (64, 80)        # mesma origem do casco (+16 px de folga em cima para a cabeça)
 DIRS = 16
@@ -46,6 +48,9 @@ STROKE = [
 ]
 HOLD = (2, 19, 0)             # remo que segura a água na virada
 REST = (-6, 9, 1)             # pás pousadas, parado
+HEAD_UP = 20.0                # graus: a câmera é alta e, de frente, só se via o cabelo
+FEET = (0.11, 0.42, 0.36)     # pés: afastamento, à frente e abaixo do quadril (m); cabem na popa estreita
+FLOOR, CAPE_SIDE = 0.42, 0.33 # fundo do barco abaixo da pélvis e meia largura livre para o pano (m)
 
 CLIPS = {
     "parado": {"loop": True, "frames": [(0.0, 7), (1.0, 6), (2.0, 7), (3.0, 6)]},
@@ -97,6 +102,34 @@ def hull_layers(root):
                 imgs.append(raw.reshape(HULL_CELL[1], HULL_CELL[0], 4).astype(np.float32) / 255.0)
             out[d] = tuple(imgs)
     return out
+
+
+def hull_tex(root):
+    """{direção: (fundo, borda)} do casco com textura, do mesmo jeito que hull_layers."""
+    out = {}
+    for d in range(DIRS):
+        imgs = []
+        for key in ("fundo", "borda"):
+            img = bpy.data.images.load(str(root / HULL_TEX / f"{key}_{d:02d}.png"), check_existing=False)
+            w, h = img.size
+            imgs.append(np.array(img.pixels[:], np.float32).reshape(h, w, 4)[::-1].copy())
+            bpy.data.images.remove(img)
+        out[d] = tuple(imgs)
+    return out
+
+
+def prender_pano():
+    """O pano da capa4 também respeita o barco: pousa no fundo e não atravessa o costado."""
+    import figurino_capa4 as F4
+    passo = F4._Pano.passo
+
+    def dentro(self, x, v, alvo, seg, raio):
+        y, _ = passo(self, x, v, alvo, seg, raio)
+        solto = ~self.preso
+        y[solto, 2] = np.maximum(y[solto, 2], seg[0, 0, 2] - FLOOR)
+        y[solto, 0] = np.clip(y[solto, 0], -CAPE_SIDE, CAPE_SIDE)
+        return y, (y - x) * 0.90
+    F4._Pano.passo = dentro
 
 
 def hull_screen(d, u, v, z):
@@ -175,8 +208,8 @@ def build_oars():
     blade = _material("Remo_pa", (0.22, 0.14, 0.065))
     oars = {}
     for side, key in ((1, "estibordo"), (-1, "bombordo")):
-        oars[side] = {"dentro": _oar_part(f"Remo_dentro_{key}", -L_IN, 0.0, 0.021, False, [wood]),
-                      "fora": _oar_part(f"Remo_fora_{key}", 0.0, L_OUT, 0.019, True, [wood, blade])}
+        oars[side] = {"dentro": _oar_part(f"Remo_dentro_{key}", -L_IN, 0.0, 0.027, False, [wood]),
+                      "fora": _oar_part(f"Remo_fora_{key}", 0.0, L_OUT, 0.026, True, [wood, blade])}
     return oars
 
 
@@ -222,9 +255,29 @@ def _two_bone(rig, upper, lower, end_bone, target, pole):
     P.aim(rig, lower, pb[end_bone].head.copy(), a + axis * dist)
 
 
+def _endireitar(rig):
+    """Tira a torção da guarda de combate (clipe idle): quadril, ombros e rosto de frente para a popa, tronco no eixo."""
+    import pose_ops as P
+    pb = rig.pose.bones
+
+    def giro(a, b):
+        v = pb[a].head - pb[b].head
+        return math.degrees(math.atan2(v.y, v.x))
+    P.rotate_axis(rig, "pelvis", "twist", -giro("thigh_l", "thigh_r"))
+    ombros = giro("upperarm_l", "upperarm_r")
+    for bone in P.SPINE:
+        P.rotate_axis(rig, bone, "twist", -ombros / 3.0)
+    v = pb["neck_01"].head - pb["spine_01"].head
+    P.rotate_axis(rig, "spine_01", "roll", math.degrees(math.atan2(v.x, v.z)))
+    head = pb["Head"]
+    olhar = (head.matrix.to_3x3() @ rig.data.bones["Head"].matrix_local.to_3x3().inverted()) @ Vector((0, -1, 0))
+    P.rotate_axis(rig, "neck_01", "twist", -math.degrees(math.atan2(olhar.x, -olhar.y)))
+
+
 def pose_rower(R, rig, d, clip, u, cape_state):
     """Posa o Senu sentado e os remos para a direção d do barco e a fase u do clipe."""
     import figurino_capa3 as F3
+    import figurino_capa4 as F4
     import figurino_classico as FC
     import pose_ops as P
     scene = bpy.context.scene
@@ -234,6 +287,7 @@ def pose_rower(R, rig, d, clip, u, cape_state):
     rig.rotation_euler = (0.0, 0.0, 0.0)
     rig.location = (0.0, 0.0, 0.0)
     P.update()
+    _endireitar(rig)
     rig.pose.bones["Head"].scale = (FC.HEAD_SCALE,) * 3
     P.update()
     for bone, (axis, value) in F3.FA.POSTURE.items():
@@ -244,10 +298,10 @@ def pose_rower(R, rig, d, clip, u, cape_state):
     # Pernas: sentado no banco, pés no fundo do barco à frente (frente do Senu = -Y da armadura).
     pb = rig.pose.bones
     feet = {}
-    for s, x in (("l", 0.17), ("r", -0.17)):
+    for s, x in (("l", FEET[0]), ("r", -FEET[0])):
         hip = pb["thigh_" + s].head
         feet[s] = (pb["foot_" + s].matrix.to_quaternion().normalized(),
-                   Vector((x, hip.y - 0.50, hip.z - 0.36)))
+                   Vector((x, hip.y - FEET[1], hip.z - FEET[2])))
     for s, (rot, target) in feet.items():
         _two_bone(rig, "thigh_" + s, "calf_" + s, "foot_" + s, target, Vector((0.25 if s == "l" else -0.25, -1, 1)))
         cur = pb["foot_" + s].matrix.to_quaternion().normalized()
@@ -257,7 +311,7 @@ def pose_rower(R, rig, d, clip, u, cape_state):
         P.rotate_axis(rig, bone, "pitch", lean / 3.0)
         if twist:
             P.rotate_axis(rig, bone, "twist", twist / 3.0)
-    P.rotate_axis(rig, "neck_01", "pitch", -lean * 0.6)
+    P.rotate_axis(rig, "neck_01", "pitch", -lean * 0.6 - HEAD_UP)
     # Lugar do corpo: pélvis 0,10 m acima do banco, de frente para a popa.
     bow, _ = boat_axes(d)
     face = -bow
@@ -283,9 +337,13 @@ def pose_rower(R, rig, d, clip, u, cape_state):
         out = 1 if s == "l" else -1
         _two_bone(rig, "upperarm_" + s, "lowerarm_" + s, "hand_" + s, wrist, Vector((out * 1.0, 0.7, -0.6)))
     # Capa: pousa no banco atrás (não atravessa o assento).
-    F3.PISO_Z = pb["pelvis"].head.z - 0.42
+    F3.PISO_Z = pb["pelvis"].head.z - FLOOR
     F3.pose_cape(rig, cape_state)
     F3.FA.pose_ribbons(rig, cape_state[:4] if cape_state else (F3.BASE_ANGLE, 0.0, F3.BASE_ANGLE, 0.0))
+    if cape_state is not None and len(cape_state) > 9:
+        mesh = bpy.data.objects[F4.MALHA].data
+        mesh.vertices.foreach_set("co", cape_state[9].astype(np.float32).ravel())
+        mesh.update()
     P.update()
     return grips
 
@@ -315,28 +373,28 @@ def _set_visible(names_pred):
 
 
 def render_cel(RS, scene, rig, d, clip, u, cape_state, hull):
-    import figurino_capa3 as F3
+    import figurino_capa4 as F4
     R = RS.R
     pose_rower(R, rig, d, clip, u, cape_state)
     oar_names = {o.name for objs in OARS.values() for o in objs.values()}
     is_oar = lambda n: n in oar_names
     near_out = OARS[near_side(d)]["fora"].name
-    # Senu sem remos (capa composta por profundidade, regra pela direção do Senu)
-    raw = {}
-    limbs = "bracos" if senu_dir8(d) in F3.CAPE_IN_FRONT else "membros"
-    for layer in ("corpo", "capa", limbs, "tudo"):
-        F3.set_layer(layer)
+    # Senu sem remos: a capa4 não entra no corpo, então vale a profundidade real
+    camada = F4.set_layer
+
+    def sem_remos(layer, sem_bolsa=False):
+        camada(layer, sem_bolsa)
         for n in oar_names:
             bpy.data.objects[n].hide_render = True
-        raw["membros" if layer == limbs else layer] = R.render_rgba(scene, RS.SCRATCH)
-    senu, _ = RS.compor_profundidade(raw, senu_dir8(d))
+    F4.set_layer = sem_remos
+    senu = RS.compor_real(scene, F4.bolsa_embaixo(rig))
+    F4.set_layer = camada
     _set_visible(lambda n: is_oar(n) and n != near_out)
     oars = R.pixel_pass(R.render_rgba(scene, RS.SCRATCH))
     _set_visible(lambda n: n == near_out)
     fora = R.pixel_pass(R.render_rgba(scene, RS.SCRATCH))
-    F3.set_layer("tudo")
+    F4.set_layer("tudo")
     all_raw = R.render_rgba(scene, RS.SCRATCH)
-    F3.set_layer("tudo")
     # Corpo recortado pelo fundo do casco (pés e capa ficam dentro do barco, nunca na água).
     fundo, borda = hull[d]
     mask = np.zeros(TILE[::-1], bool)
@@ -348,6 +406,9 @@ def render_cel(RS, scene, rig, d, clip, u, cape_state, hull):
         ys = np.nonzero(mask[:, x])[0]
         floor = ys.max() - 1 if len(ys) else pelvis_y
         senu[max(pelvis_y, floor):, x] = 0.0
+    abaixo = np.zeros_like(mask)
+    abaixo[pelvis_y:] = True
+    senu[abaixo & ~mask] = 0.0          # abaixo do banco, só dentro do casco
     # Remo x Senu pela profundidade real (mão por cima do punho, remo por trás do braço etc.)
     both = (senu[..., 3] > 0) & (oars[..., 3] > 0)
     oar_front = both & (np.abs(all_raw[..., :3] - oars[..., :3]).sum(-1) < np.abs(all_raw[..., :3] - senu[..., :3]).sum(-1))
@@ -356,29 +417,34 @@ def render_cel(RS, scene, rig, d, clip, u, cape_state, hull):
     return base, fora
 
 
-def build(RS, dirs=None, preview=False):
+def build(RS, dirs=None, preview=False, rapido=False):
     """RS: o módulo render_senu_3d2d (R, SCRATCH, compor_profundidade, ROOT...)."""
     import figurino_capa3 as F3
+    import figurino_capa4 as F4
     R = RS.R
     root = RS.ROOT
     R.TILE, R.PIVOT = TILE, PIVOT
-    scene, rig = R.reset_scene("capa3")
+    scene, rig = R.reset_scene("capa4")
     for obj in list(bpy.data.objects):
         if obj.name.startswith("Weapon_"):
             bpy.data.objects.remove(obj, do_unlink=True)
     OARS.clear()
     OARS.update(build_oars())
     R._toon_materials({})
-    hull = hull_layers(root)
+    if rapido:
+        import passos_3d2d
+        passos_3d2d.rapido(scene)      # Cycles, para máquina sem placa de vídeo
+    antigo, hull = hull_layers(root), hull_tex(root)
+    prender_pano()
     dirs = list(range(DIRS)) if dirs is None else dirs
-    # Sinais da capa e molas (mesma simulação da capa v3; o clipe "parado" é o repouso).
+    # Sinais da capa e molas (mesmas da capa v3; o pano é da capa4; o clipe "parado" é o repouso).
     F3.FA.PRED.update(PRED)
 
     def pose_fn(name, u):
         pose_rower(R, rig, 4, name, u, None)
-    F3.preparar_sinais(CLIPS, pose_fn, rig, rest=("parado", 0.0))
-    states, _ = F3.simular_todos(CLIPS, lambda n, u: oar_params(n, u)[2])
-    out_dir = root / "assets/sprites/senu_3d2d_v1"
+    F4.preparar_sinais(CLIPS, pose_fn, rig, rest=("parado", 0.0))
+    states, _ = F4.simular_todos(CLIPS, lambda n, u: oar_params(n, u)[2])
+    out_dir = RS.OUT_DIR
     qa = root / "qa/senu_campanha/remo"
     qa.mkdir(parents=True, exist_ok=True)
     cels, manifest = [], {"versao": "senu_3d2d_v1_remo", "fps": 24, "tile": list(TILE), "pivo": list(PIVOT),
@@ -388,7 +454,7 @@ def build(RS, dirs=None, preview=False):
                           "clipes": {}, "casco": {"fundo": {}, "borda": {}}}
     started = time.time()
     for d in dirs:
-        for key, img in zip(("fundo", "borda"), hull[d]):
+        for key, img in zip(("fundo", "borda"), antigo[d]):
             cels.append(img)
             manifest["casco"][key][str(d)] = len(cels) - 1
     for name in ORDER:

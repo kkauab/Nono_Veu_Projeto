@@ -11,6 +11,7 @@ caminhada porque ninguém dá passo largo de lado.
 O nome diz para onde ele anda em relação ao olhar; esquerda e direita são as do Senu.
 """
 import math
+import os
 
 import numpy as np
 
@@ -90,6 +91,8 @@ def rapido(scene):
     c = scene.cycles
     c.samples, c.use_denoising, c.use_adaptive_sampling, c.max_bounces = 1, False, False, 0
     c.pixel_filter_type, c.filter_width = "BOX", 0.01
+    if os.environ.get("SENU_NUCLEOS"):      # vários atlas ao mesmo tempo: cada um no seu núcleo
+        scene.render.threads_mode, scene.render.threads = "FIXED", int(os.environ["SENU_NUCLEOS"])
 
 
 def build(M, arma, figurino, previa=False, cycles=False):

@@ -9,12 +9,15 @@ extends RefCounted
 const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
 const Objetos3D = preload("res://scripts/world/objetos_3d.gd")
 const PATH := "res://assets/sprites/senu_3d2d_v1/senu_3d2d_v1_remo"
+## O mesmo atlas com outra veste (scripts/progression/senu_skins.gd).
+const SKIN_PATH := "res://assets/sprites/senu_3d2d_v1/skins/%s/senu_3d2d_v1_remo"
 ## Giro da proa (rad/s) a partir do qual Senu rema de um lado só.
 const TURN_MIN := .8
 
 static var _data: Dictionary = {}
 static var _atlas: Texture2D
 static var _tried := false
+static var _path := PATH
 
 
 static func available() -> bool:
@@ -23,17 +26,26 @@ static func available() -> bool:
 	return _load()
 
 
+static func wear(id: String) -> void:
+	var path := SKIN_PATH % id
+	if not ResourceLoader.exists(path + ".png") or not FileAccess.file_exists(path + ".json"): path = PATH
+	if path == _path: return
+	_path = path
+	_tried = false
+	_atlas = null
+
+
 static func _load() -> bool:
 	if _tried:
 		return _atlas != null
 	_tried = true
-	if not ResourceLoader.exists(PATH + ".png") or not FileAccess.file_exists(PATH + ".json"):
+	if not ResourceLoader.exists(_path + ".png") or not FileAccess.file_exists(_path + ".json"):
 		return false
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH + ".json"))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_path + ".json"))
 	if not parsed is Dictionary:
 		return false
 	_data = parsed
-	_atlas = load(PATH + ".png") as Texture2D
+	_atlas = load(_path + ".png") as Texture2D
 	return _atlas != null
 
 

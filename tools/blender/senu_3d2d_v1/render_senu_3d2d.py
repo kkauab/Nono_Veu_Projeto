@@ -6,6 +6,7 @@ Uso (na raiz do projeto):
 """
 import json
 import math
+import pickle
 import sys
 import time
 from pathlib import Path
@@ -31,6 +32,7 @@ SCRATCH = ROOT / f"tmp/senu_3d2d_v1_render_{os.getpid()}.png"   # um por process
 NUMERIC = ("narrow", "yaw", "drop", "fwd", "side", "hip_twist", "pitch", "twist", "roll", "stretch", "head_level", "glow", "grip", "lie", "mostra")
 ATLAS_NAME = "senu_3d2d_v1"
 LANCA = False
+SKIN = ""          # roupa de skins.py; vazio = a original
 
 
 def ease(kind, f):
@@ -178,6 +180,21 @@ def render_layers(scene, direction, check=False):
 CAPE_STATS = {}
 
 
+def render_cels(scene, rig, clip, u, cape=None):
+    """As 8 direções de um quadro. Na capa4 a pose é montada uma vez só; girar o boneco dá os mesmos pixels."""
+    cels = [render_cel(scene, rig, clip, u, 0, cape)]
+    if R.FIGURINO != "capa4":
+        return cels + [render_cel(scene, rig, clip, u, d, cape) for d in range(1, 8)]
+    import figurino_capa4 as F4
+    embaixo = F4.bolsa_embaixo(rig)
+    for d in range(1, 8):
+        R.face(rig, d)
+        P.update()
+        CAPE_STATS["quadros"] += 1
+        cels.append(compor_real(scene, embaixo))
+    return cels
+
+
 def render_cel(scene, rig, clip, u, direction, cape=None):
     R.face(rig, direction)
     pose_clip(scene, rig, clip, u, ribbon_swing(cape), cape)
@@ -252,18 +269,27 @@ def build_all(scene, rig):
     started = time.time()
     all_states = {}
     if R.FIGURINO in CAPAS:
-        figurino_capa = cape_mod()
-        preparar_capa(scene, rig, {n: C.CLIPS[n] for n in C.ORDER})
-        all_states, finals = figurino_capa.simular_todos({n: C.CLIPS[n] for n in C.ORDER}, twist_of)
-        old_states, old_finals = figurino_capa.simular_todos({n: C.CLIPS[n] for n in C.ORDER}, twist_of, herdar=False)
-        saltos = {"antes_px": figurino_capa.medir_saltos(old_states, old_finals),
-                  "depois_px": figurino_capa.medir_saltos(all_states, finals)}
-        for k in ("antes_px", "depois_px"):
-            v = list(saltos[k].values()) or [0.0]   # conjunto do totem: nenhum antecessor no mesmo atlas
-            saltos[k.replace("_px", "_max")] = max(v)
-            saltos[k.replace("_px", "_medio")] = round(sum(v) / len(v), 2)
-        (QA_DIR / "capa_transicoes.json").write_text(json.dumps(saltos, ensure_ascii=False, indent=1), encoding="utf-8")
-        print(f"CAPA_TRANSICOES antes max={saltos['antes_max']} medio={saltos['antes_medio']} depois max={saltos['depois_max']} medio={saltos['depois_medio']}")
+        guardado = SKIN and ROOT / f"tmp/skins/estados_{ATLAS_NAME}.pkl"   # a roupa não muda o pano: uma conta serve a todas as skins
+        if guardado and guardado.exists():
+            all_states = pickle.loads(guardado.read_bytes())
+        elif SKIN:
+            preparar_capa(scene, rig, {n: C.CLIPS[n] for n in C.ORDER})
+            all_states, _ = cape_mod().simular_todos({n: C.CLIPS[n] for n in C.ORDER}, twist_of)
+            guardado.parent.mkdir(parents=True, exist_ok=True)
+            guardado.write_bytes(pickle.dumps(all_states))
+        else:
+            figurino_capa = cape_mod()
+            preparar_capa(scene, rig, {n: C.CLIPS[n] for n in C.ORDER})
+            all_states, finals = figurino_capa.simular_todos({n: C.CLIPS[n] for n in C.ORDER}, twist_of)
+            old_states, old_finals = figurino_capa.simular_todos({n: C.CLIPS[n] for n in C.ORDER}, twist_of, herdar=False)
+            saltos = {"antes_px": figurino_capa.medir_saltos(old_states, old_finals),
+                      "depois_px": figurino_capa.medir_saltos(all_states, finals)}
+            for k in ("antes_px", "depois_px"):
+                v = list(saltos[k].values()) or [0.0]   # conjunto do totem: nenhum antecessor no mesmo atlas
+                saltos[k.replace("_px", "_max")] = max(v)
+                saltos[k.replace("_px", "_medio")] = round(sum(v) / len(v), 2)
+            (QA_DIR / "capa_transicoes.json").write_text(json.dumps(saltos, ensure_ascii=False, indent=1), encoding="utf-8")
+            print(f"CAPA_TRANSICOES antes max={saltos['antes_max']} medio={saltos['antes_medio']} depois max={saltos['depois_max']} medio={saltos['depois_medio']}")
     for name in C.ORDER:
         clip = C.CLIPS[name]
         frames = [f for f in clip["frames"] if f[1] > 0]
@@ -276,10 +302,12 @@ def build_all(scene, rig):
         info["duracao"] = round(elapsed / 24.0, 4)
         info["eventos"].setdefault("fim", info["duracao"])
         states = all_states.get(name, [None] * len(frames))
+        prontas = {(j, d): px for j, (fr, st) in enumerate(zip(frames, states))
+                   for d, px in enumerate(render_cels(scene, rig, clip, fr[0], st))}
         for d in range(8):
             rects = []
-            for fr, st in zip(frames, states):
-                px = render_cel(scene, rig, clip, fr[0], d, st)
+            for j, fr in enumerate(frames):
+                px = prontas[j, d]
                 rect = R.used_rect(px)
                 if rect is None:
                     raise RuntimeError(f"quadro vazio {name} {d} {fr}")
@@ -575,7 +603,7 @@ def compor_real(scene, bolsa_embaixo=False):
     """
     import figurino_capa4 as F4
     raw = {}
-    for layer in ("corpo", "capa", "corpo_visivel", "capa_visivel"):
+    for layer in ("corpo", "capa", "corpo_visivel") + (("capa_visivel",) if bolsa_embaixo else ()):
         F4.set_layer(layer)
         raw[layer] = R.render_rgba(scene, SCRATCH)
     if bolsa_embaixo:
@@ -584,7 +612,8 @@ def compor_real(scene, bolsa_embaixo=False):
         raw["corpo_visivel"][(sem[..., 3] >= 0.5) & (raw["capa_visivel"][..., 3] < 0.5)] = 0.0
         raw["capa_visivel"] = sem
     F4.set_layer("tudo")
-    corpo, capa, vc, vk = (raw[k][..., 3] >= 0.5 for k in ("corpo", "capa", "corpo_visivel", "capa_visivel"))
+    corpo, capa, vc = (raw[k][..., 3] >= 0.5 for k in ("corpo", "capa", "corpo_visivel"))
+    vk = raw["capa_visivel"][..., 3] >= 0.5 if bolsa_embaixo else capa.copy()     # onde há capa e o corpo não aparece, é ela
     vk &= ~vc
     junto = np.where(vk[..., None], raw["capa"], raw["corpo"])
     junto[..., 3] = (vc | vk).astype(np.float32)
@@ -874,6 +903,11 @@ def main():
     if "--paleta" in argv and argv[argv.index("--paleta") + 1] == "v2":
         import figurino_classico as FCl
         FCl.paleta_v2()      # roupas mais escuras e terrosas (combina com moradores/inimigos 3D+2D)
+    if "--skin" in argv:
+        global SKIN
+        import skins
+        SKIN = argv[argv.index("--skin") + 1]
+        skins.vestir(sys.modules[__name__], SKIN)
     if "--conjunto" in argv:
         setup_conjunto(argv[argv.index("--conjunto") + 1])
     SCRATCH.parent.mkdir(parents=True, exist_ok=True)
@@ -892,7 +926,7 @@ def main():
     if "--remo" in argv:
         import remo_3d2d
         dirs = [int(v) for v in argv[argv.index("--dirs") + 1].split(",")] if "--dirs" in argv else None
-        remo_3d2d.build(sys.modules[__name__], dirs, preview="--previa" in argv)
+        remo_3d2d.build(sys.modules[__name__], dirs, preview="--previa" in argv, rapido="--rapido" in argv)
         return
     if "--passos" in argv:
         import passos_3d2d
@@ -958,6 +992,8 @@ def main():
             import passos_3d2d
             passos_3d2d.rapido(scene)
         build_all(scene, rig)
+        if SKIN:
+            return   # o rastro da lança é um só, não muda com a roupa
         import efeitos_porteiro as EP
         EP.build_senu_trails(sys.modules[__name__], scene, rig)
         return
@@ -977,4 +1013,5 @@ def main():
         build_all(scene, rig)
 
 
-main()
+if __name__ == "__main__":
+    main()

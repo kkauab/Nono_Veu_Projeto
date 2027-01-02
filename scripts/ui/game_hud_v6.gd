@@ -14,7 +14,7 @@ const JournalBook = preload("res://scripts/ui/quest_journal_book.gd")
 const HUD_STYLE_VERSION := 8
 const Notebook = preload("res://scripts/ui/pause_notebook.gd")
 const SpeechBubble = preload("res://scripts/ui/npc_speech_bubble.gd")
-const BOOK_MODES := ["pause", "journal", "inventory", "map", "notes", "settings", "controls", "exit"]
+const BOOK_MODES := ["pause", "journal", "inventory", "map", "notes", "skins", "settings", "controls", "exit"]
 const FramePacing = preload("res://scripts/core/frame_pacing.gd")
 const TitleMenuButton = preload("res://scripts/ui/title_menu_button.gd")
 const TitleVeil = preload("res://scripts/ui/title_veil.gd")
@@ -192,7 +192,7 @@ func show_overlay(mode: String) -> void:
 	if mode == "tree" and overlay != "tree": _tree_return = "tower" if overlay == "tower" else ""
 	if mode in BOOK_MODES and overlay not in BOOK_MODES:
 		_book_return_to = "intro" if overlay == "intro" else ("tower" if overlay == "tower" else "")
-	if mode in ["tree", "map", "notes", "inventory", "controls", "settings", "journal"] and overlay in ["pause", "intro", ""]:
+	if mode in ["tree", "map", "notes", "inventory", "skins", "controls", "settings", "journal"] and overlay in ["pause", "intro", ""]:
 		_return_overlay = overlay
 	if mode == "new_journey": _return_overlay = "intro"
 	if mode == "chart" and overlay != "chart": _chart_return = overlay if overlay in BOOK_MODES else ""

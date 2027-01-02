@@ -48,6 +48,14 @@ var _clock := 0.0
 var _draw_tick := 0.0
 ## Giro da proa (rad/s, suavizado): escolhe a remada de um lado só no Senu 3D+2D.
 var turn := 0.0
+## Giro que o desenho usa: só muda quando os dois remos estão na mesma altura da remada (sem pulo do remo).
+var pose_turn := 0.0
+## Tecla solta no meio da remada: o desenho termina o curso antes de pousar os remos.
+var finishing := false
+## Fase em que a remada fica mais perto da pose de remos pousados, e as fases em que um remo pode parar.
+const REST_PHASE := .44
+const SWITCH_FROM := .25
+const SWITCH_TO := .5
 
 
 func _ready() -> void:
@@ -70,6 +78,8 @@ func _physics_process(delta: float) -> void:
 	if rider == null or transfer_locked:
 		velocity = Vector2.ZERO
 		rowing = false
+		finishing = false
+		pose_turn = 0.0
 		_draw_tick += delta
 		if _draw_tick >= .1:
 			_draw_tick = 0.0
@@ -94,12 +104,24 @@ func drive(input: Vector2, sprint: bool, delta: float) -> void:
 		heading = rotate_toward(heading, ground_angle(velocity), TURN_RATE * delta)
 	if delta > 0.0:
 		turn = lerpf(turn, angle_difference(before_heading, heading) / delta, minf(1.0, delta * 10.0))
+	if rowing and not pulling:
+		finishing = true
 	rowing = pulling
 	if rowing:
+		finishing = false
 		var before := stroke
 		stroke = fposmod(stroke + delta * (1.5 if sprint else 1.05), 1.0)
 		if stroke < before:
 			_splash()
+	elif finishing:
+		var left := fposmod(REST_PHASE - stroke, 1.0)
+		var step := delta * 1.5
+		finishing = step < left
+		stroke = fposmod(stroke + step, 1.0) if finishing else REST_PHASE
+	if (rowing or finishing) and stroke >= SWITCH_FROM and stroke < SWITCH_TO:
+		pose_turn = turn if rowing else 0.0
+	elif not (rowing or finishing):
+		pose_turn = 0.0
 	if is_instance_valid(rider):
 		rider.global_position = global_position
 	queue_redraw()
@@ -165,7 +187,7 @@ func _draw() -> void:
 	draw_polyline(hull, Color(.83, .93, .88, .22 + (.12 if rowing else 0.0)), 1.0)
 	# Senu 3D+2D remando (casco do boat_v4 por camadas); sem o atlas ou com --remo-antigo, o quadro antigo.
 	if rider != null and SenuRemo.available():
-		var pose := SenuRemo.pick(rowing, stroke, turn, _clock)
+		var pose := SenuRemo.pick(rowing or finishing, stroke, pose_turn, _clock)
 		if SenuRemo.draw(self, direction(), pose[0], pose[1], Vector2(0, bob) + shake):
 			_draw_hull()
 			return

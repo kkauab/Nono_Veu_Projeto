@@ -6,6 +6,7 @@ extends Node
 
 const Creature = preload("res://scripts/actors/night_enemy.gd")
 const Economy = preload("res://scripts/economy/economy.gd")
+const Skins = preload("res://scripts/progression/senu_skins.gd")
 
 ## Longe das luminárias, das torres, dos inimigos do dia e de onde os moradores passam a noite;
 ## tests/night_creatures_test.gd confere.
@@ -184,6 +185,7 @@ func _on_defeated(id: String, _is_boss: bool, key: String, creature: VeilEnemy) 
 	for piece in Economy.coin_pieces(reward["coins"]):
 		game._spawn_loot("coin", piece, creature.position)
 	game.count_kill()
+	Skins.night_defeated(creature.archetype, game.store.data)
 	if creature.archetype == "vulto" and randf() < MEMORY_CHANCE:
 		game.hud.toast(MEMORIES[_memory % MEMORIES.size()], Color("b9cdf5"), 4.5)
 		_memory += 1

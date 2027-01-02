@@ -25,6 +25,7 @@ const APPEAR := .25
 const FADE := .5
 const ICONS := [["Nous", "itens/fragmento"], ["Bálsamo", "itens/balsamo"], ["óbolo", "hud/obolo"]]
 const ICON_FOLDER := "res://assets/ui/icones_v1/"
+const Skins = preload("res://scripts/progression/senu_skins.gd")
 
 var hud: Control
 var _age := 0.0
@@ -42,6 +43,7 @@ func setup(owner_hud: Control) -> void:
 	for pair in ICONS:
 		var path: String = ICON_FOLDER + pair[1] + ".png"
 		if ResourceLoader.exists(path): _icons[pair[1]] = load(path) as Texture2D
+	for skin in Skins.SKINS: _icons["vestes/" + skin["id"]] = Skins.face(skin["id"])
 
 func announce(text: String) -> void:
 	_source = text
@@ -64,7 +66,11 @@ static func parse(text: String) -> Dictionary:
 	for index in range(1, lines.size()): details.append(lines[index])
 	# O ícone é só para o que Senu ganha; perigo, dica e erro ficam em texto.
 	var icon := ""
-	if "+" in text:
+	if title.begins_with("+ Nova veste: "):
+		for skin in Skins.SKINS:
+			if skin["name"] in title: icon = "vestes/" + skin["id"]
+		title = title.trim_prefix("+ ")
+	elif "+" in text:
 		for pair in ICONS:
 			if pair[0] in text:
 				icon = pair[1]
