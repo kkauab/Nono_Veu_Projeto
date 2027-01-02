@@ -18,6 +18,7 @@ Este arquivo é só o resumo: até 40 linhas de no máximo 300 caracteres. Os de
 - Casa da Vida (Gustavo): dungeon opcional no templo do Arquivo, com torre, quatro puzzles, três inimigos próprios e a luta do Arquivista (Kauã, 01/01); `docs/CASA_DA_VIDA.md`, `TESTAR_CASA_DA_VIDA.cmd`.
 - Senu com Khopesh, Adagas e Chave-Lança; famílias de armas, inscrições e mira nova.
 - Porteiro com luta nova em duas fases (28/12).
+- Vestes do Senu (01/01): seis roupas, só aparência, liberadas por chefes, ilhas e noite; página Vestes do caderno; `docs/SKINS_DO_SENU.md`, teste `senu_skins_test`.
 - Só torres gravam a jornada; a morte grava apenas `fragments`, `coins` e `shade`. Viagem entre torres já meditadas e árvore de 73 nós em tela própria.
 - Dia e noite, rotina dos moradores, criaturas noturnas e músicas por bairro.
 - Arte 3D+2D ligada em Senu, moradores, inimigos, 14 bairros, barcos, animais e móveis; as chaves para voltar ao antigo estão no documento de cada área.

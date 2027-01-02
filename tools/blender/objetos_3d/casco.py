@@ -1,7 +1,8 @@
 """Casco 3D+2D do barco do Senu (22/12/2026) — substitui as camadas 1 e 4 do boat_v4.pxo.
 
-O Senu remando (senu_3d2d_v1_remo) é desenhado entre duas camadas do casco: "fundo" (tudo o que fica atrás
-dele) e "borda" (a parede do lado da câmera, que cobre as pernas). Este script modela um casco novo nas
+O Senu remando (senu_3d2d_v1_remo) é desenhado entre duas camadas do casco: "fundo" (o casco inteiro) e "borda"
+(só o que tapa quem está dentro: costado virado para a câmera e a ponta da frente). Até 01/01/2027 a borda era o
+bordo de perto inteiro, com a parede de dentro junto, e cortava o Senu ao meio subindo e descendo. Este script modela um casco novo nas
 MESMAS medidas do casco v4 e o renderiza nessas duas camadas, nas 16 direções, com a projeção exata do
 remo_3d2d.py (anchor_world): o assento e os toletes caem nos mesmos pixels, então o atlas do Senu não muda.
 
@@ -234,6 +235,48 @@ def screen_depth(d, u, v):
     return u * math.sin(th) + v * math.cos(th)    # maior = mais perto da câmera
 
 
+def marcar_frente(d, parts, front):
+    """Atributo de face "frente" = 1 no que tapa o interior: pele de fora com a normal virada para a câmera."""
+    th = d * math.tau / DIRS
+    s, c = math.sin(th), math.cos(th)            # rumo à câmera, em px do casco (u, v)
+    for key, objs in parts.items():
+        side = {"lado+": 1, "lado-": -1}.get(key)
+        for obj in objs:
+            mesh = obj.data
+            attr = mesh.attributes.get("frente") or mesh.attributes.new("frente", "FLOAT", "FACE")
+            for poly in mesh.polygons:
+                value = 1.0 if key in front else 0.0
+                if side is not None and not (obj.name.startswith("casco_") and poly.material_index == 1):
+                    u = poly.center.x
+                    slope = (half_width(u + 0.5) - half_width(u - 0.5))
+                    normal = Vector((-slope, side)).normalized()
+                    value = 1.0 if normal.x * s + normal.y * c > 0.12 else 0.0
+                attr.data[poly.index].value = value
+
+
+def render_frente(scene):
+    """Máscara (células do sprite) das faces marcadas que estão à vista no casco inteiro."""
+    mat = bpy.data.materials.get("mascara_frente")
+    if mat is None:
+        mat = bpy.data.materials.new("mascara_frente")
+        mat.use_nodes = True
+        nt = mat.node_tree
+        nt.nodes.clear()
+        attr = nt.nodes.new("ShaderNodeAttribute")
+        attr.attribute_name = "frente"
+        emit = nt.nodes.new("ShaderNodeEmission")
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        nt.links.new(attr.outputs["Fac"], emit.inputs["Color"])
+        nt.links.new(emit.outputs["Emission"], out.inputs["Surface"])
+    layer = scene.view_layers[0]
+    layer.material_override = mat
+    px = R.render_rgba(scene, SCRATCH)
+    layer.material_override = None
+    m = (px[..., 0] > 0.5) & (px[..., 3] >= 0.5)
+    h, w = CELL[1], CELL[0]
+    return m.reshape(h, SS, w, SS).mean(axis=(1, 3)) >= 0.5
+
+
 def render_layer(scene, objs):
     names = {o.name for o in objs}
     for obj in bpy.data.objects:
@@ -275,14 +318,13 @@ def main():
             for obj in group:
                 obj.matrix_world = mat
         near = "lado+" if screen_depth(d, 0, 1) > 0 else "lado-"
-        far = "lado-" if near == "lado+" else "lado+"
         seat = screen_depth(d, *SEAT[:2])
         front = [k for k, u in (("proa", BOW - 2), ("popa", STERN + 2)) if screen_depth(d, u, 0) > seat + 4]
-        back = [k for k in ("proa", "popa") if k not in front]
-        fundo = parts["fundo"] + parts[far] + sum((parts[k] for k in back), [])
-        borda = parts[near] + sum((parts[k] for k in front), [])
-        for key, objs in (("fundo", fundo), ("borda", borda)):
-            px = render_layer(scene, objs)
+        fundo = render_layer(scene, sum(parts.values(), []))
+        marcar_frente(d, parts, front)
+        borda = fundo.copy()
+        borda[~render_frente(scene)] = 0.0
+        for key, px in (("fundo", fundo), ("borda", borda)):
             R.save_png(px, OUT / f"{key}_{d:02d}.png")
         meta["direcoes"][str(d)] = {"perto": near, "na_frente": front}
         print(f"CASCO dir {d}: borda={near} frente={front}", flush=True)

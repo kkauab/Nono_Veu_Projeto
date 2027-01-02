@@ -6,6 +6,7 @@ extends SceneTree
 const View = preload("res://scripts/world/senu_remo_view.gd")
 const Boat = preload("res://scripts/world/sea_boat.gd")
 const Arte3D2D = preload("res://scripts/core/arte_3d2d.gd")
+const Objetos3D = preload("res://scripts/world/objetos_3d.gd")
 const CLIPS := {"parado": 4, "remar": 8, "virar_estibordo": 8, "virar_bombordo": 8}
 var checks := 0
 var failures: Array[String] = []
@@ -65,6 +66,32 @@ func _run() -> void:
 	for i in range(120):
 		boat.drive(Vector2(0, 1), false, 1.0 / 60.0)
 	_check(absf(boat.turn) < View.TURN_MIN, "Rumo estável: giro volta a zero (%.2f)" % boat.turn)
+	# Troca de clipe só na fase em que o remo que para está junto do outro; tecla solta termina o curso.
+	boat.stroke = .6
+	boat.pose_turn = 0.0
+	var switched_at := -1.0
+	for i in range(200):
+		boat.drive(Vector2(1, 0) if i < 40 else Vector2(0, -1) if i < 80 else Vector2(-1, 0) if i < 120 else Vector2(0, 1), false, 1.0 / 60.0)
+		if switched_at < 0.0 and absf(boat.pose_turn) > View.TURN_MIN:
+			switched_at = boat.stroke
+	_check(switched_at >= boat.SWITCH_FROM and switched_at < boat.SWITCH_TO, "Remada de um lado só começa sem pulo do remo (%.2f)" % switched_at)
+	boat.stroke = .9
+	boat.drive(Vector2.ZERO, false, 1.0 / 60.0)
+	_check(boat.finishing and not boat.rowing, "Soltar a tecla termina a remada no desenho")
+	for i in range(60):
+		boat.drive(Vector2.ZERO, false, 1.0 / 60.0)
+	_check(not boat.finishing and is_equal_approx(boat.stroke, boat.REST_PHASE), "A remada termina com os remos pousados")
+	# Senu inteiro: a borda só cobre o costado, nunca a linha do meio do barco na altura do banco.
+	var hull := Objetos3D.casco_senu()
+	var pixels := Objetos3D.casco_atlas().get_image()
+	for d in range(16):
+		var edge: Array = hull.get("borda", {}).get(str(d), [])
+		var covered := 0
+		for y in range(-24, -7):
+			var at := Vector2i(int(edge[0]) - int(edge[4]), int(edge[1]) + y - int(edge[5]))
+			if Rect2i(int(edge[0]), int(edge[1]), int(edge[2]), int(edge[3])).has_point(at) and pixels.get_pixelv(at).a > .5:
+				covered += 1
+		_check(covered <= 4, "Borda %d não corta o Senu ao meio (%d px)" % [d, covered])
 	boat.transfer_locked = true
 	var probe := Node2D.new()
 	var drawn := [false]

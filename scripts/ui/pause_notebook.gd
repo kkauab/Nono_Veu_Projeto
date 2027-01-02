@@ -12,6 +12,7 @@ const Journal = preload("res://scripts/ui/quest_journal_book.gd")
 const Inventory = preload("res://scripts/ui/inventory_book_page.gd")
 const MapPage = preload("res://scripts/ui/notebook_map_page.gd")
 const NotesPage = preload("res://scripts/ui/notebook_notes_page.gd")
+const SkinsPage = preload("res://scripts/ui/notebook_skins_page.gd")
 const Economy = preload("res://scripts/economy/economy.gd")
 const Catalog = preload("res://scripts/economy/shop_catalog.gd")
 const FramePacing = preload("res://scripts/core/frame_pacing.gd")
@@ -22,9 +23,9 @@ const Sheet = preload("res://scripts/progression/senu_sheet.gd")
 const Families = preload("res://scripts/progression/weapon_families.gd")
 const Souls = preload("res://scripts/progression/soul_abilities.gd")
 const AimPrefs = preload("res://scripts/core/aim_prefs.gd")
-const TAB_ICONS := {"pause": "senu", "journal": "missoes", "map": "mapa", "notes": "anotacoes", "inventory": "inventario", "settings": "configuracoes", "exit": "sair"}
+const TAB_ICONS := {"pause": "senu", "journal": "missoes", "map": "mapa", "notes": "anotacoes", "inventory": "inventario", "skins": "vestes", "settings": "configuracoes", "exit": "sair"}
 const TAB_ICON_PATH := "res://assets/ui/icones_v1/caderno/aba_%s.png"
-const TABS := [["pause", "Senu", "diamond"], ["journal", "Missões", "journal"], ["map", "Mapa", "map"], ["notes", "Anotações", "notes"], ["inventory", "Inventário", "inventory"], ["settings", "Ajustes", "settings"], ["exit", "Sair", "exit"]]
+const TABS := [["pause", "Senu", "diamond"], ["journal", "Missões", "journal"], ["map", "Mapa", "map"], ["notes", "Anotações", "notes"], ["inventory", "Inventário", "inventory"], ["skins", "Vestes", "skins"], ["settings", "Ajustes", "settings"], ["exit", "Sair", "exit"]]
 ## Áreas do design (D): margens de texto de cada página e o número de página (fólio).
 const LEFT_X := 316.0
 const RIGHT_X := 1016.0
@@ -32,7 +33,7 @@ const COLUMN := 572.0
 const TOP := 84.0
 const PAGE_BOTTOM := 860.0
 const FOLIO_Y := 880.0
-const FOLIOS := {"pause": 1, "journal": 3, "map": 5, "notes": 7, "inventory": 9, "settings": 11, "controls": 11, "exit": 13}
+const FOLIOS := {"pause": 1, "journal": 3, "map": 5, "notes": 7, "inventory": 9, "skins": 11, "settings": 13, "controls": 13, "exit": 15}
 const BRANCH_INK := {"vontade": Color("7d3a26"), "materia": Color("5f6a44"), "intelecto": Color("46496e")}
 var hud: Control
 var game: Node2D
@@ -81,6 +82,10 @@ func configure(owner_hud: Control, mode: String) -> void:
 			var notes := NotesPage.new()
 			add_child(notes)
 			notes.configure(self)
+		"skins":
+			var skins := SkinsPage.new()
+			add_child(skins)
+			skins.configure(self)
 		"settings", "controls": _settings_page()
 		"exit": _exit_page()
 	# Page roots fill the spread; the binding's navigation must stay on top.
@@ -181,7 +186,7 @@ func _draw() -> void:
 		"settings", "controls": _draw_settings()
 		"exit": _draw_exit()
 		"inventory": Inventory.draw_page(self)
-	if page in ["pause", "settings", "controls", "exit", "journal", "inventory", "map", "notes"]:
+	if page in ["pause", "settings", "controls", "exit", "journal", "inventory", "map", "notes", "skins"]:
 		var folio: int = FOLIOS.get(page, 1)
 		Ink.text(self, _ui_scale, "— %d —" % folio, Vector2(252, FOLIO_Y), Ink.SMALL, Ink.NOTE, false, 1, 700)
 		Ink.text(self, _ui_scale, "— %d —" % (folio + 1), Vector2(952, FOLIO_Y), Ink.SMALL, Ink.NOTE, false, 1, 700)

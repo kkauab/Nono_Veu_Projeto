@@ -228,7 +228,9 @@ func _renewal() -> void:
 	var before: String = JSON.stringify(world.store.data)
 	world._renew_enemies()
 	await _steps(3)
-	_check(JSON.stringify(world.store.data) == before and not before.contains("noite_"), "Nada das criaturas entra no save")
+	# Só ficam as duas marcas da veste Noite do Chacal (senu_skins.gd); nenhuma criatura nem quem caiu nesta noite.
+	var bare := before.replace("noite_vulto", "").replace("noite_chacal", "")
+	_check(JSON.stringify(world.store.data) == before and not bare.contains("noite_"), "Nada das criaturas entra no save")
 	world.respawning = true
 	night.refresh()
 	await _steps(80)

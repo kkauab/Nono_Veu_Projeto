@@ -28,6 +28,8 @@ const TURN_SLACK := PI / 8.0 + .10
 const HURT_SECONDS := .22
 const ISO_Y := .70
 
+## Veste do Senu (scripts/progression/senu_skins.gd): os mesmos atlas, em skins/<id>/. "" = a roupa de sempre.
+static var skin := ""
 static var _sheets: Dictionary = {}
 static var _fx: Dictionary = {}
 
@@ -50,12 +52,30 @@ var _previous_dead := false
 var _fired_corte := false
 
 
-static func sheet(name: String):
-	if not _sheets.has(name):
-		var png := DIR + name + ".png"
-		var json := DIR + name + ".json"
-		_sheets[name] = Sheet.new(png, json) if ResourceLoader.exists(png) and FileAccess.file_exists(json) else null
-	return _sheets[name]
+## `who` desenha outra veste sem trocar a que está em uso (a prévia do caderno). Sem a arte dela, vale a de sempre.
+static func sheet(name: String, who := skin):
+	var key := who + "/" + name
+	if not _sheets.has(key):
+		var png := _path(name, who) + ".png"
+		var json := _path(name, who) + ".json"
+		if ResourceLoader.exists(png) and FileAccess.file_exists(json): _sheets[key] = Sheet.new(png, json)
+		else: _sheets[key] = sheet(name, "") if who != "" else null
+	return _sheets[key]
+
+
+static func _path(name: String, who: String) -> String:
+	return DIR + name if who == "" else "%sskins/%s/%s" % [DIR, who, name]
+
+
+static func wear(id: String) -> void:
+	skin = "" if id == "base" else id
+	forget()
+
+
+## Solta os atlas das vestes que não estão em uso.
+static func forget() -> void:
+	for key: String in _sheets.keys():
+		if not key.begins_with("/") and not key.begins_with(skin + "/"): _sheets.erase(key)
 
 
 ## Primeiro atlas do conjunto que tem o clipe.
